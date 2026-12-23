@@ -8,14 +8,14 @@ For the normal FamiStudio, go to [famistudio.org](https://famistudio.org/). Plea
 
 ## Download
 
-Windows, 64 bits: get the ZIP from the [releases page](https://github.com/Minitube-5601Xd/FamiStudio-Dream-Update/releases/latest), unzip it and open `FamiStudio.exe`. It's portable, so it doesn't touch your normal FamiStudio.
+Windows 64 bits: get the ZIP from the [releases page](https://github.com/Minitube-5601Xd/FamiStudio-Dream-Update/releases/latest), unzip it and open `FamiStudio.exe`. It's portable, so it doesn't touch your normal FamiStudio.
 
 ## What's new
 
 | Sound | Where it was used |
 |---|---|
-| 2A03, 7-bit PCM | The sound chip of the NES itself. Many games play samples this way |
-| MMC5, 8-bit PCM | Shin 4-Nin Uchi Mahjong |
+| 2A03 7-bit PCM | The sound chip of the NES itself. Many games play samples this way |
+| MMC5 8-bit PCM | Shin 4-Nin Uchi Mahjong |
 | V.R. Technology VT02 | Famiclones and plug & play consoles |
 | V.R. Technology VT32 | Consoles like the FC Pocket, RS-20 and NX-85 |
 | V.R. Technology VT369 | 240-in-1 mini arcades |
@@ -25,7 +25,7 @@ Windows, 64 bits: get the ZIP from the [releases page](https://github.com/Minitu
 | TI TMS5220 | Chinese educational cartridges |
 | Asder PC-95 speech chip (real name unknown) | An English course sold in Korea |
 | WR550400 / WR550402 | A pirate copy of Moero!! Pro Yakyuu |
-| 3-bit ADPCM (real name unknown) | Taikee TK-8007 consoles, and a pirate Samurai Spirits |
+| 3-bit ADPCM | Taikee TK-8007 consoles, and a pirate Samurai Spirits |
 | 4-bit DAC | City Fighter IV, a pirate fighting game |
 | Yamaha YM2413 | Family Noraebang, a Korean karaoke cartridge |
 | DRIPGAME | The homebrew game Drip. The mapper is by Quietust |
@@ -43,13 +43,47 @@ Also: make a voice from text (Windows), a description of every chip, WAV samples
 
 ## How accurate is it?
 
-The goal was to be faithful to the hardware, not only to other emulators. Every chip says what it was compared with. Some examples:
+The goal was to be faithful to the hardware, not only to other emulators. For several of these chips there was no good documentation, or the documentation was wrong, so we worked from ROM dumps, captures of the pins, board drawings and recordings of real units. All of those were made and shared by other people (see the credits).
 
-- 282 exports of normal projects are identical to the ones of the original FamiStudio.
-- The Asder PC-95 is 23.5 dB from the output pins of a real chip, in the only word that was captured.
-- The TMS5220 gives the same samples as MAME.
+### Chips that we found no decoder for
 
-What we haven't checked: nothing was played on a real console. The ADPCM mode of the VT32 is the least certain part. The loudness of several chips next to the 2A03 is unknown. If you have the hardware and something sounds wrong, please open an issue. A recording by cable would help a lot.
+- Asder PC-95. It was an unknown chip under a black blob. We worked out its whole format from a capture of its wires while it says "apple": it's a CELP decoder, like the ones in 90s telephones. Played from the bits alone, our version is 0.998 alike the output of the real chip (23.5 dB).
+- WR550400 and WR550402. It was known that their data looked like ADPCM, but IMA didn't fit. It's OKI ADPCM with a 12-bit output that starts at 0. With our rules, all 16 voices end at exactly the right number, and they explain 97% to 99.6% of the recordings of the chips. We also worked out how their ROMs are organized.
+- Mitsubishi M50805. We found no complete description of how it makes sound. Starting from Sean Riddle's die photos and recordings, we made a model of it: correlation of 0.991 to 0.999 over 8 phrases, and half of the samples are exactly equal. The circuit of the cartridge is simulated too, with its filters and distortion.
+
+### Things that the emulators or documents had wrong
+
+- uPD7756C: MAME stops the chip for a moment every 256 codes. The real one doesn't, and removing that makes the treble cleaner. It also starts 2.1 ms after the signal, like NEC's manual says, and not 0.5.
+- VT32: the emulators we checked play both channels at 16,124 Hz. Three real consoles play the first one at 16,727 Hz and the second one at 15,980. The program of a fourth one shows why: each channel has its own speed register.
+- 3-bit ADPCM: the documents say that its clock is 4.09 MHz. In the recording of a real console it's about 3.985. The sounds of a real cartridge also prove the decoder: 25 of 41 end at exactly 0, and changing any number of its table by just 1 leaves 12 or less.
+- YM2413: we started from emu2413 and changed 5 details to get closer to Nuked-OPLL, which was made from photos of the silicon. The 15 instruments now have a correlation of 0.992 or more.
+- City Fighter IV: the picture of its sound on the NESdev wiki comes from a rebuilt cartridge. We used the 4 resistors of the original, so its 16 levels are uneven like the real ones. The speed, 3,605 Hz, was measured in 2 Famicoms.
+
+### The rest
+
+| Chip | Compared with | Result |
+|---|---|---|
+| VT369 | 24 seconds of real ADPCM from the dump of a console | Our rules fit better than the 14 others we tried. The mixing of 2 real programs: 480,000 steps, 0 different |
+| VT369 in PAL | A recording of a PAL console | 13,857.8 Hz in the console, 13,855.1 on paper |
+| MSM6585 | A recording of a real Rinco Talkman, and OKI's databook | Speed within 0.5%. No filter by default, like the Talkman. The optional one is within 0.8 dB of OKI's graph |
+| TMS5220 | The code of MAME | 1,328,400 samples, 0 different |
+| 2A03 and MMC5 PCM, in NSF and ROM | The original samples | 4,506,252 samples, 0 wrong. The CPU has to pause them a bit in every frame, and that adds a buzz |
+| VT02 | Its data sheet, and other emulators for the speed | A 440 Hz note plays at 439.999 Hz |
+| DRIPGAME | The document of its designer | 8 of 8 rates right, volumes exact |
+| Normal FamiStudio projects | The original FamiStudio | 282 exported files, 0 different |
+
+For the speech chips there are converters that turn your own samples into what each chip understands. As a test, the speech recognizer of Windows got 56 of 60 spoken digits through the Asder PC-95, 55 through the TMS5220 and 54 through the M50805.
+
+### What we don't know
+
+- Nothing was played on a real console. The comparisons use data and recordings, and many of those are compressed videos.
+- The Asder PC-95 is proved with a single word, because it's the only one that was captured.
+- The ADPCM mode of the VT32 is the least certain part. It comes from a single emulator.
+- The loudness of several chips next to the 2A03 is unknown.
+
+If you have the hardware and something sounds wrong, please open an issue. A recording by cable would help a lot.
+
+The numbers, the methods and the mistakes that we made on the way are in [ACCURACY.md](DreamUpdate/ACCURACY.md) and in the [research notes](DreamUpdate/research). The [tests](DreamUpdate/tests) are there too.
 
 ## Good to know
 
