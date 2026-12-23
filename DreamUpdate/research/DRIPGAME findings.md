@@ -2,7 +2,7 @@
 
 In FamiStudio since 1.5.4. Quietust designed this mapper for the NES version of the game Drip, on a programmable chip (FPGA). NES 2.0 [mapper 284](https://www.nesdev.org/wiki/UNIF/UNL-DripGame).
 
-Everything comes from [the document of its designer](https://www.qmtpro.com/~nes/drip/dripmap.txt) (2006). There is a copy in this folder.
+Everything comes from [the document of its designer](https://www.qmtpro.com/~nes/drip/dripmap.txt) (2006).
 
 ## What it does
 

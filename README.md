@@ -6,22 +6,31 @@ For the normal FamiStudio, go to [famistudio.org](https://famistudio.org/). Plea
 
 ![The Dream Update](DreamUpdate/screenshot.png)
 
+## Download
+
+Windows, 64 bits: get the ZIP from the [releases page](https://github.com/Minitube-5601Xd/FamiStudio-Dream-Update/releases/latest), unzip it and open `FamiStudio.exe`. It's portable, so it doesn't touch your normal FamiStudio.
+
 ## What's new
 
-| Sound | Where it comes from |
+| Sound | Where it was used |
 |---|---|
-| 7-bit PCM of the 2A03 and 8-bit PCM of the MMC5 | Also in NSF files and NES ROMs |
-| V.R. Technology VT02, VT32, VT369 | Famiclones and plug & play consoles |
-| NEC uPD7755C / uPD7756C | Jaleco's Moero!! games |
+| 2A03, 7-bit PCM | The sound chip of the NES itself. Many games play samples this way |
+| MMC5, 8-bit PCM | Shin 4-Nin Uchi Mahjong |
+| V.R. Technology VT02 | Famiclones and plug & play consoles |
+| V.R. Technology VT32 | Consoles like the FC Pocket, RS-20 and NX-85 |
+| V.R. Technology VT369 | 240-in-1 mini arcades |
+| NEC uPD7755C / uPD7756C | Jaleco games, like the Moero!! series |
 | OKI MSM6585 | Rinco Talkman |
 | Mitsubishi M50805 | Family Trainer 3: Aerobics Studio |
 | TI TMS5220 | Chinese educational cartridges |
-| Speech chip of the Asder PC-95 | A Korean English course. We found no other decoder for it |
-| WR550400 / WR550402 | A pirate baseball cartridge |
-| 3-bit ADPCM | Taikee TK-8007 consoles |
-| 4-bit DAC (City Fighter IV) | A pirate fighting game that shouts |
-| Yamaha YM2413 | A Korean karaoke cartridge |
-| DRIPGAME | A homebrew mapper by Quietust |
+| Asder PC-95 speech chip (real name unknown) | An English course sold in Korea |
+| WR550400 / WR550402 | A pirate copy of Moero!! Pro Yakyuu |
+| 3-bit ADPCM (real name unknown) | Taikee TK-8007 consoles, and a pirate Samurai Spirits |
+| 4-bit DAC | City Fighter IV, a pirate fighting game |
+| Yamaha YM2413 | Family Noraebang, a Korean karaoke cartridge |
+| DRIPGAME | The homebrew game Drip. Quietust designed it |
+
+The PCM of the 2A03 and the MMC5 also works in NSF files and NES ROMs. The other chips only play in the app and in WAV, MP3 and video.
 
 Also: make a voice from text (Windows), a description of every chip, WAV samples of up to 8 seconds, and some fixes.
 
@@ -44,13 +53,12 @@ What we haven't checked: nothing was played on a real console. The ADPCM mode of
 
 ## Good to know
 
-- Most of the new chips only play in the app and in WAV, MP3 and video. NSF files and ROMs can use the PCM of the 2A03 and the MMC5.
 - Projects that use new features can't be opened by the original FamiStudio.
 - It's tested on Windows. The Linux and Mac versions compile, but nobody has run them. The Android version isn't checked.
 
 ## Build it
 
-There is no installer yet. With the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), on Windows:
+Only needed if you want to change the code. With the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), on Windows:
 
 ```
 dotnet build FamiStudio/FamiStudio.csproj -c Release
