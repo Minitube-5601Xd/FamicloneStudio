@@ -5,14 +5,14 @@ For FamiStudio: Dream Update 1.5.4.
 ## Turn on a chip
 
 1. Click the gear next to the name of the project, then "Expansions".
-2. Tick the chips. **Click one to read what it is.** You can mix as many as you want.
+2. Tick the chips. Click one to read what it is. You can mix as many as you want.
 3. The options of each chip (speed, filter...) show up when it's ticked.
 
 ## Two kinds of chips
 
-**Chips that play notes**: YM2413 (FM) and the squares, triangle and noise of the VT02. Use them like the ones that you know. The YM2413 has its own instruments: make one with the + of the instruments.
+Chips that play notes: YM2413 (FM) and the squares, triangle and noise of the VT02. Use them like the ones that you know. The YM2413 has its own instruments: make one with the + of the instruments.
 
-**Chips that play samples**: all the others, the PCM channel of the VT02 and the one of the MMC5. They work like the DPCM:
+Chips that play samples: all the others, the PCM channel of the VT02 and the one of the MMC5. They work like the DPCM:
 
 1. Load a WAV with the folder icon of "Samples" (8 seconds at most).
 2. Give the sample to a key of an instrument: click the sample icon of the instrument, then a key of the piano.
@@ -41,13 +41,13 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 
 - Use one voice, clean, without music, echo or other sounds. They don't understand drums or chords.
 - They keep the pitch of the voice, so they can sing: see the demo "Daisy Bell".
-- **Asder PC-95**: the clearest one in our tests, but it is almost a tie. A long sample can take 2 or 3 seconds to convert. Its voice starts 43 ms after the note, like the real chip.
-- **TMS5220**: relative of the Speak & Spell. The classic robot.
-- **M50805**: the roughest one. In Project properties you can pick the sound of its cartridge, louder and distorted, or the chip alone.
+- Asder PC-95: the clearest one in our tests, but it is almost a tie. A long sample can take 2 or 3 seconds to convert. Its voice starts 43 ms after the note, like the real chip.
+- TMS5220: relative of the Speak & Spell. The classic robot.
+- M50805: the roughest one. In Project properties you can pick the sound of its cartridge, louder and distorted, or the chip alone.
 
 ## Good to know
 
-- **Most of the new chips only play in the app and in WAV, MP3 and videos.** The 2A03 7-bit PCM and the MMC5 PCM also play in NSF files and NES ROMs, if the MMC5 is the only expansion.
+- Most of the new chips only play in the app and in WAV, MP3 and videos. The 2A03 7-bit PCM and the MMC5 PCM also play in NSF files and NES ROMs, if the MMC5 is the only expansion.
 - In a ROM or an NSF, PCM has a slight buzz. The processor has to stop sending samples in every frame to play the rest of the song.
 - If something is too loud or too quiet, use the mixer: the icon with 3 sliders next to the name of the project. For some chips nobody knows the real loudness.
 - Projects with new chips only open in the Dream Update, and in this version or a newer one.
@@ -57,8 +57,8 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 
 | Demo | Style | Chips |
 |---|---|---|
-| **Daisy Bell** | Waltz of 1892. A computer sang it in 1961 | Asder PC-95, TMS5220, M50805, uPD7756C, DRIPGAME, YM2413 |
-| **Soft Focus** | Shoegaze | VT369, MSM6585, VT32, YM2413 |
-| **Paper Boats** | Slow alt rock, 6/8 | Asder PC-95, VT02, 3-bit ADPCM, WR550400 |
+| Daisy Bell | Waltz of 1892. A computer sang it in 1961 | Asder PC-95, TMS5220, M50805, uPD7756C, DRIPGAME, YM2413 |
+| Soft Focus | Shoegaze | VT369, MSM6585, VT32, YM2413 |
+| Paper Boats | Slow alt rock, 6/8 | Asder PC-95, VT02, 3-bit ADPCM, WR550400 |
 
 They are in `demos`, as projects and MP3. The instruments and the lyrics were made for them, except Daisy Bell, that is public domain. The voices were made with the voices of Windows, and then sung by the chips.

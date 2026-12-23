@@ -9,10 +9,10 @@ The voice chip of the Rinco Talkman ([mapper 594](https://www.nesdev.org/wiki/NE
 
 The chip has one output without filter (DAO) and one with it (AOUT).
 
-**The Talkman uses the one without filter.** In the [video of a real one](https://www.youtube.com/watch?v=Z1b0M-MEAZ0), the mirror images are only 0.3 to 3.2 dB under a perfect DAC up to 14 kHz.
+The Talkman uses the one without filter. In the [video of a real one](https://www.youtube.com/watch?v=Z1b0M-MEAZ0), the mirror images are only 0.3 to 3.2 dB under a perfect DAC up to 14 kHz.
 That's what new projects do since 1.5.1.
 
-**The other one was wrong, corrected in 1.5.2.** It had a filter that we made up from the text of the data sheet. Now it follows OKI's own graph:
+The other one was wrong, corrected in 1.5.2. It had a filter that we made up from the text of the data sheet. Now it follows OKI's own graph:
 
 | Hz, at 8 kHz | OKI's graph | FamiStudio 1.5.2 |
 |---|---|---|

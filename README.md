@@ -1,6 +1,6 @@
 # FamiStudio: Dream Update
 
-An **unofficial** fork of [FamiStudio](https://github.com/BleuBleu/FamiStudio), the NES music editor by BleuBleu, with the sound chips that the original doesn't have. Most of them come from forgotten Famicom cartridges, famiclones and plug & play consoles.
+An unofficial fork of [FamiStudio](https://github.com/BleuBleu/FamiStudio), the NES music editor by BleuBleu, with the sound chips that the original doesn't have. Most of them come from forgotten Famicom cartridges, famiclones and plug & play consoles.
 
 For the normal FamiStudio, go to [famistudio.org](https://famistudio.org/). Please don't send problems of this version to its author.
 
@@ -10,18 +10,18 @@ For the normal FamiStudio, go to [famistudio.org](https://famistudio.org/). Plea
 
 | Sound | Where it comes from |
 |---|---|
-| **7-bit PCM of the 2A03** and **8-bit PCM of the MMC5** | Also in NSF files and NES ROMs |
-| V.R. Technology **VT02**, **VT32**, **VT369** | Famiclones and plug & play consoles |
-| NEC **uPD7755C / uPD7756C** | Jaleco's Moero!! games |
-| OKI **MSM6585** | Rinco Talkman |
-| Mitsubishi **M50805** | Family Trainer 3: Aerobics Studio |
-| TI **TMS5220** | Chinese educational cartridges |
-| **Speech chip of the Asder PC-95** | A Korean English course. We found no other decoder for it |
-| **WR550400 / WR550402** | A pirate baseball cartridge |
-| **3-bit ADPCM** | Taikee TK-8007 consoles |
-| **4-bit DAC (City Fighter IV)** | A pirate fighting game that shouts |
-| Yamaha **YM2413** | A Korean karaoke cartridge |
-| **DRIPGAME** | A homebrew mapper by Quietust |
+| 7-bit PCM of the 2A03 and 8-bit PCM of the MMC5 | Also in NSF files and NES ROMs |
+| V.R. Technology VT02, VT32, VT369 | Famiclones and plug & play consoles |
+| NEC uPD7755C / uPD7756C | Jaleco's Moero!! games |
+| OKI MSM6585 | Rinco Talkman |
+| Mitsubishi M50805 | Family Trainer 3: Aerobics Studio |
+| TI TMS5220 | Chinese educational cartridges |
+| Speech chip of the Asder PC-95 | A Korean English course. We found no other decoder for it |
+| WR550400 / WR550402 | A pirate baseball cartridge |
+| 3-bit ADPCM | Taikee TK-8007 consoles |
+| 4-bit DAC (City Fighter IV) | A pirate fighting game that shouts |
+| Yamaha YM2413 | A Korean karaoke cartridge |
+| DRIPGAME | A homebrew mapper by Quietust |
 
 Also: make a voice from text (Windows), a description of every chip, WAV samples of up to 8 seconds, and some fixes.
 
@@ -40,7 +40,7 @@ The goal was to be faithful to the hardware, not only to other emulators. Every 
 - The Asder PC-95 is 23.5 dB from the output pins of a real chip, in the only word that was captured.
 - The TMS5220 gives the same samples as MAME.
 
-**What we haven't checked**: nothing was played on a real console. The ADPCM mode of the VT32 is the least certain part. The loudness of several chips next to the 2A03 is unknown. If you have the hardware and something sounds wrong, please open an issue. A recording by cable would help a lot.
+What we haven't checked: nothing was played on a real console. The ADPCM mode of the VT32 is the least certain part. The loudness of several chips next to the 2A03 is unknown. If you have the hardware and something sounds wrong, please open an issue. A recording by cable would help a lot.
 
 ## Good to know
 
@@ -60,9 +60,9 @@ Then open `FamiStudio/bin/Release/net8.0/FamiStudio.exe`.
 
 ## Credits
 
-- **FamiStudio**: BleuBleu and its contributors.
-- **Dream Update**: idea, research and direction by [Minitube-5601Xd](https://github.com/Minitube-5601Xd). Programming by Claude.
-- **The people who made this possible**: krzysiobal, NewRisingSun, lidnariq, Sean Riddle, Quietust, the NESdev community, MAME, emu2413, Nuked-OPLL, Furbtendulator and YukiNES.
+- FamiStudio: BleuBleu and its contributors.
+- Dream Update: idea, research and direction by [Minitube-5601Xd](https://github.com/Minitube-5601Xd). Programming by Claude.
+- The people who made this possible: krzysiobal, NewRisingSun, lidnariq, Sean Riddle, Quietust, the NESdev community, MAME, emu2413, Nuked-OPLL, Furbtendulator and YukiNES.
 
 License: MIT, like the original. Some parts come from MAME and emu2413, see [the licenses](DreamUpdate/THIRD-PARTY-LICENSES.md).
 

@@ -1,13 +1,13 @@
 # The unknown speech chip of the Asder / LittleCom PC-95: solved
 
-**In FamiStudio since 1.5.4**, thanks to krzysiobal's captures.
+In FamiStudio since 1.5.4, thanks to krzysiobal's captures.
 
 A black blob without a name, in an English course for Korean kids ([mapper 531](https://www.nesdev.org/wiki/NES_2.0_Mapper_531)). krzysiobal [took it apart](https://forums.nesdev.org/viewtopic.php?t=18077) in 2018 and recorded its wires while it says "apple".
 We found nobody who had decoded it. Its name and its maker are still unknown, so we don't give it one.
 
 ## What it is
 
-A **CELP** decoder, the same family as the telephones of the 90s, at about 4,100 bits per second. The chip has a model of a mouth, and the game sends its shape, the pitch and a few pulses.
+A CELP decoder, the same family as the telephones of the 90s, at about 4,100 bits per second. The chip has a model of a mouth, and the game sends its shape, the pitch and a few pulses.
 The tables of the mouth are the ones of a public standard, [FS-1016](https://www.cs.cmu.edu/Groups/AI/areas/speech/systems/celp/), of the government of the United States.
 
 ## How it talks
@@ -38,10 +38,10 @@ The tables of the mouth are the ones of a public standard, [FS-1016](https://www
 
 ## Proof
 
-- From the bits alone, FamiStudio gives almost the same signal as the pins of the real chip: **0.998 alike, 23.5 dB**. In 1.5.3 it was 12.6 dB.
+- From the bits alone, FamiStudio gives almost the same signal as the pins of the real chip: 0.998 alike, 23.5 dB. In 1.5.3 it was 12.6 dB.
 - The start and stop bits, the order of the registers and the limit of 435 pairs are right in all of the 390 words. By chance that doesn't happen.
 
-**What isn't proven**
+### What isn't proven
 
 - Everything is measured and tested with the same word. With only one, a small mistake could hide.
 - Volumes 14 and 15 of the pulses. FamiStudio never uses them.

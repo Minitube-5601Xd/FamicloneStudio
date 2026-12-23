@@ -5,9 +5,9 @@ the same documents of the VT02, the [NESdev page of the VT chips](https://www.ne
 
 ## Short answer
 
-- **The sound of the VT16 is the one of the VT02.** We compared both data sheets line by line: the sound chapter is practically the same text.
-- **So you can already compose for it**: it's the expansion "VT02" of FamiStudio.
-- **The TV Pump Active doesn't seem to use any of the extras.** What we hear in the recording could come from a normal NES.
+- The sound of the VT16 is the one of the VT02. We compared both data sheets line by line: the sound chapter is practically the same text.
+- So you can already compose for it: it's the expansion "VT02" of FamiStudio.
+- The TV Pump Active doesn't seem to use any of the extras. What we hear in the recording could come from a normal NES.
 
 ## What the famous list means
 
@@ -58,7 +58,7 @@ We measured [ClawGrip's recording of a real one](https://www.youtube.com/watch?v
 | Does it use the second half of the chip, or 8-bit samples? | Nothing in the recording needs them |
 | Stereo? | No, left and right are the same |
 
-**What we can't say**: a game could play a simple melody on the second half and it would sound the same. Only its program can tell. With a dump it could be read: writes to $4020-$4035.
+What we can't say: a game could play a simple melody on the second half and it would sound the same. Only its program can tell. With a dump it could be read: writes to $4020-$4035.
 
 Scripts: `heldnotes.py` and `drums.py`, in `tests/Manuals and recordings (1.5.2)`.
 

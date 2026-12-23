@@ -2,12 +2,12 @@
 
 2 voice chips in a pirate cartridge of Moero!! Pro Yakyuu Saikyou-hen, with 8 fixed voices each. We found no document or emulator that explains how they work inside.
 
-All the evidence comes from **krzysiobal**, who captured the pins of both chips and recorded their sound, and shared it in [this forum post](https://forums.nesdev.org/viewtopic.php?t=17478).
+All the evidence comes from krzysiobal, who captured the pins of both chips and recorded their sound, and shared it in [this forum post](https://forums.nesdev.org/viewtopic.php?t=17478).
 His files are in `Moe Pro! Saikyou-hen Baseball - bootleg with ex audio`. In the same thread, lidnariq tried the data as IMA ADPCM and saw that it was similar but not right.
 
 ## The decoder
 
-**It's OKI ADPCM, the same steps as the MSM5205 and the MSM6585**, with 3 details of its own:
+It's OKI ADPCM, the same steps as the MSM5205 and the MSM6585, with 3 details of its own:
 
 - The output has 12 bits without sign (0 to 4095) and starts at 0, not in the middle.
 - One code of 4 bits every 16 clocks, about 5,000 per second.
@@ -17,9 +17,9 @@ His files are in `Moe Pro! Saikyou-hen Baseball - bootleg with ex audio`. In the
 
 | Test | Result |
 |---|---|
-| The ramp at the start of each voice must end in the middle | It ends at **exactly 2048**, in 16 of 16 voices |
-| Each voice must end in the middle | It ends at **exactly 2048**, in 16 of 16 |
-| The ramp at the end must reach 0 | It ends at **exactly 0**, in 16 of 16 |
+| The ramp at the start of each voice must end in the middle | It ends at exactly 2048, in 16 of 16 voices |
+| Each voice must end in the middle | It ends at exactly 2048, in 16 of 16 |
+| The ramp at the end must reach 0 | It ends at exactly 0, in 16 of 16 |
 | Nothing can go out of 12 bits | The voices go from 29 to 4,089 |
 | Compared with the recordings of the chips | 97% to 99.6% of the sound explained |
 | The same with IMA, or with OKI without one of its terms | 21% at best. Most are worse than nothing |
@@ -50,7 +50,7 @@ It reads the ROM one bit at a time, lowest bit first, and the addresses count bi
 ## In FamiStudio (1.5.1)
 
 Expansion "WR550400 / WR550402": 1 channel. It converts your samples to the format of the chip, with its ramps, and builds its ROM. You choose between the 2 speeds in Project properties > Expansions.
-FamiStudio emulates the chip reading that ROM. With the 2 real ROMs, 602,506 values of the app and 101,692 of the decoder: 0 different. **The voices of the game are not included.**
+FamiStudio emulates the chip reading that ROM. With the 2 real ROMs, 602,506 values of the app and 101,692 of the decoder: 0 different. The voices of the game are not included.
 
 ## Not known
 

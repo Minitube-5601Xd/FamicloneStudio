@@ -1,7 +1,7 @@
 # VT02 sound: what we found
 
 Sources: the 3 datasheets of this folder, the [NESdev page of the VT02+ sound](https://www.nesdev.org/wiki/VT02%2B_Sound), the emulator YukiNES,
-and now **the program of a real console**: a mini arcade.
+and now the program of a real console: a mini arcade.
 
 ## The real program
 
@@ -13,7 +13,7 @@ To read it: `python -I dis_vt02.py <the .bin> 7D5A2-7D65F` in `tests/VT02 vs a r
 3. Speed in $4010, length $4013 = $FF, which is 4,081 bytes, and starts with $4015 = $10.
 4. Every frame it reads $4015. When bit 4 is 0, the block has ended and it starts the next half.
 
-**This is how "PCM of the VT02: DMA" works in FamiStudio**: same $4030 = $18, blocks of 4,081 bytes at most, speed from $4010, and it shares the DMA with the DPCM channel.
+This is how "PCM of the VT02: DMA" works in FamiStudio: same $4030 = $18, blocks of 4,081 bytes at most, speed from $4010, and it shares the DMA with the DPCM channel.
 
 One thing FamiStudio does better than this console: the program only looks once per frame, so it leaves a gap of up to 1/60 s between blocks. FamiStudio leaves none.
 

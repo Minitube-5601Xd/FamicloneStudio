@@ -13,8 +13,8 @@ It's very close to the VRC7: the same family, with other instruments, 9 channels
 
 ## In the cartridge
 
-- The cartridge doesn't have a YM2413 but a **K-663A**, a clone. No photos of its silicon that we know of, so nobody can say if it's identical.
-- **You can't hear the 2A03 and this chip at the same time.** The board connects one or the other, says the NESdev wiki. FamiStudio mixes both, because it's more useful to compose.
+- The cartridge doesn't have a YM2413 but a K-663A, a clone. No photos of its silicon that we know of, so nobody can say if it's identical.
+- You can't hear the 2A03 and this chip at the same time. The board connects one or the other, says the NESdev wiki. FamiStudio mixes both, because it's more useful to compose.
   If you want to stay true to the cartridge, write the whole song with the YM2413.
 
 ## Not known

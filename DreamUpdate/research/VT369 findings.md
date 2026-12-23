@@ -2,7 +2,7 @@
 
 There is no public datasheet. Sources:
 
-- **The dump of a Thumbs Up 240-in-1**. It has the console's whole sound program and 24 seconds of real ADPCM.
+- The dump of a Thumbs Up 240-in-1. It has the console's whole sound program and 24 seconds of real ADPCM.
 - [zumavt369-disasm](https://github.com/GamingFanboy365/zumavt369-disasm), the disassembly of the game Zuma.
 - The emulators [Furbtendulator](https://github.com/FurblandChannel/Furbtendulator), [YukiNES](https://github.com/Yuki001/YukiNES) and [MAME](https://github.com/mamedev/mame).
 - The [VT268 programming guide](https://ds0.me/ds/VT268PG_EN_v100.pdf), about a related chip.
@@ -19,11 +19,11 @@ There is no public datasheet. Sources:
 
 Run it again: `tests/VT369 vs a real ROM/check.py`.
 
-- **The decoder is right.** The signal has 8 bits and jumps to the other side if it overflows, so real music must almost never overflow. With the rules of FamiStudio it
+- The decoder is right. The signal has 8 bits and jumps to the other side if it overflows, so real music must almost never overflow. With the rules of FamiStudio it
   happens 506 times in 194,400 samples. We tried 14 other versions of the rules: 1,574 to 39,831.
-- **The step table is right**, at least the 143 values that the music uses often. We changed each one by +1 and by -1: 286 tries, all of them clearly worse.
-- **The speed**: this console sets the timer to 976 clocks, 11,003 Hz. Zuma uses 1342, 8,002 Hz.
-- **The mixing depends on the game**, because it's software. The emulators skip this when they use their fast mode:
+- The step table is right, at least the 143 values that the music uses often. We changed each one by +1 and by -1: 286 tries, all of them clearly worse.
+- The speed: this console sets the timer to 976 clocks, 11,003 Hz. Zuma uses 1342, 8,002 Hz.
+- The mixing depends on the game, because it's software. The emulators skip this when they use their fast mode:
 
 | Program | How it adds the 4 voices |
 |---|---|
@@ -39,17 +39,17 @@ Scripts and numbers: `tests/VT369 vs real consoles`.
 
 | Recording | Speed 1 | Speed 2 | Speed 2 / speed 1 |
 |---|---|---|---|
-| [MiWi, Mi-Sports](https://www.youtube.com/watch?v=lRSorlHrBcQ) | 7,947.2 Hz | 10,927.2 Hz | **1.37498** |
+| [MiWi, Mi-Sports](https://www.youtube.com/watch?v=lRSorlHrBcQ) | 7,947.2 Hz | 10,927.2 Hz | 1.37498 |
 | [Reactor](https://www.youtube.com/watch?v=sED5Izmy5Qk) (Vinesauce) | 7,996 Hz (few windows) | 10,995.0 Hz | 1.3750 |
 | [MiWi, Mi-Fiit](https://www.youtube.com/watch?v=nShEDS5j1DM) | - | 10,924.1 Hz | |
 | [MiWi, Mi-Games](https://www.youtube.com/watch?v=wl-esKKJ73M) | - | 10,929.6 Hz | |
 | [MiWi](https://www.youtube.com/watch?v=bCl9WfQwv2E) (Vinesauce) | - | 11,019.8 Hz | |
-| **The 2 timers we read in the ROMs: 1342 and 976** | 8,001.9 Hz | 11,002.7 Hz | **1.37500** |
+| The 2 timers we read in the ROMs: 1342 and 976 | 8,001.9 Hz | 11,002.7 Hz | 1.37500 |
 
-- **The 2 speeds of FamiStudio exist in real consoles.** The ratio is the same within 0.002%, so these games use the timers 1342 and 976.
+- The 2 speeds of FamiStudio exist in real consoles. The ratio is the same within 0.002%, so these games use the timers 1342 and 976.
 - The consoles run between 0.7% slower and 0.2% faster than the number on paper. We can't tell if that is the console or the capture.
-- **No filter**: in 2 MiWi recordings the mirror images are only 1.1 dB below a perfect DAC at 10 kHz. The plain sound of FamiStudio is right.
-- This says that the MiWi and the Reactor use the same timers as VT369 programs. **It doesn't say which chip is inside.**
+- No filter: in 2 MiWi recordings the mirror images are only 1.1 dB below a perfect DAC at 10 kHz. The plain sound of FamiStudio is right.
+- This says that the MiWi and the Reactor use the same timers as VT369 programs. It doesn't say which chip is inside.
 - No speed came out of the [camera video of a 666-in-1](https://www.youtube.com/watch?v=DrGuZalDV2I) or of the 2 DreamGear videos (too noisy, and people talk over them).
   we also looked for the samples of that dump in the first one and in one of the others. No match.
 
@@ -59,15 +59,15 @@ From the 2 videos of the JG7800, and one more:
 
 | Recording | Speed | What it is |
 |---|---|---|
-| [JG7800](https://www.youtube.com/watch?v=SZn7h4YsICY) (ThePizzaByte) | **13,857.8 Hz** | Timer 768 with the clock of a PAL console: 13,855.1 Hz on paper |
+| [JG7800](https://www.youtube.com/watch?v=SZn7h4YsICY) (ThePizzaByte) | 13,857.8 Hz | Timer 768 with the clock of a PAL console: 13,855.1 Hz on paper |
 | The same | 7,917 and 6,025 Hz | Speeds of the normal DPCM in PAL. Not the ADPCM |
 | [JG7800](https://www.youtube.com/watch?v=-gLP869g8Qs) (Vinesauce) | 13,834 to 13,877 Hz | The same speed, with voices on top |
 | [Compact Cyber Arcade](https://www.youtube.com/watch?v=_nrKeajc8gw) | about 13,972 Hz, weak | The timer 768 in NTSC would be 13,982.6 Hz |
 
 - The JG7800 is a VT369 console, according to [NESdev](https://www.nesdev.org/wiki/NES_2.0_Mapper_424).
-- **So the timer counts the clock of each region.** FamiStudio used the NTSC one in PAL projects. Corrected in 1.5.1.
+- So the timer counts the clock of each region. FamiStudio used the NTSC one in PAL projects. Corrected in 1.5.1.
 - The timer 768 was already one of the 4 speeds of FamiStudio. Now there is a console that uses it.
-- The videos of the [Orb 240-in-1](https://www.youtube.com/watch?v=HnS7dm2H8Mk), the console of that dump, still don't give any clear speed. **The decoder is not compared with the sound of a real console yet.**
+- The videos of the [Orb 240-in-1](https://www.youtube.com/watch?v=HnS7dm2H8Mk), the console of that dump, still don't give any clear speed. The decoder is not compared with the sound of a real console yet.
 
 ### VT389
 
@@ -81,7 +81,7 @@ Projects saved before this keep the 16-bit mixing, so they sound the same.
 
 ## A small discovery
 
-The emulators use a table of 256 values, copied from the chip's behaviour. **All 256 are just `round(code x step size)`**, code from -8 to 7, with 16 step sizes:
+The emulators use a table of 256 values, copied from the chip's behaviour. All 256 are just `round(code x step size)`, code from -8 to 7, with 16 step sizes:
 
 13.92, 13.0, 10.72, 8.85, 6.72, 5.52, 4.52, 3.76, 2.91, 2.4, 2.0, 1.6, 1.23, 1.0, 0.85, 0.72
 

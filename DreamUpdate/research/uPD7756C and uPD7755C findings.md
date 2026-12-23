@@ -9,7 +9,7 @@ The voice chips of Jaleco's cartridges (mappers 18, 72, 86 and 92). In FamiStudi
 
 | | NEC's manual | FamiStudio |
 |---|---|---|
-| From the start signal to the first sound | 2.1 ms, 2.2 at most | **Corrected in 1.5.2**: 2.1 ms. Before, 0.5 ms, copied from MAME |
+| From the start signal to the first sound | 2.1 ms, 2.2 at most | Corrected in 1.5.2: 2.1 ms. Before, 0.5 ms, copied from MAME |
 | Speeds | 4, 5, 6 and 8 kHz | The one of the samples of Jaleco, 6,154 Hz |
 | Output | 9 bits, a current | 9 bits |
 | Filter | It asks for one outside the chip, of 24 dB per octave | None by default: the cartridges of Jaleco don't have it. You can turn down the treble in the mixer |
@@ -29,7 +29,7 @@ The start time is the same for every note, so all of them move 1.6 ms together. 
 | uPD7755C, [Terao no Dosukoi Oozumou](https://www.youtube.com/watch?v=oUS1dbnrtfw) | 6,158.6 Hz |
 | On paper | 6,153.8 Hz |
 
-- **A mistake in the emulation, fixed in 1.5.1.** MAME, and FamiStudio until 1.5.0, make the chip wait 36 clocks after every 256 codes. The real chip doesn't wait. We followed its clock in lidnariq's file for 2.4 seconds
+- A mistake in the emulation, fixed in 1.5.1. MAME, and FamiStudio until 1.5.0, make the chip wait 36 clocks after every 256 codes. The real chip doesn't wait. We followed its clock in lidnariq's file for 2.4 seconds
   (almost 60 blocks): it never jumps, with an error of less than 1 degree. The wait would be a jump of 125 degrees each time. The videos say the same.
   What changes in the sound: the treble is cleaner. The pitch was already right, because FamiStudio took the wait into account.
 - The cartridges have no filter: up to 19 kHz, the mirror images of lidnariq's file are within 1 dB of a perfect DAC. FamiStudio's normal treble setting for expansions (-5 dB at 14 kHz) is a bit dull for it.

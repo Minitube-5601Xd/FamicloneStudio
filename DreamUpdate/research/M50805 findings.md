@@ -28,7 +28,7 @@ This is a behavioural model, recovered by comparing against Sean Riddle's digita
 ## How close it gets
 
 SNR 17.5 to 26.4 dB, correlation 0.991 to 0.999 over the 8 phrases (`model vs real chip/results.txt`). 51% of the samples are exactly the same, 79% within 1 step. By ear, compare `soundN_real.wav`
-and `soundN_model.wav`. It is **not bit-exact**: the rounding inside the multiplier is still a best fit.
+and `soundN_model.wav`. It is not bit-exact: the rounding inside the multiplier is still a best fit.
 
 The tables read from the photo of the chip are right: the 191 values that the 8 phrases use agree with the recordings.
 
@@ -41,7 +41,7 @@ Sean Riddle's recordings are the pulses of the chip. In the game you hear them t
 on the [NESdev forum](https://forums.nesdev.org/viewtopic.php?t=16129).
 
 - The chip has no DAC: every 100 us, one of 2 pins is on for 0 to 63 clocks.
-- The board filters the treble at 3.3 kHz (3 poles), cuts the bass at 106 Hz, and the last transistor is **overdriven**: the loud parts are flattened.
+- The board filters the treble at 3.3 kHz (3 poles), cuts the bass at 106 Hz, and the last transistor is overdriven: the loud parts are flattened.
 
 Compared with a [recording of a real cartridge](https://www.youtube.com/watch?v=wfd8YJ3N27I) (nensondubois, 2019). We found 494 phrases in it and averaged the repeated ones, to remove the music under them.
 
@@ -49,21 +49,21 @@ Compared with a [recording of a real cartridge](https://www.youtube.com/watch?v=
 |---|---|
 | The chip alone, FamiStudio 1.4.1 | 0.66 |
 | Only the filters of the schematic | 0.80 |
-| **The whole circuit, FamiStudio 1.5.0** | **0.88** (0.81 to 0.92) |
+| The whole circuit, FamiStudio 1.5.0 | 0.88 (0.81 to 0.92) |
 
 - Nothing was adjusted to the recording, except the gain of the transistors. They were sold with a gain of 90 to 800, and 200, 300, 500 and 800 give 0.84, 0.85, 0.88 and 0.90. We used 500.
-- **Loudness, measured**: the triangle of the console has only one volume, so it's a ruler. The voice is about 3.7 times as loud as the triangle. It's much louder than in 1.4.1.
+- Loudness, measured: the triangle of the console has only one volume, so it's a ruler. The voice is about 3.7 times as loud as the triangle. It's much louder than in 1.4.1.
 - FamiStudio uses a fast version of the simulation, 0.999 alike, 300 times faster than real time.
 - Project properties > Expansions > "M50805 sound": cartridge, or the chip alone. Projects saved before 1.5.0 keep the chip alone, so they sound the same.
 - Loud voices can reach the maximum when the music is loud too. Lower the M50805 in the mixer of the project, like the demo does (-6 dB).
 
-**A second recording says the same (1.5.1).** The [video of a real one](https://www.youtube.com/watch?v=kgpRx_ypbxQ) has one clear phrase. Nothing was adjusted to it:
+A second recording says the same (1.5.1). The [video of a real one](https://www.youtube.com/watch?v=kgpRx_ypbxQ) has one clear phrase. Nothing was adjusted to it:
 
 | Model | 60 to 12,000 Hz | 300 to 3,400 Hz (voice) |
 |---|---|---|
 | The chip alone | 0.70 | 0.82 |
 | Only the filters | 0.81 | 0.82 |
-| **The whole circuit** | **0.84** | **0.87** |
+| The whole circuit | 0.84 | 0.87 |
 
 Not sure: they are compressed videos, and the recorders could also have flattened the loud parts. Run it again: `bash run.sh` in `tests/M50805 cartridge circuit`.
 
