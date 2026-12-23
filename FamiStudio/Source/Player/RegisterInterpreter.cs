@@ -3,10 +3,15 @@ namespace FamiStudio
     public class ApuRegisterInterpreter
     {
         NesApu.NesRegisterValues regs;
+        int exp = ExpansionType.None;
+        int off = 0;
 
-        public ApuRegisterInterpreter(NesApu.NesRegisterValues r)
+        // FamiStudio: Dream Update : "vt02" reads the VT02 XOP2, which has the same layout at $4020.
+        public ApuRegisterInterpreter(NesApu.NesRegisterValues r, bool vt02 = false)
         {
             regs = r;
+            exp = vt02 ? ExpansionType.VT02 : ExpansionType.None;
+            off = vt02 ? NesApu.VT02_REG_OFFSET : 0;
         }
 
         protected double NesPeriodToFreq(int period, int length)
@@ -16,7 +21,7 @@ namespace FamiStudio
 
         public int GetSquarePeriod(int i)
         {
-            return regs.GetMergedRegisterValue(ExpansionType.None, NesApu.APU_PL1_LO + i * 4, NesApu.APU_PL1_HI + i * 4, 0x7);
+            return regs.GetMergedRegisterValue(exp, NesApu.APU_PL1_LO + off + i * 4, NesApu.APU_PL1_HI + off + i * 4, 0x7);
         }
 
         public double GetSquareFrequency(int i)
@@ -29,24 +34,28 @@ namespace FamiStudio
 
         public int GetSquareVolume(int i)
         {
-            return regs.GetRegisterValue(ExpansionType.None, NesApu.APU_PL1_VOL + i * 4) & 0xf;
+            return regs.GetRegisterValue(exp, NesApu.APU_PL1_VOL + off + i * 4) & 0xf;
         }
 
         public int GetSquareDuty(int i)
         {
-            return (regs.GetRegisterValue(ExpansionType.None, NesApu.APU_PL1_VOL + i * 4) >> 6) & 0x3;
+            var duty = (regs.GetRegisterValue(exp, NesApu.APU_PL1_VOL + off + i * 4) >> 6) & 0x3;
+            return exp == ExpansionType.VT02 ? Vt02Apu.SwapDuty(duty) : duty; // Show the duty that is heard.
         }
 
-        public int    TrianglePeriod    => (regs.GetMergedRegisterValue(ExpansionType.None, NesApu.APU_TRI_LO, NesApu.APU_TRI_HI, 0x7));
+        public int    TrianglePeriod    => (regs.GetMergedRegisterValue(exp, NesApu.APU_TRI_LO + off, NesApu.APU_TRI_HI + off, 0x7));
         public double TriangleFrequency => NesPeriodToFreq(TrianglePeriod, 32);
-        public int    NoisePeriod       => (regs.GetRegisterValue(ExpansionType.None, NesApu.APU_NOISE_LO) & 0xf);
-        public int    NoiseVolume       => (regs.GetRegisterValue(ExpansionType.None, NesApu.APU_NOISE_VOL) & 0xf);
-        public int    NoiseMode         => (regs.GetRegisterValue(ExpansionType.None, NesApu.APU_NOISE_LO) >> 7) & 0x1;
+        public int    NoisePeriod       => (regs.GetRegisterValue(exp, NesApu.APU_NOISE_LO + off) & 0xf);
+        public int    NoiseVolume       => (regs.GetRegisterValue(exp, NesApu.APU_NOISE_VOL + off) & 0xf);
+        public int    NoiseMode         => (regs.GetRegisterValue(exp, NesApu.APU_NOISE_LO + off) >> 7) & 0x1;
         public int    DpcmFrequency     => (regs.GetRegisterValue(ExpansionType.None, NesApu.APU_DMC_FREQ) & 0xf);
         public bool   DpcmLoop          => (regs.GetRegisterValue(ExpansionType.None, NesApu.APU_DMC_FREQ) & 0x40) != 0;
         public int    DpcmSize          => (regs.GetRegisterValue(ExpansionType.None, NesApu.APU_DMC_LEN) << 4);
         public int    DpcmBytesLeft     => regs.Apu.DpcmBytesLeft;
         public int    DpcmDac           => regs.Apu.DpcmDac;
+        public int    Vt02PcmDac        => regs.GetRegisterValue(ExpansionType.VT02, NesApu.VT02_PCM_DATA);
+        public bool   Vt02DaEnabled     => (regs.GetRegisterValue(ExpansionType.VT02, NesApu.VT02_DA_CTRL) & 0x08) != 0;
+        public bool   Vt02DmaPcm        => (regs.GetRegisterValue(ExpansionType.VT02, NesApu.VT02_DA_CTRL) & 0x10) != 0;
     }
 
     public class Vrc6RegisterInterpreter

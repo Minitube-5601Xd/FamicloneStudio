@@ -192,7 +192,7 @@ namespace FamiStudio
             PropertyChanged?.Invoke(this, propIdx, index, 0, value);
         }
 
-        public int AddCheckBoxList(string label, string[] values, bool[] selected, string tooltip = null, int numRows = 7, PropertyFlags flags = PropertyFlags.ForceFullWidth)
+        public int AddCheckBoxList(string label, string[] values, bool[] selected, string tooltip = null, int numRows = 7, PropertyFlags flags = PropertyFlags.ForceFullWidth, string[] notes = null)
         {
             var prop = new Property();
             prop.type = PropertyType.CheckBoxList;
@@ -226,6 +226,17 @@ namespace FamiStudio
             properties.Add(prop);
 
             return properties.Count - 1;
+        }
+
+        // FamiStudio: Dream Update.
+        public void UpdateLayout()
+        {
+            Build();
+        }
+
+        public void ScrollListToRow(int idx, int rowIdx)
+        {
+            // The lists are always fully visible on mobile.
         }
 
         public void Build(int newLayoutWidth = -1)

@@ -1,0 +1,35 @@
+# Notes on the chips without a folder
+
+The status of all of them is in `CHIPS.md`. These are the details.
+
+The chips with a folder of their own: 2A03 and MMC5 PCM, 3-bit ADPCM, Asder PC-95, City Fighter IV, DRIPGAME, LPC speech, UM5100, M50805, MSM6585, uPD7756C, VT02, VT16, VT32, VT369, VT1682, WR550400 and YM2413.
+
+## Rainbow (mapper 682)
+
+[Manual](https://github.com/BrokeStudio/rainbow-net/blob/master/NES/mapper-doc.md). 2 pulses and 1 sawtooth, the same as the VRC6 without its frequency scaling register.
+It can also give the mix to the CPU as 6-bit samples at $4011, for consoles without expansion audio.
+Copy of the manual: `Rainbow mapper manual (Broke Studio).md`.
+
+## Speech chip of the Asder / LittleCom PC-95
+
+**Solved, and in FamiStudio since 1.5.4.** See `Asder PC-95 research`.
+
+## Pirate speech chips
+
+- **WR550400 and WR550402: solved, and in FamiStudio since 1.5.1.** See `WR550400 and WR550402 research`.
+- **HT2880**: Krzysiobal found one in the light gun of a clone console, and compares it with the WR chips. It only makes tones, and it has nothing to do with them.
+- **UM5100**: it has its own folder now, with its datasheet and the drawing of its board.
+- **Air Blaster 14-in-1** ([mapper 600](https://www.nesdev.org/wiki/NES_2.0_Mapper_600)): a chip of effects. The game writes a number in $4026, bits 2 to 7.
+  It's a separate chip: the [console itself](https://www.nesdev.org/wiki/UM6576/UM6578) (UM6578) only has the normal NES sound.
+
+## Dumps that were checked
+
+We looked in all of them for sound programs:
+
+| Dump | What it has |
+|---|---|
+| NX-85 | **VT32 driver and samples** |
+| Mini arcade (Thumbs Up, alternative dump) | **VT02 PCM driver** |
+| 240-in-1 (`rom.bin`, from before) | **VT369 sound program** |
+| Arcade Zone Legami | Almost the same as the mini arcade (99%) |
+| CyberArcade, Lexibook, LetsPlay, red console | Consoles of the VT family without sample sound |

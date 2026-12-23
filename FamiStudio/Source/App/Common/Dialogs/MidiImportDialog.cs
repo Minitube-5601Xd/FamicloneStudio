@@ -55,15 +55,15 @@ namespace FamiStudio
             if (trackNames != null)
             {
                 var expNames = new string[ExpansionType.Count - 1];
-                for (int i = ExpansionType.Start; i <= ExpansionType.End; i++)
-                    expNames[i - ExpansionType.Start] = ExpansionType.LocalizedNames[i];
+                for (int i = 0; i < expNames.Length; i++)
+                    expNames[i] = ExpansionType.LocalizedNames[ExpansionType.DisplayOrder[i + 1]];
 
                 dialog = new PropertyDialog(win, MidiImportTitle, 500);
                 dialog.Properties.AddDropDownList(PolyphonyBehaviorLabel.Colon, Localization.ToStringArray(MidiPolyphonyBehavior.LocalizedNames), MidiPolyphonyBehavior.LocalizedNames[0]); // 0
                 dialog.Properties.AddNumericUpDown(MeasurePerPatternLabel.Colon, 2, 1, 4, 1, MeasurePerPatternTooltip); // 1
                 dialog.Properties.AddCheckBox(ImportVelocityAsVolume.Colon, true); // 2
                 dialog.Properties.AddCheckBox(CreatePALProject.Colon, false); // 3
-                dialog.Properties.AddCheckBoxList(ExpansionsLabel.Colon, expNames, new bool[expNames.Length], null); // 4
+                dialog.Properties.AddCheckBoxList(ExpansionsLabel.Colon, expNames, new bool[expNames.Length]); // 4
                 dialog.Properties.AddGrid(ChannelMappingLabel.Colon, new[] { new ColumnDesc(NESChannelColumn, 0.25f), new ColumnDesc(MIDISourceColumn, 0.45f, GetSourceNames()), new ColumnDesc(Channel10KeysColumn, 0.3f, ColumnType.Button) }, GetChannelListData(0)); // 5
                 dialog.Properties.AddLabel(null, MIDIDisclaimerLabel, true);
                 dialog.Properties.Build();
@@ -77,10 +77,10 @@ namespace FamiStudio
         private int GetExpansionMask(bool[] values)
         {
             var mask = 0;
-            for (int i = ExpansionType.Start; i <= ExpansionType.End; i++)
+            for (int i = 0; i < values.Length; i++)
             {
-                if (values[i - ExpansionType.Start])
-                    mask |= ExpansionType.GetMaskFromValue(i);
+                if (values[i])
+                    mask |= ExpansionType.GetMaskFromValue(ExpansionType.DisplayOrder[i + 1]);
             }
             return mask;
         }

@@ -336,6 +336,11 @@ namespace FamiStudio
             SetAndMarkDirty(ref scroll, 0);
         }
 
+        public void ScrollToRow(int row)
+        {
+            SetAndMarkDirty(ref scroll, Utils.Clamp(row - numItemRows / 2, 0, maxScroll));
+        }
+
         public void UpdateSelectedRow(int index)
         {
             if (index != selectedRow)

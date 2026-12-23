@@ -11,12 +11,17 @@ namespace FamiStudio
         {
             var setCounter = false;
 
+            // Keeps a 7-bit PCM sample in sync when seeking (no-op otherwise).
+            NesApu.AdvancePcmWhileSeeking(apuIdx);
+
             if (note.IsStop)
             {
+                NesApu.StopPcm(apuIdx);
                 WriteRegister(NesApu.APU_SND_CHN, 0x0f);
             }
             else if (note.IsMusical && noteTriggered)
             {
+                NesApu.StopPcm(apuIdx);
                 WriteRegister(NesApu.APU_SND_CHN, 0x0f);
 
                 var instrument = note.Instrument;
@@ -26,7 +31,25 @@ namespace FamiStudio
                     if (mapping != null)
                     {
                         var sample = mapping.Sample;
-                        if (sample != null && sample.ProcessedData.Length > 0)
+
+                        if (mapping.Pcm)
+                        {
+                            // 7-bit PCM : The DMC is left disabled and the CPU writes $4011 directly.
+                            var pcmData = sample != null ? sample.ProcessedPcmData : null;
+                            if (pcmData != null && pcmData.Length > 0)
+                            {
+                                // Delta counter effect still works, it sets the DAC before the first PCM sample.
+                                if (note.HasDeltaCounter)
+                                {
+                                    WriteRegister(NesApu.APU_DMC_RAW, note.DeltaCounter);
+                                    note.HasDeltaCounter = false; // HACK : Clear so we don't set multiple times.
+                                }
+
+                                NesApu.StartPcm(apuIdx, pcmData, NesApu.GetPcmPeriod(apuIdx, mapping.Pitch), mapping.Loop);
+                                setCounter = true;
+                            }
+                        }
+                        else if (sample != null && sample.ProcessedData.Length > 0)
                         {
                             var dmcInitialValue = 0;
 
@@ -51,6 +74,10 @@ namespace FamiStudio
                                 }
                             }
 
+                            // VT02 in DMA mode : take the DMA back, this cuts the 8-bit PCM (FamiStudio: Dream Update).
+                            if (NesApu.IsVt02DmaInPcmMode(apuIdx))
+                                WriteRegister(NesApu.VT02_DA_CTRL, 0x08);
+
                             lock (DPCMSample.ProcessedDataLock)
                             {
                                 NesApu.CurrentSample[apuIdx] = sample.ProcessedData;
@@ -70,7 +97,7 @@ namespace FamiStudio
                     }
                 }
             }
-            
+
             if (note.HasDeltaCounter && !setCounter)
             {
                 WriteRegister(NesApu.APU_DMC_RAW, note.DeltaCounter);

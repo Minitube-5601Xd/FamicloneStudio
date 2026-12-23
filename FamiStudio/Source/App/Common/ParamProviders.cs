@@ -180,7 +180,7 @@ namespace FamiStudio
                 instrument.IsN163 ||
                 instrument.IsVrc6 ||
                 instrument.IsEpsm ||
-                instrument.IsVrc7;
+                instrument.IsOpll;
         }
 
         static public ParamInfo[] GetParams(Instrument instrument)
@@ -282,65 +282,67 @@ namespace FamiStudio
                     break;
 
                 case ExpansionType.Vrc7:
+                case ExpansionType.Ym2413: // Same patch format, different presets (FamiStudio: Dream Update).
+                    var opllDefault = instrument.GetOpllPatchData(1);
                     paramInfos.Add(new InstrumentParamInfo(instrument, PatchLabel, 0, 15, 1, null, true)
-                        { GetValue = () => { return instrument.Vrc7Patch; }, GetValueString = () => { return Instrument.GetVrc7PatchName(instrument.Vrc7Patch); }, SetValue = (v) => { instrument.Vrc7Patch = (byte)v; } });
+                        { GetValue = () => { return instrument.Vrc7Patch; }, GetValueString = () => { return instrument.GetOpllPatchName(instrument.Vrc7Patch); }, SetValue = (v) => { instrument.Vrc7Patch = (byte)v; } });
                     paramInfos.Add(new InstrumentParamInfo(instrument, "", 0, 0, 0)
                         { GetValue = () => { return 0; }, GetValueString = () => { return ""; }, CustomDraw = CustomDrawAdsrGraph, CustomHeight = 4, CustomUserData1 = instrument, CustomUserData2 = 1, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, AttackLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[5] & 0xf0) >> 4)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, AttackLabel, 0, 15, (opllDefault[5] & 0xf0) >> 4)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[5] & 0xf0) >> 4; }, SetValue = (v) => { instrument.Vrc7PatchRegs[5] = (byte)((instrument.Vrc7PatchRegs[5] & (~0xf0)) | ((v << 4) & 0xf0)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, DecayLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[5] & 0x0f) >> 0)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, DecayLabel, 0, 15, (opllDefault[5] & 0x0f) >> 0)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[5] & 0x0f) >> 0; }, SetValue = (v) => { instrument.Vrc7PatchRegs[5] = (byte)((instrument.Vrc7PatchRegs[5] & (~0x0f)) | ((v << 0) & 0x0f)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, SustainLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[7] & 0xf0) >> 4)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, SustainLabel, 0, 15, (opllDefault[7] & 0xf0) >> 4)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[7] & 0xf0) >> 4; }, SetValue = (v) => { instrument.Vrc7PatchRegs[7] = (byte)((instrument.Vrc7PatchRegs[7] & (~0xf0)) | ((v << 4) & 0xf0)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, ReleaseLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[7] & 0x0f) >> 0)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, ReleaseLabel, 0, 15, (opllDefault[7] & 0x0f) >> 0)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[7] & 0x0f) >> 0; }, SetValue = (v) => { instrument.Vrc7PatchRegs[7] = (byte)((instrument.Vrc7PatchRegs[7] & (~0x0f)) | ((v << 0) & 0x0f)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, SustainedLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[1] & 0x20) >> 5)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, SustainedLabel, 0, 1, (opllDefault[1] & 0x20) >> 5)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[1] & 0x20) >> 5; }, SetValue = (v) => { instrument.Vrc7PatchRegs[1] = (byte)((instrument.Vrc7PatchRegs[1] & (~0x20)) | ((v << 5) & 0x20)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
                     paramInfos.Add(new InstrumentParamInfo(instrument, OverrideReleaseLabel, 0, 1, 0)
                         { GetValue = () => { return instrument.Vrc7OverrideRelease ? 1 : 0; }, SetValue = (v) => { instrument.Vrc7OverrideRelease = v != 0; } }); 
                     paramInfos.Add(new InstrumentParamInfo(instrument, OverrideStopLabel, 0, 1, 0)
                         { GetValue = () => { return instrument.Vrc7OverrideStop ? 1 : 0; }, SetValue = (v) => { instrument.Vrc7OverrideStop = v != 0; } }); 
-                    paramInfos.Add(new InstrumentParamInfo(instrument, TremoloLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[1] & 0x80) >> 7)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, TremoloLabel, 0, 1, (opllDefault[1] & 0x80) >> 7)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[1] & 0x80) >> 7; }, SetValue = (v) => { instrument.Vrc7PatchRegs[1] = (byte)((instrument.Vrc7PatchRegs[1] & (~0x80)) | ((v << 7) & 0x80)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, VibratoLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[1] & 0x40) >> 6)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, VibratoLabel, 0, 1, (opllDefault[1] & 0x40) >> 6)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[1] & 0x40) >> 6; }, SetValue = (v) => { instrument.Vrc7PatchRegs[1] = (byte)((instrument.Vrc7PatchRegs[1] & (~0x40)) | ((v << 6) & 0x40)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, HalfSineLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[3] & 0x10) >> 4)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, HalfSineLabel, 0, 1, (opllDefault[3] & 0x10) >> 4)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[3] & 0x10) >> 4; }, SetValue = (v) => { instrument.Vrc7PatchRegs[3] = (byte)((instrument.Vrc7PatchRegs[3] & (~0x10)) | ((v << 4) & 0x10)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, KeyScalingRateLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[1] & 0x10) >> 4)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, KeyScalingRateLabel, 0, 1, (opllDefault[1] & 0x10) >> 4)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[1] & 0x10) >> 4; }, SetValue = (v) => { instrument.Vrc7PatchRegs[1] = (byte)((instrument.Vrc7PatchRegs[1] & (~0x10)) | ((v << 4) & 0x10)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, KeyScalingLevelLabel, 0, 3, (Vrc7InstrumentPatch.Infos[1].data[3] & 0xc0) >> 6)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, KeyScalingLevelLabel, 0, 3, (opllDefault[3] & 0xc0) >> 6)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[3] & 0xc0) >> 6; }, SetValue = (v) => { instrument.Vrc7PatchRegs[3] = (byte)((instrument.Vrc7PatchRegs[3] & (~0xc0)) | ((v << 6) & 0xc0)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, FreqMultiplierLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[1] & 0x0f) >> 0)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, FreqMultiplierLabel, 0, 15, (opllDefault[1] & 0x0f) >> 0)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[1] & 0x0f) >> 0; }, SetValue = (v) => { instrument.Vrc7PatchRegs[1] = (byte)((instrument.Vrc7PatchRegs[1] & (~0x0f)) | ((v << 0) & 0x0f)); instrument.Vrc7Patch = 0; }, TabName = "Carrier" });
                     paramInfos.Add(new InstrumentParamInfo() { TabName = "Carrier" });
                     paramInfos.Add(new InstrumentParamInfo() { TabName = "Carrier" });
                     paramInfos.Add(new InstrumentParamInfo(instrument, "", 0, 0, 0)
                         { GetValue = () => { return 0; }, GetValueString = () => { return ""; }, CustomDraw = CustomDrawAdsrGraph, CustomHeight = 4, CustomUserData1 = instrument, CustomUserData2 = 0, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, AttackLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[4] & 0xf0) >> 4)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, AttackLabel, 0, 15, (opllDefault[4] & 0xf0) >> 4)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[4] & 0xf0) >> 4; }, SetValue = (v) => { instrument.Vrc7PatchRegs[4] = (byte)((instrument.Vrc7PatchRegs[4] & (~0xf0)) | ((v << 4) & 0xf0)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, DecayLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[4] & 0x0f) >> 0)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, DecayLabel, 0, 15, (opllDefault[4] & 0x0f) >> 0)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[4] & 0x0f) >> 0; }, SetValue = (v) => { instrument.Vrc7PatchRegs[4] = (byte)((instrument.Vrc7PatchRegs[4] & (~0x0f)) | ((v << 0) & 0x0f)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, SustainLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[6] & 0xf0) >> 4)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, SustainLabel, 0, 15, (opllDefault[6] & 0xf0) >> 4)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[6] & 0xf0) >> 4; }, SetValue = (v) => { instrument.Vrc7PatchRegs[6] = (byte)((instrument.Vrc7PatchRegs[6] & (~0xf0)) | ((v << 4) & 0xf0)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, ReleaseLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[6] & 0x0f) >> 0)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, ReleaseLabel, 0, 15, (opllDefault[6] & 0x0f) >> 0)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[6] & 0x0f) >> 0; }, SetValue = (v) => { instrument.Vrc7PatchRegs[6] = (byte)((instrument.Vrc7PatchRegs[6] & (~0x0f)) | ((v << 0) & 0x0f)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, TremoloLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[0] & 0x80) >> 7)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, TremoloLabel, 0, 1, (opllDefault[0] & 0x80) >> 7)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[0] & 0x80) >> 7; }, SetValue = (v) => { instrument.Vrc7PatchRegs[0] = (byte)((instrument.Vrc7PatchRegs[0] & (~0x80)) | ((v << 7) & 0x80)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, VibratoLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[0] & 0x40) >> 6)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, VibratoLabel, 0, 1, (opllDefault[0] & 0x40) >> 6)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[0] & 0x40) >> 6; }, SetValue = (v) => { instrument.Vrc7PatchRegs[0] = (byte)((instrument.Vrc7PatchRegs[0] & (~0x40)) | ((v << 6) & 0x40)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, SustainedLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[0] & 0x20) >> 5)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, SustainedLabel, 0, 1, (opllDefault[0] & 0x20) >> 5)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[0] & 0x20) >> 5; }, SetValue = (v) => { instrument.Vrc7PatchRegs[0] = (byte)((instrument.Vrc7PatchRegs[0] & (~0x20)) | ((v << 5) & 0x20)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, HalfSineLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[3] & 0x08) >> 3)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, HalfSineLabel, 0, 1, (opllDefault[3] & 0x08) >> 3)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[3] & 0x08) >> 3; }, SetValue = (v) => { instrument.Vrc7PatchRegs[3] = (byte)((instrument.Vrc7PatchRegs[3] & (~0x08)) | ((v << 3) & 0x08)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, KeyScalingRateLabel, 0, 1, (Vrc7InstrumentPatch.Infos[1].data[0] & 0x10) >> 4)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, KeyScalingRateLabel, 0, 1, (opllDefault[0] & 0x10) >> 4)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[0] & 0x10) >> 4; }, SetValue = (v) => { instrument.Vrc7PatchRegs[0] = (byte)((instrument.Vrc7PatchRegs[0] & (~0x10)) | ((v << 4) & 0x10)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, KeyScalingLevelLabel, 0, 3, (Vrc7InstrumentPatch.Infos[1].data[2] & 0xc0) >> 6)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, KeyScalingLevelLabel, 0, 3, (opllDefault[2] & 0xc0) >> 6)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[2] & 0xc0) >> 6; }, SetValue = (v) => { instrument.Vrc7PatchRegs[2] = (byte)((instrument.Vrc7PatchRegs[2] & (~0xc0)) | ((v << 6) & 0xc0)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, FreqMultiplierLabel, 0, 15, (Vrc7InstrumentPatch.Infos[1].data[0] & 0x0f) >> 0)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, FreqMultiplierLabel, 0, 15, (opllDefault[0] & 0x0f) >> 0)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[0] & 0x0f) >> 0; }, SetValue = (v) => { instrument.Vrc7PatchRegs[0] = (byte)((instrument.Vrc7PatchRegs[0] & (~0x0f)) | ((v << 0) & 0x0f)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, LevelLabel, 0, 63, (Vrc7InstrumentPatch.Infos[1].data[2] & 0x3f) >> 0)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, LevelLabel, 0, 63, (opllDefault[2] & 0x3f) >> 0)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[2] & 0x3f) >> 0; }, SetValue = (v) => { instrument.Vrc7PatchRegs[2] = (byte)((instrument.Vrc7PatchRegs[2] & (~0x3f)) | ((v << 0) & 0x3f)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
-                    paramInfos.Add(new InstrumentParamInfo(instrument, FeedbackLabel, 0, 7, (Vrc7InstrumentPatch.Infos[1].data[3] & 0x07) >> 0)
+                    paramInfos.Add(new InstrumentParamInfo(instrument, FeedbackLabel, 0, 7, (opllDefault[3] & 0x07) >> 0)
                         { GetValue = () => { return (instrument.Vrc7PatchRegs[3] & 0x07) >> 0; }, SetValue = (v) => { instrument.Vrc7PatchRegs[3] = (byte)((instrument.Vrc7PatchRegs[3] & (~0x07)) | ((v << 0) & 0x07)); instrument.Vrc7Patch = 0; }, TabName = "Modulator" });
                     break;
 
@@ -448,7 +450,7 @@ namespace FamiStudio
             var releaseEndX   = 0;
             var releaseEndY   = 0;
 
-            if (instrument.IsVrc7)
+            if (instrument.IsOpll)
             {
                 var opAttackRate   = (instrument.Vrc7PatchRegs[op + 4] & 0xf0) >> 4; // "Carrier Attack"
                 var opDecayRate    = (instrument.Vrc7PatchRegs[op + 4] & 0x0f) >> 0; // "Carrier Decay"

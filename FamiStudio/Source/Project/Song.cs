@@ -401,7 +401,31 @@ namespace FamiStudio
 
         public void RemoveDpcmNotesWithoutMapping()
         {
-            channels[ChannelType.Dpcm].RemoveDpcmNotesWithoutMapping();
+            foreach (var channel in SampleChannels)
+                channel.RemoveDpcmNotesWithoutMapping();
+        }
+
+        // FamiStudio: Dream Update : the sound engine has no MMC5 PCM channel. Only to be used
+        // on a temporary copy of the project, when exporting. The MMC5 PCM is always the last
+        // channel, so the index of the other channels doesn't change.
+        public void RemoveMmc5PcmChannelForExport()
+        {
+            if (channels.Length > 0 && channels[channels.Length - 1].Type == ChannelType.Mmc5Dpcm)
+                Array.Resize(ref channels, channels.Length - 1);
+        }
+
+        // Channels that play DPCM sample mappings : the 2A03 DPCM channel and, in FamiStudio:
+        // Dream Update, the VT02 XOP2 PCM, the MMC5 PCM and the ADPCM chips.
+        public IEnumerable<Channel> SampleChannels
+        {
+            get
+            {
+                foreach (var channel in channels)
+                {
+                    if (channel.IsSampleChannel)
+                        yield return channel;
+                }
+            }
         }
 
         public void DeleteNotesPastMaxInstanceLength()
@@ -670,9 +694,10 @@ namespace FamiStudio
         {
             get
             {
+                foreach (var channel in SampleChannels)
                 for (int p = 0; p < songLength; p++)
                 {
-                    var pattern = channels[ChannelType.Dpcm].PatternInstances[p];
+                    var pattern = channel.PatternInstances[p];
                     if (pattern != null)
                     {
                         foreach (var note in pattern.Notes.Values)
@@ -1279,7 +1304,7 @@ namespace FamiStudio
                             {
                                 // Reference the last note for DPCM rather than cloning it. Notes with
                                 // no attack still retrigger for DPCM, we don't want that in this case.
-                                lastNotes[c] = channel.Type == ChannelType.Dpcm ? it.Note : it.Note.Clone();
+                                lastNotes[c] = channel.IsSampleChannel ? it.Note : it.Note.Clone();
                             }
 
                             break;
@@ -1317,7 +1342,7 @@ namespace FamiStudio
                                 channel.PatternInstances[i] = channel.PatternInstances[i] == null ? channel.CreatePattern() : channel.PatternInstances[i].ShallowClone();
 
                                 // Simply extend the last note for DPCM to prevent a retrigger.
-                                if (channel.Type == ChannelType.Dpcm)
+                                if (channel.IsSampleChannel)
                                 {
                                     lastNote.Duration = 1000000;
                                 }
@@ -1433,7 +1458,13 @@ namespace FamiStudio
                 }
 
                 foreach (var channel in channels)
+                {
+                    // FamiStudio: Dream Update : files older than version 1021 have no MMC5 PCM channel.
+                    if (channel.Type == ChannelType.Mmc5Dpcm && buffer.Version < Project.DreamUpdate2Version)
+                        continue;
+
                     channel.Serialize(buffer);
+                }
 
                 if (buffer.IsReading && !buffer.IsForUndoRedo)
                     DeleteNotesPastMaxInstanceLength();

@@ -61,6 +61,33 @@ namespace FamiStudio
 
                 if (project.UsesN163Expansion)
                     projectLine += GenerateAttribute("NumN163Channels", project.ExpansionNumN163Channels);
+                if (project.UsesVT02Expansion && project.Vt02PcmDma)
+                    projectLine += GenerateAttribute("VT02PcmDma", project.Vt02PcmDma);
+                if (project.UsesVt32Expansion && project.Vt32Pcm)
+                    projectLine += GenerateAttribute("VT32Pcm", project.Vt32Pcm);
+                if (project.UsesVt32Expansion && project.Vt32Rate != Vt32Apu.DefaultRate)
+                    projectLine += GenerateAttribute("VT32Period", Vt32Apu.Periods[project.Vt32Rate]);
+                if (project.UsesVt369Expansion && project.Vt369Rate != Vt369Apu.DefaultRate)
+                    projectLine += GenerateAttribute("VT369Timer", Vt369Apu.TimerDividers[project.Vt369Rate]);
+                if (project.UsesVt369Expansion && project.Vt369Mix != Vt369Apu.Mix16Bits)
+                    projectLine += GenerateAttribute("VT369Mixing", project.Vt369Mix);
+                if (project.UsesM50805Expansion && project.M50805Circuit)
+                    projectLine += GenerateAttribute("M50805Circuit", project.M50805Circuit);
+                if (project.UsesAdpcm3BitExpansion && project.Adpcm3BitRate != Adpcm3BitApu.DefaultRate)
+                    projectLine += GenerateAttribute("ADPCM3Period", Adpcm3BitApu.Periods[project.Adpcm3BitRate]);
+                if (project.UsesMsm6585Expansion && !project.Msm6585Filter)
+                    projectLine += GenerateAttribute("MSM6585Filter", project.Msm6585Filter);
+                if (project.UsesWr550400Expansion && project.Wr550400Rate != Wr550400Apu.DefaultRate)
+                    projectLine += GenerateAttribute("WR550400Clock", Wr550400Apu.ClocksHz[project.Wr550400Rate]);
+
+                if (project.UsesCf4DacExpansion && project.Cf4DacRate != Cf4DacApu.DefaultRate)
+                    projectLine += GenerateAttribute("CF4DACRate", project.Cf4DacRate);
+
+                if (project.UsesCf4DacExpansion && !project.Cf4DacFilter)
+                    projectLine += GenerateAttribute("CF4DACFilter", project.Cf4DacFilter);
+
+                if (project.UsesDripGameExpansion && project.DripGameRate != DripGameApu.DefaultRate)
+                    projectLine += GenerateAttribute("DRIPGAMERate", project.DripGameRate);
             }
 
             if (project.OverrideBassCutoffHz)
@@ -152,7 +179,7 @@ namespace FamiStudio
                     {
                         instrumentLine += GenerateAttribute("Vrc6SawMasterVolume", Vrc6SawMasterVolumeType.Names[instrument.Vrc6SawMasterVolume]);
                     }
-                    else if (instrument.IsVrc7)
+                    else if (instrument.IsOpll)
                     {
                         instrumentLine += GenerateAttribute("Vrc7Patch", instrument.Vrc7Patch);
 
@@ -196,6 +223,10 @@ namespace FamiStudio
 
                             if (mapping.OverrideDmcInitialValue)
                                 mappingStr += $"{GenerateAttribute("DmcInitialValue", mapping.DmcInitialValueDiv2)}";
+
+                            // FamiStudio: Dream Update. The official FamiStudio ignores unknown attributes.
+                            if (mapping.Pcm)
+                                mappingStr += $"{GenerateAttribute("Pcm", mapping.Pcm)}";
 
                             lines.Add(mappingStr);
                         }
@@ -270,6 +301,11 @@ namespace FamiStudio
 
                 foreach (var channel in song.Channels)
                 {
+                    // FamiStudio: Dream Update : an empty MMC5 PCM channel is left out, so that the
+                    // official FamiStudio can still read MMC5 projects.
+                    if (channel.Type == ChannelType.Mmc5Dpcm && !channel.Patterns.Exists(p => p.HasAnyNotes))
+                        continue;
+
                     lines.Add($"\t\tChannel{GenerateAttribute("Type", ChannelType.InternalNames[channel.Type])}");
 
                     foreach (var pattern in channel.Patterns)
@@ -454,7 +490,28 @@ namespace FamiStudio
                                 if ((expansionMask & ExpansionType.N163Mask) != 0 && parameters.TryGetValue("NumN163Channels", out var numN163ChannelsStr))
                                     numN163Channels = int.Parse(numN163ChannelsStr);
 
+                                if (Channel.GetChannelCountForExpansionMask(expansionMask, numN163Channels) > Project.MaxChannels)
+                                {
+                                    Log.LogMessage(LogSeverity.Error, $"Too many channels, the maximum is {Project.MaxChannels}.");
+                                    return null;
+                                }
+
                                 project.SetExpansionAudioMask(expansionMask, numN163Channels);
+                                if (parameters.TryGetValue("VT02PcmDma", out var vt02PcmDmaStr)) project.Vt02PcmDma = bool.Parse(vt02PcmDmaStr);
+                                if (parameters.TryGetValue("VT32Pcm", out var vt32PcmStr)) project.Vt32Pcm = bool.Parse(vt32PcmStr);
+                                if (parameters.TryGetValue("VT32Period", out var vt32PeriodStr)) project.Vt32Rate = Utils.GetClosestIndex(Vt32Apu.Periods, int.Parse(vt32PeriodStr));
+                                if (parameters.TryGetValue("VT369Timer", out var vt369TimerStr)) project.Vt369Rate = Utils.GetClosestIndex(Vt369Apu.TimerDividers, int.Parse(vt369TimerStr));
+                                if (parameters.TryGetValue("VT369Mixing", out var vt369MixStr)) project.Vt369Mix = int.Parse(vt369MixStr);
+                                else if (project.UsesVt369Expansion) project.Vt369Mix = Vt369Apu.Mix16Bits; // Before this option.
+                                if (parameters.TryGetValue("M50805Circuit", out var m50805CircuitStr)) project.M50805Circuit = bool.Parse(m50805CircuitStr);
+                                else if (project.UsesM50805Expansion) project.M50805Circuit = false; // Before this option.
+                                if (parameters.TryGetValue("ADPCM3Period", out var adpcm3PeriodStr)) project.Adpcm3BitRate = Utils.GetClosestIndex(Adpcm3BitApu.Periods, int.Parse(adpcm3PeriodStr));
+                                if (parameters.TryGetValue("MSM6585Filter", out var msm6585FilterStr)) project.Msm6585Filter = bool.Parse(msm6585FilterStr);
+                                else if (project.UsesMsm6585Expansion) project.Msm6585Filter = true; // Before this option.
+                                if (parameters.TryGetValue("WR550400Clock", out var wr550400ClockStr)) project.Wr550400Rate = Utils.GetClosestIndex(Wr550400Apu.ClocksHz, int.Parse(wr550400ClockStr));
+                                if (parameters.TryGetValue("CF4DACRate", out var cf4DacRateStr)) project.Cf4DacRate = int.Parse(cf4DacRateStr);
+                                if (parameters.TryGetValue("CF4DACFilter", out var cf4DacFilterStr)) project.Cf4DacFilter = bool.Parse(cf4DacFilterStr);
+                                if (parameters.TryGetValue("DRIPGAMERate", out var dripGameRateStr)) project.DripGameRate = int.Parse(dripGameRateStr);
 
                                 if (parameters.TryGetValue("GlobalBassCutoffHz", out var globalBassCutoffHzStr))
                                 {
@@ -549,7 +606,7 @@ namespace FamiStudio
                                  if (parameters.TryGetValue("S5BEnvelopeAutoPitchOctave", out var s5bEnvAutoOctStr))   instrument.S5BEnvAutoPitchOctave = sbyte.Parse(s5bEnvAutoOctStr);
                                  if (parameters.TryGetValue("S5BEnvelopePitch",           out var s5bEnvPitchStr))     instrument.S5BEnvelopePitch      = ushort.Parse(s5bEnvPitchStr);
                             }
-                            else if (instrument.IsVrc7)
+                            else if (instrument.IsOpll)
                             {
                                 if (parameters.TryGetValue("Vrc7Patch", out var vrc7PatchStr)) instrument.Vrc7Patch = byte.Parse(vrc7PatchStr);
 
@@ -604,6 +661,10 @@ namespace FamiStudio
                                 {
                                     mapping.OverrideDmcInitialValue = true;
                                     mapping.DmcInitialValueDiv2 = byte.Parse(dmcInitialStr);
+                                }
+                                if (mapping != null && parameters.TryGetValue("Pcm", out var pcmStr))
+                                {
+                                    mapping.Pcm = bool.Parse(pcmStr);
                                 }
                             }
                             break;

@@ -64,7 +64,7 @@ namespace FamiStudio
             project.SetExpansionAudioMask(ExpansionType.GetMaskFromValue(expansion), numN163Channels);
             project.PalMode = machine == 1;
 
-            if (numChannels != project.GetActiveChannelCount())
+            if (numChannels != project.GetActiveChannelCount() - (project.UsesMmc5Expansion ? 1 : 0)) // No MMC5 PCM in FamiTracker.
             {
                 Log.LogMessage(LogSeverity.Error, "Unexpected audio channel count.");
                 return false;
@@ -85,7 +85,7 @@ namespace FamiStudio
         private bool ReadHeader(int idx)
         {
             var numSongs = bytes[idx++] + 1;
-            var chanCount = project.GetActiveChannelCount();
+            var chanCount = project.GetActiveChannelCount() - (project.UsesMmc5Expansion ? 1 : 0); // No MMC5 PCM in FamiTracker.
 
             for (int i = 0; i < numSongs; i++)
             {
@@ -534,7 +534,7 @@ namespace FamiStudio
 
                 for (int i = 0; i < frameCount; ++i)
                 {
-                    for (int j = 0; j < song.Channels.Length; ++j)
+                    for (int j = 0; j < GetFtChannelCount(song); ++j)
                     {
                         var frameIdx = bytes[idx++];
                         var name = $"{frameIdx:X2}";

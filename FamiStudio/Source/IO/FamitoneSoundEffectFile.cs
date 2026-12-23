@@ -68,6 +68,9 @@ namespace FamiStudio
 
         public bool Save(Project project, int[] songIds, int format, int machine, int kernel, string filename, string includeFilename)
         {
+            if (!project.CheckExpansionsForExport("Sound effect"))
+                return false;
+
             if (!project.EnsureSongAssemblyNamesAreUnique())
             {
                 return false;

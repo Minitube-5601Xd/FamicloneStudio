@@ -903,6 +903,9 @@ namespace FamiStudio
             var patternCacheSizeY = channelSizeY - patternHeaderSizeY - 1;
             patternCache.Update(patternCacheSizeY);
 
+            // The other copies of the pattern under the mouse get an outline.
+            var hoverInstance = GetHoverPatternInstance();
+
             for (int pi = minVisiblePattern; pi < maxVisiblePattern; pi++)
             {
                 var patternLen = Song.GetPatternLength(pi);
@@ -934,6 +937,8 @@ namespace FamiStudio
                             var isSelected = IsPatternSelected(location);
                             if (isSelected)
                                 c.DrawRectangle(0, 0, sx, channelSizeY, Theme.LightGreyColor1, 3, true, true);
+                            else if (pattern == hoverInstance && pi != hoverPattern)
+                                c.DrawRectangle(1, 1, sx - 1, channelSizeY - 1, Color.FromArgb(200, Theme.WhiteColor), 3, true, true);
 
                             c.PopTransform();
 
@@ -3177,6 +3182,27 @@ namespace FamiStudio
                 }
                 SetAndMarkDirty(ref hoverIconMask, newHoverIconMask);
             }
+        }
+
+        // The pattern under the mouse, but only if the song uses it more than once.
+        private Pattern GetHoverPatternInstance()
+        {
+            if (!Platform.IsDesktop || captureOperation != CaptureOperation.None || hoverPattern < 0 || hoverPattern >= Song.Length || hoverRow < 0 || hoverRow >= rowToChannel.Length)
+                return null;
+
+            var channel = Song.Channels[rowToChannel[hoverRow]];
+            var pattern = channel.PatternInstances[hoverPattern];
+
+            if (pattern == null)
+                return null;
+
+            for (int i = 0; i < Song.Length; i++)
+            {
+                if (i != hoverPattern && channel.PatternInstances[i] == pattern)
+                    return pattern;
+            }
+
+            return null;
         }
 
         private void ClearHover()

@@ -23,6 +23,11 @@ namespace FamiStudio
         // Processed data 
         private byte[] processedData;
         private float  processedDataStartTime;
+        private byte[] processedPcmData = new byte[0]; // 7-bit values (0-127) at the processed sample rate.
+        private byte[] processedPcm8Data = new byte[0]; // 8-bit values (0-255), for the VT02 XOP2 DA (FamiStudio: Dream Update).
+        private short[] processedPcm16Data = new short[0]; // 16-bit version, for the ADPCM encoders (FamiStudio: Dream Update).
+        private byte[] processedMmc5Data = new byte[0]; // 8-bit values for the MMC5 DAC, no zeros (FamiStudio: Dream Update).
+        private Dictionary<int, object> adpcmCache = new Dictionary<int, object>(); // ADPCM versions, per chip and rate.
 
         // Processing parameters.
         private int   sampleRate = 15;
@@ -63,6 +68,11 @@ namespace FamiStudio
         public float ProcessedDuration   => processedData.Length * 8 / ProcessedSampleRate;
 
         public byte[]   ProcessedData       { get => processedData;       set => processedData   = value; }
+        public byte[]   ProcessedPcmData    => processedPcmData;
+        public byte[]   ProcessedPcm8Data   => processedPcm8Data;
+        public short[]  ProcessedPcm16Data  => processedPcm16Data;
+        public byte[]   ProcessedMmc5Data   => processedMmc5Data;
+        public float    ProcessedPcmDuration => processedPcmData.Length / ProcessedSampleRate;
         public int      SampleRate          { get => sampleRate;          set => sampleRate      = value; }
         public int      PreviewRate         { get => previewRate;         set => previewRate     = value; }
         public bool     ReverseBits         { get => reverseBits;         set => reverseBits     = value; }
@@ -78,6 +88,7 @@ namespace FamiStudio
 
         public static object ProcessedDataLock = new object();
         public const int MaxSampleSize = (255 << 4) + 1;
+        public const int MaxWavSeconds = 8; // It was 2 in FamiStudio. DPCM can only use the start, but PCM and the chips can play all of it.
 
         public int   SourceNumSamples => sourceData.NumSamples;
         public int   SourceDataSize   => sourceData.DataSize;
@@ -201,6 +212,9 @@ namespace FamiStudio
                     // Bit reverse.
                     if (reverseBits)
                         WaveUtils.ReverseDpcmBits(processedData);
+
+                    // 7-bit PCM version is simply the values the delta counter goes through.
+                    SetProcessedPcm(WaveUtils.DpcmToPcm16(processedData, dmcInitialValueDiv2));
                 }
                 else
                 {
@@ -285,6 +299,9 @@ namespace FamiStudio
                     var volumeScaledInitialDmcValue = GetVolumeScaleDmcInitialValueDiv2();
 
                     WaveUtils.WaveToDpcm(sourceWavData, minProcessingSample, maxProcessingSample, sourceSampleRate, targetSampleRate, volumeScaledInitialDmcValue, roundMode, out processedData);
+
+                    // 7-bit PCM version, used when a key is mapped as "7-bit PCM". Same rate, same processing, no padding.
+                    SetProcessedPcm(WaveUtils.WaveToPcm16(sourceWavData, minProcessingSample, maxProcessingSample, sourceSampleRate, targetSampleRate));
                 }
 
                 // If trimming is enabled, remove any extra 0x55 / 0xaa from the beginning and end.
@@ -342,6 +359,126 @@ namespace FamiStudio
                     Array.Resize(ref processedData, DPCMSample.MaxSampleSize);
                 }
             }
+        }
+
+        // FamiStudio: Dream Update : the versions for the chips that don't play DPCM. They all come from the
+        // 16-bit one. If it is still the same, everything that was already converted is still good.
+        private void SetProcessedPcm(short[] pcm16)
+        {
+            if (pcm16.AsSpan().SequenceEqual(processedPcm16Data))
+                return;
+
+            processedPcm16Data = pcm16;
+            processedPcmData   = Array.ConvertAll(pcm16, s => WaveUtils.WaveSampleToPcm(s));
+            processedPcm8Data  = Array.ConvertAll(pcm16, s => WaveUtils.WaveSampleToPcm8(s));
+            processedMmc5Data  = WaveUtils.Pcm8ToMmc5(processedPcm8Data);
+            adpcmCache = new Dictionary<int, object>();
+        }
+
+        // ------------------------------------------------------------------------------------
+        // FamiStudio: Dream Update : the sample converted for the ADPCM chips. A key played at
+        // "pitch" must sound like the processed PCM data played at that DMC rate. Encoding is
+        // done on first use, then cached until the sample is processed again.
+        // ------------------------------------------------------------------------------------
+
+        // The ADPCM data is encoded the first time it is needed (the players call these before
+        // starting a song). Encoding can take a while, so it is done outside of the lock.
+        private byte[] GetAdpcmData(int key, Func<short[], byte[]> encode) => GetConvertedData(key, encode);
+
+        private T GetConvertedData<T>(int key, Func<short[], T> encode) where T : class
+        {
+            short[] pcm16;
+            Dictionary<int, object> cache;
+
+            lock (ProcessedDataLock)
+            {
+                if (adpcmCache.TryGetValue(key, out var data))
+                    return (T)data;
+
+                pcm16 = processedPcm16Data;
+                cache = adpcmCache;
+            }
+
+            var encoded = pcm16 != null && pcm16.Length > 0 ? encode(pcm16) : null;
+
+            lock (ProcessedDataLock)
+            {
+                // Only keep it if the sample wasn't processed again in the meantime.
+                if (cache == adpcmCache)
+                    adpcmCache[key] = encoded;
+            }
+
+            return encoded;
+        }
+
+        public byte[] GetUpd7756Rom(int pitch, bool pal)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0x100 | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeUpd7756Rom(pcm, rate, out _));
+        }
+
+        public byte[] GetMsm6585Data(int pitch, bool pal, out int rateCode)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            rateCode = AdpcmEncoder.GetMsm6585RateCode(rate);
+            return GetAdpcmData(0x200 | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeMsm6585(pcm, rate, out _));
+        }
+
+        // "loop" : the first frame can't depend on what was playing before, because the drivers of the games
+        // don't reset the decoder when a sample loops.
+        public byte[] GetVt369Data(int pitch, bool pal, int rateIdx, bool loop)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0x300 | (rateIdx << 12) | (loop ? 0x20 : 0) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeVt369(pcm, rate, (float)Vt369Apu.GetSampleRate(rateIdx, pal), loop));
+        }
+
+        public byte[] GetVt32Data(int pitch, bool pal, int voiceIdx, int rateIdx, bool pcm8)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            var chipRate = (float)Vt32Apu.GetSampleRate(voiceIdx, rateIdx, pal);
+            return GetAdpcmData((pcm8 ? 0x500 : 0x400) | (rateIdx << 12) | (voiceIdx << 5) | (pal ? 0x10 : 0) | pitch, pcm => pcm8 ? AdpcmEncoder.EncodeVt32Pcm(pcm, rate, chipRate) : AdpcmEncoder.EncodeVt32Adpcm(pcm, rate, chipRate));
+        }
+
+        public byte[] GetM50805Data(int pitch, bool pal)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0x600 | (pal ? 0x10 : 0) | pitch, pcm => M50805Encoder.Encode(pcm, rate));
+        }
+
+        public byte[] GetAdpcm3BitData(int pitch, bool pal, int rateIdx)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0x700 | (rateIdx << 12) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeAdpcm3Bit(pcm, rate, (float)Adpcm3BitApu.GetSampleRate(rateIdx)));
+        }
+
+        public byte[] GetWr550400Rom(int pitch, bool pal, int rateIdx)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0x800 | (rateIdx << 12) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeWr550400Rom(pcm, rate, (float)Wr550400Apu.GetSampleRate(rateIdx)));
+        }
+
+        public byte[] GetCf4DacData(int pitch, bool pal, int rateIdx)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0x900 | (rateIdx << 12) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeCf4Dac(pcm, rate, (float)Cf4DacApu.GetSampleRate(rateIdx, pal)));
+        }
+
+        public byte[] GetTms5220Data(int pitch, bool pal)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0xa00 | (pal ? 0x10 : 0) | pitch, pcm => Tms5220Encoder.Encode(pcm, rate));
+        }
+
+        public ushort[] GetAsderData(int pitch, bool pal)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetConvertedData(0xb00 | (pal ? 0x10 : 0) | pitch, pcm => AsderEncoder.Encode(pcm, rate));
+        }
+
+        public byte[] GetDripGameData(int pitch, bool pal, int rateIdx)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0xc00 | (rateIdx << 12) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodePcm8(pcm, rate, (float)DripGameApu.GetSampleRate(DripGameApu.GetPeriod(pitch, pal, rateIdx), pal)));
         }
 
         public void ChangeId(int newId)
@@ -508,6 +645,15 @@ namespace FamiStudio
                 {
                     buffer.Serialize(ref processedData);
                     buffer.Serialize(ref processedDataStartTime);
+
+                    var pcm16 = processedPcm16Data;
+                    buffer.Serialize(ref pcm16);
+
+                    if (buffer.IsReading)
+                    {
+                        lock (ProcessedDataLock)
+                            SetProcessedPcm(pcm16);
+                    }
                 }
                 else if (buffer.IsReading)
                 {
@@ -530,6 +676,7 @@ namespace FamiStudio
         private DPCMSample sample;
         private bool loop = false;
         private bool overrideDmcInitialValue = false;
+        private bool pcm = false;
         private int pitch = 15;
         private int dmcInitialValueDiv2 = NesApu.DACDefaultValueDiv2;
 
@@ -538,6 +685,17 @@ namespace FamiStudio
         public int  Pitch                   { get => pitch; set => pitch = value; }
         public bool OverrideDmcInitialValue { get => overrideDmcInitialValue; set => overrideDmcInitialValue = value; }
         public int  DmcInitialValueDiv2     { get => dmcInitialValueDiv2;     set => dmcInitialValueDiv2 = value; }
+
+        // When true, the sample is played as 7-bit PCM (CPU writing $4011 directly at the
+        // rate selected by "Pitch") instead of 1-bit DPCM.
+        public bool Pcm                     { get => pcm; set => pcm = value; }
+
+        public void CopyPlaybackSettingsFrom(DPCMSampleMapping other)
+        {
+            overrideDmcInitialValue = other.overrideDmcInitialValue;
+            dmcInitialValueDiv2 = other.dmcInitialValueDiv2;
+            pcm = other.pcm;
+        }
 
         public void Serialize(ProjectBuffer buffer)
         {
@@ -549,6 +707,12 @@ namespace FamiStudio
             {
                 buffer.Serialize(ref overrideDmcInitialValue);
                 buffer.Serialize(ref dmcInitialValueDiv2);
+            }
+
+            // FamiStudio: Dream Update : 7-bit PCM playback flag.
+            if (buffer.Version >= Project.PcmEditionVersion)
+            {
+                buffer.Serialize(ref pcm);
             }
         }
 
@@ -567,6 +731,7 @@ namespace FamiStudio
             hash = Utils.HashCombine(hash, loop ? 1 : 0);
             hash = Utils.HashCombine(hash, pitch);
             hash = Utils.HashCombine(hash, overrideDmcInitialValue ? dmcInitialValueDiv2 : 0);
+            hash = Utils.HashCombine(hash, pcm ? 1 : 0);
             return hash;
         }
 
@@ -578,7 +743,8 @@ namespace FamiStudio
                 loop == other.loop &&
                 pitch == other.pitch &&
                 overrideDmcInitialValue == other.overrideDmcInitialValue &&
-                dmcInitialValueDiv2 == other.dmcInitialValueDiv2;
+                dmcInitialValueDiv2 == other.dmcInitialValueDiv2 &&
+                pcm == other.pcm;
         }
     }
 

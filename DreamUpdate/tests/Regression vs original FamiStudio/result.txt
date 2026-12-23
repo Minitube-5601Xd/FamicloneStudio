@@ -1,0 +1,11 @@
+1.5.4, the installed one, against the original FamiStudio 4.5.5, December 23, 2026
+only in one: []
+  asm {'identical': 43}
+  dmc {'identical': 29}
+  fs.txt {'identical': 43}
+  nes {'identical': 39}
+  nsf {'identical': 42}
+  ut.txt {'identical': 43}
+  wav {'identical': 43}
+files: 282  different: 0 []
+reference files of FamiStudio itself: {'TestBase': True, 'TestEPSM': True, 'TestFamiTrackerTempo': True, 'TestFDS': True, 'TestMMC5': True, 'TestMulti': True, 'TestN163': True, 'TestS5B': True, 'TestVRC6': True, 'TestVRC7': True}

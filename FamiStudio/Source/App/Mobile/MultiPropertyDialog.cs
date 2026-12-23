@@ -38,6 +38,10 @@ namespace FamiStudio
             AddControl(scrollContainer);
         }
 
+        public void HideCancelButton()
+        {
+        }
+
         public PropertyPage AddPropertyPage(string text, string image, int scroll = -1)
         {
             var tab = new PropertyPageTab();

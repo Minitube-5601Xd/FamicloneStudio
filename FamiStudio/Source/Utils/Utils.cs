@@ -34,6 +34,17 @@ namespace FamiStudio
             return val;
         }
 
+        public static int GetClosestIndex(int[] values, int val)
+        {
+            var best = 0;
+            for (int i = 1; i < values.Length; i++)
+            {
+                if (Math.Abs(values[i] - val) < Math.Abs(values[best] - val))
+                    best = i;
+            }
+            return best;
+        }
+
         public static float Saturate(float val)
         {
             return Clamp(val, 0.0f, 1.0f);

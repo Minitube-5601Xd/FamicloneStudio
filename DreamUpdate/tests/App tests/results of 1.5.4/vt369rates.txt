@@ -1,0 +1,6 @@
+##### vt369rates
+  timer 1342 (8002 Hz) : 23676 bytes, SNR 27,3 dB, NTSC -+0,00 / -0,01 / -+0,00 / -+0,00 cents PAL +0,04 / +0,04 / +0,04 / +0,04 cents
+  timer  976 (11003 Hz) : 32551 bytes, SNR 29,2 dB, NTSC -0,04 / -0,04 / -0,04 / -0,04 cents PAL -0,02 / -0,02 / -0,02 / -0,02 cents
+  timer  768 (13983 Hz) : 41376 bytes, SNR 31,0 dB, NTSC -0,05 / -0,05 / -0,05 / -0,05 cents PAL -+0,00 / -+0,00 / -+0,00 / -+0,00 cents
+  timer  671 (16004 Hz) : 47351 bytes, SNR 31,9 dB, NTSC -+0,00 / -0,01 / -+0,00 / -+0,00 cents PAL +0,04 / +0,04 / +0,04 / +0,04 cents
+      (23341 ms)

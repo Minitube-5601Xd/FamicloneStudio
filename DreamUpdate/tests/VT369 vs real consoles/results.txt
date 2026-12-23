@@ -1,0 +1,66 @@
+Speed of the sample DAC in recordings of real consoles, December 22, 2026 (find_rate.py finds it, images.py measures it exactly).
+Download the audio with yt-dlp, then: ffmpeg -i video.webm -ac 1 -ar 48000 out.wav
+
+On paper: timer 1342 = 8001.9 Hz, timer 976 = 11002.7 Hz, ratio 1.37500
+
+== lRSorlHrBcQ  MiWi, Mi-Sports
+n_lRSorlHrBcQ.wav  overall ['10927.0 Hz x2179.2', '12149.4 Hz x822.6', '6885.5 Hz x816.0', '11301.3 Hz x800.9'] | best windows ['1.69 7947.5 @51s', '1.65 7947.5 @43s', '1.63 7947.5 @60s', '1.62 7947.5 @153s', '1.59 7947.5 @183s', '1.59 7947.5 @84s', '1.55 10927.7 @388s']
+== nShEDS5j1DM  MiWi, Mi-Fiit
+n_nShEDS5j1DM.wav  overall ['10924.1 Hz x4372.1', '10930.7 Hz x216.8', '10917.5 Hz x213.7', '15324.5 Hz x135.0'] | best windows ['1.61 10924.1 @349s', '1.61 10924.1 @360s', '1.59 10924.1 @303s', '1.58 10924.1 @348s', '1.57 10924.1 @751s', '1.57 10924.1 @451s', '1.57 10924.1 @672s']
+== wl-esKKJ73M  MiWi, Mi-Games
+n_wl-esKKJ73M.wav  overall ['10929.9 Hz x1612.8', '10923.3 Hz x154.5', '10936.5 Hz x120.9', '10913.1 Hz x65.5'] | best windows ['1.66 10132.3 @0s', '1.62 10929.2 @564s', '1.55 10929.9 @57s', '1.54 10929.9 @565s', '1.54 10929.9 @55s', '1.54 10929.9 @70s', '1.54 10929.9 @517s']
+== bCl9WfQwv2E  MiWi (Vinesauce)
+n_bCl9WfQwv2E.wav  overall ['11020.0 Hz x219.4', '11013.4 Hz x88.8', '11026.6 Hz x83.3', '11370.8 Hz x44.2'] | best windows ['1.14 11020.8 @264s', '1.13 11019.3 @211s', '1.10 11020.0 @210s', '0.73 11017.8 @252s', '0.63 11020.8 @165s', '0.62 7045.2 @1s', '0.53 7975.3 @180s']
+== sED5Izmy5Qk  Reactor (Vinesauce)
+n_sED5Izmy5Qk.wav  overall ['10995.1 Hz x619.1', '11001.7 Hz x47.9', '10988.5 Hz x47.6', '8933.3 Hz x21.4'] | best windows ['1.38 10995.1 @322s', '1.35 10995.1 @1053s', '1.32 10995.1 @376s', '1.32 10995.1 @1051s', '1.32 10995.1 @400s', '1.32 10995.1 @402s', '1.31 10995.1 @1146s']
+== DrGuZalDV2I  666-in-1, camera video: nothing clear
+n_DrGuZalDV2I.wav  overall ['6966.1 Hz x389.0', '7431.2 Hz x376.8', '6512.7 Hz x248.1', '6823.2 Hz x188.2'] | best windows ['0.67 6966.1 @51s', '0.48 6512.0 @58s', '0.44 6512.7 @49s', '0.39 7315.4 @37s', '0.35 7322.8 @36s', '0.34 7461.2 @43s', '0.34 7431.2 @42s']
+== 8q9lci_RPpk  DreamGear 200-in-1, part 1: nothing clear
+n_8q9lci_RPpk.wav  overall ['6506.1 Hz x6.9', '6499.5 Hz x6.2', '6512.7 Hz x6.1', '6605.0 Hz x5.9'] | best windows ['0.46 6513.4 @592s', '0.45 6571.3 @162s', '0.44 16433.3 @646s', '0.43 9431.4 @634s', '0.43 6504.6 @46s', '0.42 6602.8 @406s', '0.41 6811.5 @21s']
+== FCW9AVy2ev8  DreamGear 200-in-1, part 2: nothing clear
+n_FCW9AVy2ev8.wav  overall ['7084.0 Hz x7.2', '7458.3 Hz x6.9', '7196.8 Hz x6.4', '7090.6 Hz x5.9'] | best windows ['0.81 7065.7 @430s', '0.77 7275.9 @454s', '0.76 7081.1 @750s', '0.63 11850.6 @145s', '0.60 7197.5 @639s', '0.60 7148.4 @121s', '0.56 7252.4 @694s']
+
+== images.py : rate, and level of the mirror images against a perfect DAC (only trust the bands with many pairs of the two MiWi recordings without voice)
+n_lRSorlHrBcQ.wav 319 pairs, rate 7947.2 Hz
+    6750 Hz : -0.4 dB (108)
+    7250 Hz : -0.4 dB (186)
+n_lRSorlHrBcQ.wav 7647 pairs, rate 10927.2 Hz
+    7250 Hz : -8.8 dB (58)
+    7750 Hz : -0.3 dB (39)
+    8250 Hz : -1.3 dB (116)
+    8750 Hz : -5.0 dB (787)
+    9250 Hz : -2.5 dB (1521)
+    9750 Hz : -3.4 dB (2610)
+   10250 Hz : -1.9 dB (2516)
+n_nShEDS5j1DM.wav 6289 pairs, rate 10924.1 Hz
+    7250 Hz : -0.4 dB (71)
+    7750 Hz : -0.6 dB (114)
+    8250 Hz : -0.8 dB (347)
+    8750 Hz : -0.9 dB (881)
+    9250 Hz : -1.0 dB (937)
+    9750 Hz : -1.1 dB (1477)
+   10250 Hz : -1.1 dB (2432)
+n_wl-esKKJ73M.wav 4159 pairs, rate 10929.6 Hz
+    6250 Hz : -0.2 dB (40)
+    6750 Hz : -0.2 dB (60)
+    7250 Hz : -0.4 dB (55)
+    7750 Hz : -0.5 dB (146)
+    8250 Hz : -0.8 dB (306)
+    8750 Hz : -0.8 dB (280)
+    9250 Hz : -1.0 dB (553)
+    9750 Hz : -1.1 dB (1001)
+   10250 Hz : -1.0 dB (1689)
+n_sED5Izmy5Qk.wav 4114 pairs, rate 10995.0 Hz
+    7750 Hz : +4.9 dB (50)
+    8250 Hz : -2.8 dB (379)
+    8750 Hz : -13.9 dB (438)
+    9250 Hz : -11.7 dB (918)
+    9750 Hz : -5.3 dB (1128)
+   10250 Hz : -0.7 dB (1198)
+n_bCl9WfQwv2E.wav 93 pairs, rate 11019.8 Hz
+
+== Reactor, speed near 8 kHz
+n_sED5Izmy5Qk.wav  overall ['7996.6 Hz x9.4', '7800.3 Hz x4.0', '7806.9 Hz x3.6', '7828.1 Hz x3.3'] | best windows ['0.99 7995.8 @726s', '0.88 7983.4 @45s', '0.87 7996.6 @718s', '0.81 7995.8 @724s', '0.68 8118.2 @456s', '0.62 8022.2 @322s', '0.60 8012.7 @204s']
+
+dump_in_video.py : samples of the 240-in-1 dump in the videos. Best match 0.31 (666-in-1) and 0.38 (DreamGear part 1), typical 0.18 and 0.21: not found.
+apu_clock.py : clock of the console from the notes of the squares and triangle. No clear answer, the music of these games is samples.

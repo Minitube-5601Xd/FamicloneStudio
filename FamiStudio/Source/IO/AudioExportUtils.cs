@@ -55,7 +55,10 @@ namespace FamiStudio
                 Debug.Assert(delay == 0);
 
                 var numChannels = outputsStereo ? 2 : 1;
-                var channelSamples = GetIndividualChannelSamples(song, outputsStereo, channelMask, sampleRate, loopCount, project.PalMode, duration, log, allowAbort);
+                // FamiStudio: Dream Update : the native emulator has a mode where the DPCM doesn't get the sound of the triangle and noise,
+                // and there is an option for it in the INI, but it was never connected.
+                var tndMode = Settings.SeparateChannelsExportTndMode == NesApu.TND_MODE_SEPARATE_TN_ONLY ? NesApu.TND_MODE_SEPARATE_TN_ONLY : NesApu.TND_MODE_SEPARATE;
+                var channelSamples = GetIndividualChannelSamples(song, outputsStereo, channelMask, sampleRate, loopCount, project.PalMode, duration, log, allowAbort, tndMode);
                 if (channelSamples == null)
                     return;
 
@@ -218,7 +221,7 @@ namespace FamiStudio
             System.GC.Collect();
         }
 
-        private static short[][] GetIndividualChannelSamples(Song song, bool outputsStereo, long channelMask, int sampleRate, int loopCount, bool pal, int duration, bool log, bool allowAbort)
+        private static short[][] GetIndividualChannelSamples(Song song, bool outputsStereo, long channelMask, int sampleRate, int loopCount, bool pal, int duration, bool log, bool allowAbort, int tndMode = NesApu.TND_MODE_SEPARATE)
         {
             // Get all the samples for all channels.
             var channelSamples = new short[song.Channels.Length][];
@@ -229,7 +232,7 @@ namespace FamiStudio
                 var channelBit = 1L << channelIdx;
                 if ((channelBit & channelMask) != 0)
                 {
-                    var player = new WavPlayer(sampleRate, pal, outputsStereo, loopCount, channelBit, threadIndex, NesApu.TND_MODE_SEPARATE);
+                    var player = new WavPlayer(sampleRate, pal, outputsStereo, loopCount, channelBit, threadIndex, tndMode);
                     channelSamples[channelIdx] = player.GetSongSamples(song, duration, false, allowAbort); // Cannot log, we are not on main thread.
 
                     if (Log.ShouldAbortOperation)

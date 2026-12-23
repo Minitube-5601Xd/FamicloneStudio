@@ -1,0 +1,19 @@
+VT32 against real consoles. Results of the scripts of this folder, 22 December 2026.
+
+test_rates.py : the number after = is how far a rate is above its surroundings (5 or more is real). 107 cycles is A 107 (pal106 is almost the same number)
+6i2-HPZqOoM.wav   w180 top: ['16727.8:13', '16734.4:6', '16721.2:6', '8888.7:4', '8133.5:4'] | A 106=1 A 107=13 B 111=1 B 112=-1 214=0 215=-1 222=-1 223=1 pal106=13 pal107=2 pal111=-1 pal112=-0
+NmPdECr8Trg.wav   w279 top: ['16727.1:7', '14017.1:4', '16089.1:4', '17122.6:3', '14008.3:3'] | A 106=1 A 107=7 B 111=-0 B 112=2 214=1 215=-3 222=1 223=2 pal106=7 pal107=2 pal111=2 pal112=0
+LGfcZ3C--88.wav   w489 top: ['16727.1:10', '10111.1:5', '16733.6:4', '16720.5:4', '17338.6:3'] | A 106=1 A 107=10 B 111=2 B 112=-0 214=1 215=-1 222=-0 223=1 pal106=10 pal107=-1 pal111=0 pal112=-0
+
+channel2.py : rate of the menu sound, from its lower and its upper mirror image
+6i2-HPZqOoM.wav 68 sounds, lower / upper image (Hz, x over the median): [(15979.27, 232.4), (15978.81, 132.5)]
+NmPdECr8Trg.wav 21 sounds, lower / upper image (Hz, x over the median): [(15964.94, 17.1), (15988.16, 21.1)]
+LGfcZ3C--88.wav 65 sounds, lower / upper image (Hz, x over the median): [(15974.6, 21.2), (15984.57, 21.1)]
+expected with 71 ppm of that camera: 111 -> 16125.22, 112 -> 15981.25, 113 -> 15839.82
+
+Known rates through the same compression as YouTube, read back by find_rate.py : 8062 -> 8062.1, 8363 -> 8363.5, 16124 -> 16124.4, 16884 -> 16884.6
+
+loops.py on 6i2-HPZqOoM : the music starts again every 429.00 NTSC frames
+
+Nothing found in : kwQAFAS48Rg fu5Key0yZug elEfBwal1DM rUYDgRtkOF4 xaZNNNFc8dc fdWMLPPOKik z_tWHvk1FHg zMDBU39NwSk
+NX-85 videos without the music of the ROM : 0QWX8AZDc8s UlXWPTYA-_c h5zR70RhBFw OFlwL5Y42bI zCAVkse_5Og L6p-UTHbHKc

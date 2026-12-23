@@ -1,0 +1,28 @@
+original : 60 of 60 digits right, mean confidence 0,91
+
+Mitsubishi M50805. through the chip : 54 of 60 digits right, mean confidence 0,91
+      eight six three one -> eight eight three one
+      seven four five one -> ten four five one
+      seven nine five two -> ten nine five two
+      three six nine ten -> three eight nine ten
+      four nine two ten -> ten nine two ten
+      three eight four two -> three eight one two
+
+TMS5220 (1.5.3). through the TMS5220 : 55 of 60 digits right, mean confidence 0,89
+      three six nine ten -> three eight nine ten
+      two eight ten four -> eight eight ten four
+      four nine two ten -> one nine two ten
+      one seven six five -> ten seven six five
+      three eight four two -> three eight one two
+
+4-bit DAC of City Fighter IV (1.5.3). through the 4-bit DAC : 23 of 60 digits right, mean confidence 0,72
+
+Asder PC-95 (1.5.4). through the Asder chip : 56 of 60 digits right, mean confidence 0,93
+      eight six three one -> eight eight three one
+      three six nine ten -> three eight nine ten
+      four nine two ten -> one nine two ten
+      three eight four two -> three eight one two
+
+Distance to the spectrum of the original voice (mel_distance.py) : TMS5220 4.52 dB, M50805 5.69 dB, Asder PC-95 4.25 dB.
+The TMS5220 without taking the color of its pulse out of the voice : 6.31 dB.
+60 digits are few : 54, 55 and 56 are the same result.

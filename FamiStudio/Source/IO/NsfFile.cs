@@ -31,6 +31,9 @@ namespace FamiStudio
         const int NsfPlayOffset      = 0x0160;
         const int NsfKernelOffset    = 0x0180;
         const int NsfBankSize        = 0x1000;
+
+        // FamiStudio: Dream Update : must match FAMISTUDIO_PCM_RESERVED_CYCLES in Nsf/make_pcm.bat.
+        const int NsfPcmReservedCycles = 4000;
         const int NsfKernelLastBank  = 0xf000;
         const int NsfVectorSize      = 6;
 
@@ -133,6 +136,9 @@ namespace FamiStudio
 
         public unsafe bool Save(Project originalProject, int kernel, string filename, int[] songIds, string name, string author, string copyright, int machine, bool nsfe)
         {
+            if (!originalProject.CheckExpansionsForExport("NSF"))
+                return false;
+
 #if !DEBUG
             try
             {
@@ -155,6 +161,22 @@ namespace FamiStudio
 
                 var nsfBytes = new List<byte>();
 
+                // FamiStudio: Dream Update : 7-bit PCM drivers only exist for the 2A03 (no expansion audio).
+                var usePcm = project.UsesPcm && kernel == FamiToneKernel.FamiStudio && !project.UsesAnyExpansionAudio;
+
+                if (project.UsesPcm && !usePcm)
+                {
+                    Log.LogMessage(LogSeverity.Warning, "7-bit PCM is only supported in NSF export without expansion audio, PCM keys will be exported as regular DPCM.");
+                }
+
+                // FamiStudio: Dream Update : drivers with the 8-bit PCM channel of the MMC5, only used when a song has notes on it.
+                var useMmc5Pcm = project.UsesMmc5Pcm && kernel == FamiToneKernel.FamiStudio && project.UsesSingleExpansionAudio;
+
+                if (project.UsesMmc5Pcm && !useMmc5Pcm)
+                {
+                    Log.LogMessage(LogSeverity.Warning, "The MMC5 PCM channel is only supported in NSF export with the FamiStudio engine and the MMC5 as the only expansion, it will be silent.");
+                }
+
                 string kernelBinary = "nsf";
                 if (kernel == FamiToneKernel.FamiStudio)
                 {
@@ -165,12 +187,20 @@ namespace FamiStudio
                         kernelBinary += "_famitracker";
                     }
 
+                    if (usePcm)
+                    {
+                        kernelBinary += "_pcm";
+                    }
+
                     if (project.UsesSingleExpansionAudio)
                     {
                         kernelBinary += $"_{ExpansionType.InternalNames[project.SingleExpansion].ToLower()}";
                     
                         if (project.UsesN163Expansion)
                             kernelBinary += $"_{project.ExpansionNumN163Channels}ch";
+
+                        if (useMmc5Pcm)
+                            kernelBinary += "_pcm";
                     }
                     else if (project.UsesMultipleExpansionAudios)
                     {
@@ -245,6 +275,7 @@ namespace FamiStudio
                 var dpcmBaseAddr = codeBaseAddr - NsfBankSize;
                 var dpcmBankSize = NsfBankSize;
                 var dpcmNumBanks = 0;
+                var pcmLayout = (PcmBankLayout)null;
                 var driverBankOffset = driverActualSize;
                 var driverBankLeft = driverSizePadded == driverActualSize ? 0 : NsfBankSize - (driverBankOffset & (NsfBankSize - 1)) - NsfVectorSize;
                 Debug.Assert(driverBankLeft >= 0 && driverBankLeft < NsfBankSize);
@@ -256,8 +287,9 @@ namespace FamiStudio
                     var dpcmBankStart = 0;
                     var firstBankSampleData = project.GetPackedSampleData(0, dpcmBankSize);
 
-                    // If there is just 1 bank, try to fit after the driver.
-                    if (dpcmNumBanks == 1 && firstBankSampleData.Length <= driverBankLeft)
+                    // If there is just 1 bank, try to fit after the driver. 
+                    // FamiStudio: Dream Update : not with PCM, the PCM banks need the whole DPCM page.
+                    if (dpcmNumBanks == 1 && firstBankSampleData.Length <= driverBankLeft && !usePcm && !useMmc5Pcm)
                     {
                         for (var i = 0; i < firstBankSampleData.Length; i++)
                             nsfBytes[driverBankOffset + i] = firstBankSampleData[i];
@@ -281,6 +313,25 @@ namespace FamiStudio
                         }
 
                         Log.LogMessage(LogSeverity.Info, $"Allocating {dpcmNumBanks} bank(s) ({dpcmNumBanks * NsfBankSize} bytes) for DPCM samples.");
+
+                        // FamiStudio: Dream Update : PCM banks go right after the DPCM banks, same bank numbering.
+                        if (usePcm || useMmc5Pcm)
+                        {
+                            // DMC bridges fill the pauses of the PCM loop. The dual drivers pick NTSC/PAL at run-time, they don't have them.
+                            var bridges = machine == MachineType.Dual ? null : new PcmBridgeSettings() { Pal = machine == MachineType.PAL, ReservedCycles = NsfPcmReservedCycles };
+                            pcmLayout = PcmBankLayout.Build(project, NsfBankSize, dpcmNumBanks, bridges, useMmc5Pcm);
+
+                            if (dpcmBankStart + dpcmNumBanks + pcmLayout.NumBanks > 255)
+                            {
+                                Log.LogMessage(LogSeverity.Error, $"PCM samples are too large for an NSF ({pcmLayout.TotalSize} bytes), the limit is about 1MB. Try lowering the sample rate of the samples played as PCM.");
+                                return false;
+                            }
+
+                            for (var i = 0; i < pcmLayout.NumBanks; i++)
+                                nsfBytes.AddRange(pcmLayout.GetBankData(i));
+
+                            Log.LogMessage(LogSeverity.Info, $"Allocating {pcmLayout.NumBanks} bank(s) ({pcmLayout.NumBanks * NsfBankSize} bytes) for {pcmLayout.NumSamples} {(useMmc5Pcm ? "8-bit MMC5" : "7-bit")} PCM sample(s) and {pcmLayout.NumBridges} DMC bridge(s).");
+                        }
                     }
 
                     nsfBytes[songTableIdx + 0] = (byte)(dpcmBankStart);
@@ -297,7 +348,7 @@ namespace FamiStudio
 
                     var bank = nsfBytes.Count / NsfBankSize;
                     var addr = NsfMemoryStart + (nsfBytes.Count & (NsfBankSize - 1));
-                    var songBytes = new FamitoneMusicFile(kernel, false).GetBytes(project, new int[] { song.Id }, addr, dpcmBankSize, DpcmExportMode.All, false, dpcmBaseAddr, machine);
+                    var songBytes = new FamitoneMusicFile(kernel, false).GetBytes(project, new int[] { song.Id }, addr, dpcmBankSize, DpcmExportMode.All, false, dpcmBaseAddr, machine, pcmLayout);
                     var maxSongAddr = project.UsesSamples ? dpcmBaseAddr : codeBaseAddr;
 
                     if (addr + songBytes.Length > maxSongAddr)
@@ -310,7 +361,7 @@ namespace FamiStudio
                     if (songBytes.Length <= driverBankLeft)
                     {
                         addr = codeBaseAddr + driverBankOffset;
-                        songBytes = new FamitoneMusicFile(kernel, false).GetBytes(project, new int[] { song.Id }, addr, dpcmBankSize, DpcmExportMode.All, false, dpcmBaseAddr, machine);
+                        songBytes = new FamitoneMusicFile(kernel, false).GetBytes(project, new int[] { song.Id }, addr, dpcmBankSize, DpcmExportMode.All, false, dpcmBaseAddr, machine, pcmLayout);
                         for (var j = 0; j < songBytes.Length; j++)
                             nsfBytes[driverBankOffset + j] = songBytes[j];
                         driverBankOffset += songBytes.Length;
@@ -870,6 +921,10 @@ namespace FamiStudio
             var project = channel.Song.Project;
             var hasNote = false;
             var invalidPeriodValue = 0;
+
+            // FamiStudio: Dream Update : NotSoFatso doesn't know the MMC5 PCM, leave the channel empty.
+            if (channel.Type == ChannelType.Mmc5Dpcm)
+                return false;
 
             if (channel.Type == ChannelType.Dpcm)
             {
@@ -1464,7 +1519,8 @@ namespace FamiStudio
             var expansionMask = GetExpansionMaskFromNsfFlags(NotSoFatso.NsfGetExpansion(nsf));
 
             // The 2 upper bits of the mask need to be zero, we dont support these.
-            if (expansionMask != (expansionMask & ExpansionType.AllMask))
+            // FamiStudio: Dream Update : the app-only expansions (VT02, uPD7756C, MSM6585) can't come from an NSF.
+            if (expansionMask != (expansionMask & ExpansionType.AllMask & ~ExpansionType.AppOnlyMask))
             {
                 Log.LogMessage(LogSeverity.Error, "NSF uses unknown or unsupported expansion chips, aborting.");
                 NotSoFatso.NsfClose(nsf);

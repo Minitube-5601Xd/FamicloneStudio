@@ -27,9 +27,9 @@ namespace FamiStudio
                     stream.Read(data, 0, 4);
                     int loadVersion = BitConverter.ToInt32(data, 0);
 
-                    if (loadVersion > Project.Version)
+                    if (loadVersion > Project.OfficialVersion && (loadVersion < Project.PcmEditionVersion || loadVersion > Project.DreamUpdateVersion))
                     {
-                        Log.LogMessage(LogSeverity.Error, $"File version ({loadVersion}) is more recent than this version of FamiStudio ({Project.Version}).");
+                        Log.LogMessage(LogSeverity.Error, $"File version ({loadVersion}) is more recent than this version of FamiStudio ({Project.OfficialVersion}).");
                         return null;
                     }
 
@@ -71,14 +71,26 @@ namespace FamiStudio
             try
 #endif
             {
-                var serializer = new ProjectSaveBuffer(project);
+                // Always the oldest format that has everything the project uses : the official one if it
+                // doesn't use anything from FamiStudio: Dream Update.
+                var version =
+                    project.UsesAsderExpansion || project.UsesDripGameExpansion ? Project.DreamUpdateVersion :
+                    project.UsesCf4DacExpansion || project.UsesTms5220Expansion ? Project.DreamUpdate7Version :
+                    project.UsesWr550400Expansion || (project.UsesMsm6585Expansion && !project.Msm6585Filter) ? Project.DreamUpdate6Version :
+                    project.UsesAdpcm3BitExpansion || (project.UsesM50805Expansion && project.M50805Circuit) ? Project.DreamUpdate5Version :
+                    project.UsesVt32Expansion || project.UsesM50805Expansion || (project.UsesVt369Expansion && (project.Vt369Rate != Vt369Apu.DefaultRate || project.Vt369Mix != Vt369Apu.Mix16Bits)) ? Project.DreamUpdate4Version :
+                    project.UsesYm2413Expansion || project.UsesVt369Expansion || (project.UsesVT02Expansion && project.Vt02PcmDma) ? Project.DreamUpdate3Version :
+                    project.UsesUpd7756Expansion || project.UsesMsm6585Expansion || project.UsesMmc5Pcm ? Project.DreamUpdate2Version :
+                    project.UsesVT02Expansion ? Project.DreamUpdate1Version :
+                    project.UsesPcm ? Project.PcmEditionVersion : Project.OfficialVersion;
+                var serializer = new ProjectSaveBuffer(project, ProjectBufferFlags.None, version);
                 project.Serialize(serializer);
                 var buffer = serializer.GetBuffer();
 
                 using (var stream = File.Create(filename))
                 {
                     stream.Write(BitConverter.GetBytes(MagicNumber), 0, 4);
-                    stream.Write(BitConverter.GetBytes(Project.Version), 0, 4);
+                    stream.Write(BitConverter.GetBytes(version), 0, 4);
 
                     buffer = Compression.CompressBytes(buffer, CompressionLevel.Optimal);
                     stream.Write(buffer, 0, buffer.Length);

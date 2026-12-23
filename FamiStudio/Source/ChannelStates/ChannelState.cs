@@ -306,12 +306,14 @@ namespace FamiStudio
                 }
 
                 // DPCM should always retrigger. Attack only affects initial DMC value.
-                if (channelType == ChannelType.Dpcm)
+                // The VT369 and the DRIPGAME have a volume, so they also need the envelopes (FamiStudio: Dream Update).
+                var hasSampleVolume = ChannelType.HasSampleVolume(channelType);
+                if (ChannelType.IsSampleChannel(channelType) && !hasSampleVolume)
                 {
                     noteTriggered = true;
                     resetInstrumentOnNextAttack = false;
                 }
-                else if (noteHasAttack)
+                else if (noteHasAttack || hasSampleVolume)
                 {
                     instrumentChanged |= resetInstrumentOnNextAttack;
 

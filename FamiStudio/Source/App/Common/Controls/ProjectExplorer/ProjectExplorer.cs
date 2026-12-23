@@ -42,6 +42,7 @@ namespace FamiStudio
         LocalizedString SongsHeaderLabel;
         LocalizedString InstrumentHeaderLabel;
         LocalizedString SamplesHeaderLabel;
+        LocalizedString SamplesHeaderTooltip;
         LocalizedString ArpeggiosHeaderLabel;
         LocalizedString ArpeggioNoneLabel;
         LocalizedString RegistersExpansionHeaderLabel;
@@ -63,6 +64,7 @@ namespace FamiStudio
         LocalizedString EditEnvelopeTooltip;
         LocalizedString EditSamplesTooltip;
         LocalizedString EditWaveformTooltip;
+        LocalizedString SamplePlayedAsPcmTooltip;
         LocalizedString EditArpeggioTooltip;
         LocalizedString ImportInstrumentsTooltip;
         LocalizedString ImportSamplesTooltip;
@@ -133,6 +135,8 @@ namespace FamiStudio
 
         //  Expansion change messages
         LocalizedString ProjectExpansionRemovedMessage;
+        LocalizedString TooManyChannelsTitle;
+        LocalizedString TooManyChannelsMessage;
         LocalizedString ProjectChangedN163ChannelMessage;
 
         // Song properties dialog
@@ -161,6 +165,7 @@ namespace FamiStudio
         LocalizedString AddSongContext;
         LocalizedString AddArpeggioContext;
         LocalizedString AddFolderContext;
+        LocalizedString AddVoiceContext; // FamiStudio: Dream Update
         LocalizedString AddExpInstrumentContext;
         LocalizedString AddRegularInstrumentContext;
         LocalizedString AutoAssignBanksContext;
@@ -315,14 +320,8 @@ namespace FamiStudio
             Localization.Localize(this);
 
             registerValues = new NesApu.NesRegisterValues();
-            registerViewers[ExpansionType.None] = new ApuRegisterViewer(registerValues);
-            registerViewers[ExpansionType.Vrc6] = new Vrc6RegisterViewer(registerValues);
-            registerViewers[ExpansionType.Vrc7] = new Vrc7RegisterViewer(registerValues);
-            registerViewers[ExpansionType.Fds]  = new FdsRegisterViewer(registerValues);
-            registerViewers[ExpansionType.Mmc5] = new Mmc5RegisterViewer(registerValues);
-            registerViewers[ExpansionType.N163] = new N163RegisterViewer(registerValues);
-            registerViewers[ExpansionType.S5B]  = new S5BRegisterViewer(registerValues);
-            registerViewers[ExpansionType.EPSM] = new EpsmRegisterViewer(registerValues);
+            for (int i = 0; i < registerViewers.Length; i++)
+                registerViewers[i] = RegisterViewer.CreateForExpansion(i, registerValues);
 
             SetTickEnabled(true);
         }
@@ -910,7 +909,7 @@ namespace FamiStudio
                             }
                         }
 
-                        if (Platform.IsDesktop && (inst.IsVrc7 || inst.IsEpsm))
+                        if (Platform.IsDesktop && (inst.IsOpll || inst.IsEpsm))
                         {
                             menu.Add(new ContextMenuOption("MenuCopy", CopyRegisterValueContext, () => { CopyRegisterValues(inst); }, ContextMenuSeparator.Before));
                             menu.Add(new ContextMenuOption("MenuPaste", PasteRegisterValueContext, () => { PasteRegisterValues(inst); }));
@@ -989,7 +988,19 @@ namespace FamiStudio
             play.ClickOnMouseUp = true;
             play.SetSupportsDoubleClick(true);
 
-            var label = CreateLabel(panel, sample.Name, true, icon.Right + marginX, 0, play.Left - icon.Right - marginX * 2, true);
+            // FamiStudio: Dream Update : "PCM" tag on samples that at least one DPCM key plays as 7-bit PCM.
+            var labelRight = play.Left;
+            if (App.Project.IsSampleUsedAsPcm(sample))
+            {
+                var badgeWidth = BadgeLabel.GetWidth(fonts.FontSmall, "PCM");
+                var badge = new BadgeLabel("PCM");
+                badge.Move(play.Left - spacingX - badgeWidth, 0, badgeWidth, panel.Height);
+                badge.ToolTip = SamplePlayedAsPcmTooltip;
+                panel.AddControl(badge);
+                labelRight = badge.Left;
+            }
+
+            var label = CreateLabel(panel, sample.Name, true, icon.Right + marginX, 0, labelRight - icon.Right - marginX * 2, true);
             label.MouseDoubleClick += (s, e) => EditDPCMSampleProperties(sample);
             label.TouchDoubleClick += (s, e) => EditDPCMSampleProperties(sample);
             label.SupportsDoubleClick = true;
@@ -1391,6 +1402,7 @@ namespace FamiStudio
             sortButton.Click += (s) => SortSamples();
 
             CreateCenteredLabel(panel, SamplesHeaderLabel, 2 * sortButton.Left - panel.Width, false);
+            panel.ToolTip = SamplesHeaderTooltip;
         }
 
         private void CreateAllDpcmSamplesControls()
@@ -2151,7 +2163,7 @@ namespace FamiStudio
                             App.UndoRedoManager.BeginTransaction(TransactionScope.Instrument, instrumentDst.Id);
                             instrumentDst.SamplesMapping.Clear();
                             foreach (var mapping in instrumentSrc.SamplesMapping)
-                                instrumentDst.MapDPCMSample(mapping.Key, mapping.Value.Sample, mapping.Value.Pitch, mapping.Value.Loop);
+                                instrumentDst.MapDPCMSample(mapping.Key, mapping.Value.Sample, mapping.Value.Pitch, mapping.Value.Loop)?.CopyPlaybackSettingsFrom(mapping.Value);
                             App.UndoRedoManager.EndTransaction();
 
                             // Update DPCM button.
@@ -2816,14 +2828,7 @@ namespace FamiStudio
                                     var wavData = WaveFile.Load(filename, out var sampleRate);
                                     if (wavData != null)
                                     {
-                                        var maximumSamples = sampleRate * 2;
-                                        if (wavData.Length > maximumSamples)
-                                        {
-                                            Array.Resize(ref wavData, maximumSamples);
-                                            Log.LogMessage(LogSeverity.Warning, MaxWavFileWarning.Format(2));
-                                        }
-
-                                        var sample = App.Project.CreateDPCMSampleFromWavData(sampleName, wavData, sampleRate, filename);
+                                        var sample = App.Project.CreateDPCMSampleFromWavData(sampleName, TruncateWav(wavData, sampleRate), sampleRate, filename);
                                         importedSamples.Add(sample);
                                     }
                                 }
@@ -3061,10 +3066,68 @@ namespace FamiStudio
 
         private void AskAddSampleFolder()
         {
-            App.ShowContextMenuAsync(new[]
+            var options = new List<ContextMenuOption>();
+
+            // FamiStudio: Dream Update : only on Windows, where there are voices.
+            var voices = TextToSpeech.GetVoiceNames();
+            if (voices.Length > 0)
+                options.Add(new ContextMenuOption("Type", AddVoiceContext, () => { AddVoiceFromText(voices); }));
+
+            options.Add(new ContextMenuOption("Folder", AddFolderContext, () => { AddFolder(FolderType.Sample); }, ContextMenuSeparator.Before));
+            App.ShowContextMenuAsync(options.ToArray());
+        }
+
+        // FamiStudio: Dream Update : a new sample that says a text.
+        private void AddVoiceFromText(string[] voices)
+        {
+            var dlg = new VoiceFromTextDialog(ParentWindow, voices);
+
+            dlg.ShowDialogAsync((r) =>
             {
-                new ContextMenuOption("Folder", AddFolderContext, () => { AddFolder(FolderType.Sample); }, ContextMenuSeparator.Before)
+                if (r != DialogResult.OK || string.IsNullOrEmpty(dlg.Text))
+                    return;
+
+                App.BeginLogTask();
+                {
+                    var wave = TextToSpeech.Speak(dlg.Text, dlg.VoiceIdx, dlg.Speed, dlg.Pitch);
+                    if (wave != null)
+                    {
+                        App.UndoRedoManager.BeginTransaction(TransactionScope.Project);
+                        var sample = App.Project.CreateDPCMSampleFromWavData(App.Project.GenerateUniqueDPCMSampleName(GetSampleNameFromText(dlg.Text)), TruncateWav(wave, TextToSpeech.SampleRate), TextToSpeech.SampleRate);
+                        RecreateAllControls();
+                        BlinkButton(sample);
+                        App.UndoRedoManager.EndTransaction();
+                    }
+                }
+                App.EndLogTask();
             });
+        }
+
+        // The first words of the text, as long as the name of an imported file.
+        private static string GetSampleNameFromText(string text)
+        {
+            var name = "";
+            foreach (var word in text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var clean = new string(Array.FindAll(word.ToCharArray(), char.IsLetterOrDigit));
+                if (clean.Length == 0)
+                    continue;
+                if (name.Length > 0 && name.Length + 1 + clean.Length > 16)
+                    break;
+                name += (name.Length > 0 ? " " : "") + clean;
+            }
+            return name.Length > 16 ? name.Substring(0, 16) : name;
+        }
+
+        private short[] TruncateWav(short[] wavData, int sampleRate)
+        {
+            var maximumSamples = sampleRate * DPCMSample.MaxWavSeconds;
+            if (wavData.Length > maximumSamples)
+            {
+                Array.Resize(ref wavData, maximumSamples);
+                Log.LogMessage(LogSeverity.Warning, MaxWavFileWarning.Format(DPCMSample.MaxWavSeconds));
+            }
+            return wavData;
         }
 
         private void ReloadDPCMSampleSourceData(DPCMSample sample, bool replace = false)
@@ -3081,7 +3144,7 @@ namespace FamiStudio
                             var wavData = WaveFile.Load(filename, out var sampleRate);
                             if (wavData != null)
                             {
-                                var maximumSamples = sampleRate * 2;
+                                var maximumSamples = sampleRate * DPCMSample.MaxWavSeconds;
                                 if (wavData.Length > maximumSamples)
                                     Array.Resize(ref wavData, maximumSamples);
 
@@ -3334,9 +3397,9 @@ namespace FamiStudio
 
         private void CopyRegisterValues(Instrument inst)
         {
-            Debug.Assert(inst.IsVrc7 || inst.IsEpsm);
+            Debug.Assert(inst.IsOpll || inst.IsEpsm);
 
-            var regs = inst.IsVrc7 ? inst.Vrc7PatchRegs : inst.EpsmPatchRegs;            
+            var regs = inst.IsOpll ? inst.Vrc7PatchRegs : inst.EpsmPatchRegs;            
             var str = $"{regs[0]:x2}";
             for (var i = 1; i < regs.Length; i++)
                 str += $" {regs[i]:x2}";
@@ -3355,7 +3418,7 @@ namespace FamiStudio
             }
 
             var splits = str.Split(new[] { ' ' });
-            var regs = inst.IsVrc7 ? inst.Vrc7PatchRegs : inst.EpsmPatchRegs;
+            var regs = inst.IsOpll ? inst.Vrc7PatchRegs : inst.EpsmPatchRegs;
 
             if (splits.Length != regs.Length)
             {
@@ -3370,7 +3433,7 @@ namespace FamiStudio
                 try { regs[i] = (byte)Convert.ToInt32(splits[i], 16); } catch { }
             }
 
-            if (inst.IsVrc7)
+            if (inst.IsOpll)
                 inst.Vrc7Patch = 0;
             else
                 inst.EpsmPatch = 0;
@@ -3544,6 +3607,14 @@ namespace FamiStudio
                 {
                     var project = App.Project;
                     var newExpansionMask = dlg.ExpansionMask;
+
+                    // The channel masks are 64-bit (FamiStudio: Dream Update).
+                    if (Channel.GetChannelCountForExpansionMask(newExpansionMask, dlg.NumN163Channels) > Project.MaxChannels)
+                    {
+                        Platform.MessageBoxAsync(ParentWindow, TooManyChannelsMessage.Format(Project.MaxChannels), TooManyChannelsTitle, MessageBoxButtons.OK);
+                        return;
+                    }
+
                     var expansionRemoved = (project.ExpansionAudioMask & newExpansionMask) != project.ExpansionAudioMask;
 
                     var tempoMode = dlg.TempoMode;
@@ -3557,12 +3628,15 @@ namespace FamiStudio
                     var changedAuthoringMachine = palAuthoring != project.PalMode;
                     var changedTuning = tuning != project.Tuning;
                     var changedExpMixer = dlg.MixerProperties.Changed;
+                    var changedChipOptions = dlg.Vt02PcmDma != project.Vt02PcmDma || dlg.Vt32Pcm != project.Vt32Pcm || dlg.Vt32Rate != project.Vt32Rate || dlg.Vt369Rate != project.Vt369Rate || dlg.Vt369Mix != project.Vt369Mix ||
+                        dlg.M50805Circuit != project.M50805Circuit || dlg.Adpcm3BitRate != project.Adpcm3BitRate || dlg.Msm6585Filter != project.Msm6585Filter || dlg.Wr550400Rate != project.Wr550400Rate ||
+                        dlg.Cf4DacRate != project.Cf4DacRate || dlg.Cf4DacFilter != project.Cf4DacFilter || dlg.DripGameRate != project.DripGameRate;
 
                     var transFlags = TransactionFlags.None;
 
                     if (changedExpansion)
                         transFlags = TransactionFlags.RecreatePlayers | TransactionFlags.RecreateStreams; // Toggling EPSM will change mono/stereo and requires new audiostreams.
-                    else if (changedAuthoringMachine || changedNumChannels || changedExpMixer || changedTuning)
+                    else if (changedAuthoringMachine || changedNumChannels || changedExpMixer || changedTuning || changedChipOptions)
                         transFlags = TransactionFlags.RecreatePlayers;
                     else if (changedTempoMode)
                         transFlags = TransactionFlags.StopAudio;
@@ -3573,6 +3647,18 @@ namespace FamiStudio
                     project.Author = dlg.Author;
                     project.Copyright = dlg.Copyright;
                     project.Tuning = tuning;
+                    project.Vt02PcmDma = dlg.Vt02PcmDma;
+                    project.Vt32Pcm = dlg.Vt32Pcm;
+                    project.Vt32Rate = dlg.Vt32Rate;
+                    project.Vt369Rate = dlg.Vt369Rate;
+                    project.Vt369Mix = dlg.Vt369Mix;
+                    project.M50805Circuit = dlg.M50805Circuit;
+                    project.Adpcm3BitRate = dlg.Adpcm3BitRate;
+                    project.Msm6585Filter = dlg.Msm6585Filter;
+                    project.Wr550400Rate = dlg.Wr550400Rate;
+                    project.Cf4DacRate = dlg.Cf4DacRate;
+                    project.Cf4DacFilter = dlg.Cf4DacFilter;
+                    project.DripGameRate = dlg.DripGameRate;
 
                     project.SoundEngineUsesDpcmBankSwitching = dlg.DPCMBankswitching;
                     project.SoundEngineUsesExtendedDpcm = dlg.DPCMExtendedRange;

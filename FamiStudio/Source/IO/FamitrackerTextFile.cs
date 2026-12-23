@@ -368,20 +368,20 @@ namespace FamiStudio
                         song.SetDefaultPatternLength(int.Parse(param[0]));
                         song.FamitrackerSpeed = int.Parse(param[1]);
                         song.FamitrackerTempo = int.Parse(param[2]);
-                        columns = new int[song.Channels.Length];
+                        columns = new int[GetFtChannelCount(song)];
                     }
                     else if (line.StartsWith("COLUMNS"))
                     {
                         var param = line.Substring(7).Split(new[] { ' ', ':' }, StringSplitOptions.RemoveEmptyEntries);
-                        for (int j = 0; j < song.Channels.Length; j++)
+                        for (int j = 0; j < GetFtChannelCount(song); j++)
                             columns[j] = int.Parse(param[j]);
                     }
                     else if (line.StartsWith("ORDER"))
                     {
                         var orderIdx = Convert.ToInt32(line.Substring(6, 2), 16);
                         var values = line.Substring(5).Split(':')[1].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                        var order = new int[song.Channels.Length];
-                        for (int j = 0; j < song.Channels.Length; j++)
+                        var order = new int[GetFtChannelCount(song)];
+                        for (int j = 0; j < GetFtChannelCount(song); j++)
                         {
                             int patternIdx = Convert.ToInt32(values[j], 16);
                             var name = values[j];
@@ -404,7 +404,7 @@ namespace FamiStudio
                         var channels = line.Split(new[] { ':' }, StringSplitOptions.RemoveEmptyEntries);
                         var n = Convert.ToInt32(channels[0].Substring(4, 2), 16);
 
-                        for (int j = 1; j <= song.Channels.Length; j++)
+                        for (int j = 1; j <= GetFtChannelCount(song); j++)
                         {
                             var noteData = channels[j].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                             var channel = song.Channels[j - 1];
@@ -723,6 +723,12 @@ namespace FamiStudio
 
         public bool Save(Project originalProject, string filename, int[] songIds)
         {
+            if (!originalProject.CheckExpansionsForExport("FamiTracker"))
+                return false;
+
+            if (originalProject.UsesMmc5Pcm)
+                Log.LogMessage(LogSeverity.Warning, "FamiTracker has no MMC5 PCM channel, it will not be exported.");
+
             if (originalProject.UsesMultipleExpansionAudios)
             {
                 Log.LogMessage(LogSeverity.Error, $"Project uses multiple audio expansions. The original FamiTracker did not support this.");
@@ -953,7 +959,7 @@ namespace FamiStudio
 
                     var patternRows = new Dictionary<Pattern, List<string>>();
 
-                    for (int c = 0; c < song.Channels.Length && success; c++)
+                    for (int c = 0; c < GetFtChannelCount(song) && success; c++)
                     {
                         var channel = song.Channels[c];
                         var prevNoteValue = Note.NoteInvalid;
@@ -1228,14 +1234,14 @@ namespace FamiStudio
                     if (success)
                     {
                         lines.Add($"TRACK{song.PatternLength,4}{song.FamitrackerSpeed,4}{song.FamitrackerTempo,4} \"{song.Name}\"");
-                        lines.Add($"COLUMNS : {string.Join(" ", Enumerable.Repeat(3, song.Channels.Length))}");
+                        lines.Add($"COLUMNS : {string.Join(" ", Enumerable.Repeat(3, GetFtChannelCount(song)))}");
                         lines.Add("");
 
                         for (int j = 0; j < song.Length; j++)
                         {
                             var line = $"ORDER {j:X2} :";
 
-                            for (int k = 0; k < song.Channels.Length; k++)
+                            for (int k = 0; k < GetFtChannelCount(song); k++)
                                 line += $" {song.Channels[k].Patterns.IndexOf(song.Channels[k].PatternInstances[j]):X2}";
 
                             lines.Add(line);
@@ -1249,7 +1255,7 @@ namespace FamiStudio
                             for (int p = 0; p < song.PatternLength; p++)
                             {
                                 var line = $"ROW {p:X2}";
-                                for (int c = 0; c < song.Channels.Length; c++)
+                                for (int c = 0; c < GetFtChannelCount(song); c++)
                                 {
                                     var channel = song.Channels[c];
 

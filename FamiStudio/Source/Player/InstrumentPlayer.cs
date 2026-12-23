@@ -150,6 +150,9 @@ namespace FamiStudio
                         channelStates[ChannelType.Dpcm].PlayNote(dacNote);
                     }
 
+                    // The VT02 XOP2 DA is left alone (FamiStudio: Dream Update), it rests at its center
+                    // value like during songs, and moving it would pop.
+
                     channelStates[activeChannel].PlayNote(lastNote.note);
 
                     if (lastNote.note.IsRelease)

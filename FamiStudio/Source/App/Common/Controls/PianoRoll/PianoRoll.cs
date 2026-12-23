@@ -329,6 +329,7 @@ namespace FamiStudio
         bool showEffectsPanel = false;
         bool snap = true;
         bool snapEffects = true;
+        bool snapFollowNote = false; // The snapping becomes the length of the last note that was resized.
         bool pianoVisible = true;
         bool canFling = false;
         bool relativeEffectScaling = false;
@@ -527,6 +528,9 @@ namespace FamiStudio
         // DPCM mapping properties
         LocalizedString SampleMappingTitle;
         LocalizedString OverrideDMCInitialValueLabel;
+        LocalizedString PlayAsPcmLabel;
+        LocalizedString PlayAsPcmTooltip;
+        LocalizedString PcmModeLabel;
         LocalizedString DMCInitialValueDiv2Label;
 
         // Paste messages
@@ -557,6 +561,8 @@ namespace FamiStudio
         LocalizedString SelectAllContext;
         LocalizedString CopyEffectValuesAsEnvValuesContext;
         LocalizedString CopyEffectValuesAsTextContext;
+        LocalizedString PasteEffectValuesFromTextContext;
+        LocalizedString PasteEffectValuesNoTextError;
         LocalizedString EnterEffectValueContext;
         LocalizedString ClearEffectValueContext;
         LocalizedString ClearSelectEffectValuesContext;
@@ -582,6 +588,8 @@ namespace FamiStudio
         LocalizedString SnapEnableContextTooltip;
         LocalizedString SnapEffectsContext;
         LocalizedString SnapEffectsContextTooltip;
+        LocalizedString SnapFollowNoteContext;
+        LocalizedString SnapFollowNoteContextTooltip;
         LocalizedString SnapToBeatContext;
         LocalizedString SnapToBeatsContext;
         LocalizedString SnapToBeatContextTooltip;
@@ -857,7 +865,8 @@ namespace FamiStudio
         {
             snapResolution = Settings.SnapResolution;
             snap = Settings.SnapEnabled;
-            snapEffects = Settings.SnapEnabled;
+            snapEffects = Settings.SnapEffects;
+            snapFollowNote = Settings.SnapFollowNote;
         }
 
         public void SaveSettings()
@@ -865,6 +874,7 @@ namespace FamiStudio
             Settings.SnapResolution = snapResolution;
             Settings.SnapEnabled = snap;
             Settings.SnapEffects = snapEffects;
+            Settings.SnapFollowNote = snapFollowNote;
         }
 
         public void SaveChannelScroll()
@@ -1663,9 +1673,33 @@ namespace FamiStudio
             r.c.DrawLine(0, headerAndEffectSizeY - 1, pianoSizeX, headerAndEffectSizeY - 1, Theme.BlackColor);
         }
 
+        // FamiStudio: Dream Update : keys, mappings and notes played as 7-bit PCM get a yellow tag.
+        private static Color PcmTagColor => Theme.YellowColor;
+
+        private bool IsPcmKey(int note)
+        {
+            if (editMode != EditionMode.VideoRecording && App.SelectedChannel.IsSampleChannel && App.SelectedInstrument != null)
+            {
+                var mapping = App.SelectedInstrument.GetDPCMMapping(note);
+                return mapping != null && mapping.Sample != null && mapping.Pcm;
+            }
+
+            return false;
+        }
+
+        private void RenderPcmBadge(CommandList c, Fonts fonts, float right, float y, float sizeY)
+        {
+            var text = "PCM";
+            var sizeX = fonts.FontSmall.MeasureString(text, false) + DpiScaling.ScaleForWindow(8);
+            var h = Math.Min(sizeY - 4, fonts.FontSmall.LineHeight + DpiScaling.ScaleForWindow(2));
+            var y0 = y + (sizeY - h) / 2;
+            c.FillAndDrawRectangle(right - sizeX, y0, right, y0 + h, Theme.DarkGreyColor2, Theme.BlackColor, 1, true);
+            c.DrawText(text, fonts.FontSmall, right - sizeX, y0, PcmTagColor, TextFlags.MiddleCenter, sizeX, h);
+        }
+
         private bool GetDPCMKeyColor(int note, out Color color)
         {
-            if (editMode != EditionMode.VideoRecording && App.SelectedChannel.Type == ChannelType.Dpcm && App.SelectedInstrument != null)
+            if (editMode != EditionMode.VideoRecording && App.SelectedChannel.IsSampleChannel && App.SelectedInstrument != null)
             {
                 var mapping = App.SelectedInstrument.GetDPCMMapping(note);
                 if (mapping != null && mapping.Sample != null)
@@ -1706,7 +1740,7 @@ namespace FamiStudio
             r.c.PushClipRegion(0, 0, pianoSizeX, height - headerAndEffectSizeY - scrollThickness + 1);
             r.c.FillRectangleGradient(0, 0, pianoSizeX, Height, Theme.LightGreyColor1, Theme.LightGreyColor2, false, pianoSizeX);
 
-            var drawDpcmColorKeys = (editMode == EditionMode.Channel && Song.Channels[editChannel].Type == ChannelType.Dpcm) || editMode == EditionMode.DPCMMapping;
+            var drawDpcmColorKeys = (editMode == EditionMode.Channel && Song.Channels[editChannel].IsSampleChannel) || editMode == EditionMode.DPCMMapping;
 
             // Early pass for DPCM white keys.
             if (drawDpcmColorKeys)
@@ -1757,6 +1791,13 @@ namespace FamiStudio
                         r.c.DrawLine(0, y, pianoSizeX, y, Theme.BlackColor);
                     else if (j == 5)
                         r.c.DrawLine(0, y, pianoSizeX, y, Theme.BlackColor);
+
+                    // FamiStudio: Dream Update : yellow tag on the right edge of keys played as 7-bit PCM.
+                    if (drawDpcmColorKeys && IsPcmKey(noteIdx + 1))
+                    {
+                        var tagSizeX = DpiScaling.ScaleForWindow(5);
+                        r.c.FillAndDrawRectangle(pianoSizeX - tagSizeX, y - noteSizeY + 1, pianoSizeX - 1, y - 1, PcmTagColor, Theme.BlackColor);
+                    }
                 }
 
                 if ((editMode == EditionMode.Channel || editMode == EditionMode.DPCMMapping) && r.fonts.FontSmall.Size < noteSizeY)
@@ -2467,6 +2508,76 @@ namespace FamiStudio
             }
         }
 
+        // One value per frame, the same thing that "Copy Effect Values as Text" writes. Numbers can be
+        // separated by anything, and be hexadecimal ($3F or 0x3F).
+        public static List<int> ParseEffectValues(string text)
+        {
+            var values = new List<int>();
+
+            if (string.IsNullOrEmpty(text))
+                return values;
+
+            foreach (var s in text.Split(new[] { ' ', ',', ';', '\t', '\r', '\n', '|' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var negative = s[0] == '-';
+                var digits = negative || s[0] == '+' ? s.Substring(1) : s;
+                var hex = digits.StartsWith("$") ? digits.Substring(1) : digits.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? digits.Substring(2) : null;
+
+                // A sign after the "$" or the "0x" isn't a number, "HexNumber" doesn't allow it.
+                var valid = hex != null ? 
+                    int.TryParse(hex,    System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out var v) :
+                    int.TryParse(digits, System.Globalization.NumberStyles.None,              System.Globalization.CultureInfo.InvariantCulture, out v);
+
+                // Anything that isn't a number : not a list of values, better to do nothing at all.
+                if (!valid)
+                    return new List<int>();
+
+                values.Add(negative ? -v : v);
+            }
+
+            return values;
+        }
+
+        private void PasteEffectValuesFromText(int startIdx)
+        {
+            PasteEffectValues(ParseEffectValues(Platform.GetClipboardString()), startIdx);
+        }
+
+        private void PasteEffectValues(List<int> values, int startIdx)
+        {
+            var maxCount = Song.GetPatternStartAbsoluteNoteIndex(Song.Length) - startIdx;
+
+            if (values.Count == 0 || maxCount <= 0)
+            {
+                App.DisplayNotification(PasteEffectValuesNoTextError);
+                return;
+            }
+
+            var channel = Song.Channels[editChannel];
+            var min = Note.GetEffectMinValue(Song, channel, selectedEffectIdx);
+            var max = Note.GetEffectMaxValue(Song, channel, selectedEffectIdx);
+            var skipRepeated = Note.EffectWantsPreviousValue(selectedEffectIdx);
+            var count = Math.Min(values.Count, maxCount);
+
+            TransformNotes(startIdx, startIdx + count - 1, true, true, true, (note, idx) =>
+            {
+                var val = Utils.Clamp(values[idx], min, max);
+
+                // These effects stay until the next one, no need to write the same value again.
+                if (skipRepeated && idx > 0 && val == Utils.Clamp(values[idx - 1], min, max))
+                {
+                    note?.ClearEffectValue(selectedEffectIdx);
+                    return note;
+                }
+
+                note ??= new Note();
+                note.SetEffectValue(selectedEffectIdx, val);
+                return note;
+            });
+
+            SetSelection(startIdx, startIdx + count - 1);
+        }
+
         private void CopyEnvelopeValues(bool text)
         {
             var values = GetSelectedEnvelopeValues();
@@ -2701,7 +2812,7 @@ namespace FamiStudio
         {
             var color = Theme.LightGreyColor1;
 
-            if (channel.Type == ChannelType.Dpcm && Settings.DpcmColorMode == Settings.ColorModeSample && instrument != null)
+            if (channel.IsSampleChannel && Settings.DpcmColorMode == Settings.ColorModeSample && instrument != null)
             {
                 var mapping = instrument.GetDPCMMapping(noteValue);
                 if (mapping != null && mapping.Sample != null)
@@ -3070,9 +3181,19 @@ namespace FamiStudio
 
                         string text = $"{mapping.Sample.Name} - {PitchLabel}: {DPCMSampleRate.GetString(true, FamiStudio.StaticInstance.PalPlayback, true, true, mapping.Pitch)}";
                         if (mapping.Loop) text += $", {LoopingLabel}";
+                        if (mapping.Pcm) text += $", {PcmModeLabel}";
                         if (mapping.OverrideDmcInitialValue) text += $" , {DMCInitialValueLabel} = {mapping.DmcInitialValueDiv2}";
 
                         r.c.DrawText(text, r.fonts.FontSmall, dpcmTextPosX, 0, Theme.BlackColor, TextFlags.MiddleLeft, 0, noteSizeY);
+
+                        // FamiStudio: Dream Update : yellow strip on the left and a "PCM" badge on the right.
+                        if (mapping.Pcm)
+                        {
+                            r.c.FillRectangle(1, 1, DpiScaling.ScaleForWindow(4), noteSizeY, PcmTagColor);
+                            if (r.fonts.FontSmall.Size < noteSizeY)
+                                RenderPcmBadge(r.c, r.fonts, Width - pianoSizeX - DpiScaling.ScaleForWindow(6), 0, noteSizeY);
+                        }
+
                         r.c.PopTransform();
                     }
                 }
@@ -3441,7 +3562,7 @@ namespace FamiStudio
             r.c.PopClipRegion();
         }
 
-        private void RenderNoteBody(RenderInfo r, Note note, Color color, int time, int noteLen, int transpose, bool outline, bool selected, bool activeChannel, bool released, bool isFirstPart, int slideDuration, NoteAttackState attackState)
+        private void RenderNoteBody(RenderInfo r, Note note, Color color, int time, int noteLen, int transpose, bool outline, bool selected, bool activeChannel, bool released, bool isFirstPart, int slideDuration, NoteAttackState attackState, bool pcm = false)
         {
             var noteValue = note.Value + transpose;
             var x = GetPixelXForAbsoluteNoteIndex(time);
@@ -3490,11 +3611,17 @@ namespace FamiStudio
                     noteTextPosX += noteAttackSizeX + attackIconPosX + 2;
                 }
 
+                // FamiStudio: Dream Update : notes played as 7-bit PCM get a yellow line at the bottom.
+                if (pcm)
+                    r.c.FillRectangle(1, sy - DpiScaling.ScaleForWindow(3), sx, sy, Color.FromArgb(activeChannel ? 255 : 80, PcmTagColor));
+
                 if (activeChannel && !released && editMode == EditionMode.Channel && note.IsMusical && r.fonts.FontSmall.Size < noteSizeY)
                 {
-                    var label = note.FriendlyName;
+                    var label = pcm ? $"{note.FriendlyName}  PCM" : note.FriendlyName;
+                    if ((sx - noteTextPosX) <= (label.Length + 1) * fontSmallCharSizeX)
+                        label = note.FriendlyName;
                     if ((sx - noteTextPosX) > (label.Length + 1) * fontSmallCharSizeX)
-                        r.c.DrawText(note.FriendlyName, r.fonts.FontSmall, noteTextPosX, 1, Theme.BlackColor, TextFlags.Middle, 0, noteSizeY);
+                        r.c.DrawText(label, r.fonts.FontSmall, noteTextPosX, 1, Theme.BlackColor, TextFlags.Middle, 0, noteSizeY);
                 }
 
                 if (note.Arpeggio != null)
@@ -3554,11 +3681,12 @@ namespace FamiStudio
             var color = GetNoteColor(channel, note.Value, note.Instrument, isActiveChannel ? 255 : 50);
             var selected = isActiveChannel && IsNoteSelected(location, duration);
             var transpose = videoChannelTranspose != null ? videoChannelTranspose[channelIndex] : 0;
+            var pcm = channel.Type == ChannelType.Dpcm && note.Instrument != null && note.Instrument.GetDPCMMapping(note.Value) is DPCMSampleMapping pcmMapping && pcmMapping.Sample != null && pcmMapping.Pcm;
 
             // Draw first part, from start to release point.
             if (note.HasRelease)
             {
-                RenderNoteBody(r, note, color, absoluteIndex, Math.Min(note.Release, duration), transpose, highlighted, selected, isActiveChannel, released, true, slideDuration, attackState);
+                RenderNoteBody(r, note, color, absoluteIndex, Math.Min(note.Release, duration), transpose, highlighted, selected, isActiveChannel, released, true, slideDuration, attackState, pcm);
                 absoluteIndex += note.Release;
                 duration -= note.Release;
 
@@ -3575,7 +3703,7 @@ namespace FamiStudio
             // Then second part, after release to stop note.
             if (duration > 0)
             {
-                RenderNoteBody(r, note, color, absoluteIndex, duration, transpose, highlighted, selected, isActiveChannel, released, !note.HasRelease, slideDuration, attackState);
+                RenderNoteBody(r, note, color, absoluteIndex, duration, transpose, highlighted, selected, isActiveChannel, released, !note.HasRelease, slideDuration, attackState, pcm);
                 absoluteIndex += duration;
 
                 if (drawImplicityStopNotes && absoluteIndex < nextAbsoluteIndex && !highlighted)
@@ -4487,8 +4615,10 @@ namespace FamiStudio
             dlg.Properties.AddCheckBox(LoopLabel.Colon, mapping.Loop); // 1
             dlg.Properties.AddCheckBox(OverrideDMCInitialValueLabel.Colon, mapping.OverrideDmcInitialValue); // 2
             dlg.Properties.AddNumericUpDown(DMCInitialValueDiv2Label.Colon, mapping.DmcInitialValueDiv2, 0, 63, 1); // 3
+            dlg.Properties.AddCheckBox(PlayAsPcmLabel.Colon, mapping.Pcm, PlayAsPcmTooltip); // 4
             dlg.Properties.Build();
-            dlg.Properties.SetPropertyEnabled(3, mapping.OverrideDmcInitialValue);
+            dlg.Properties.SetPropertyEnabled(2, !mapping.Pcm);
+            dlg.Properties.SetPropertyEnabled(3, mapping.OverrideDmcInitialValue && !mapping.Pcm);
             dlg.Properties.PropertyChanged += DPCMSampleMapping_PropertyChanged;
 
             dlg.ShowDialogAsync((r) =>
@@ -4500,6 +4630,7 @@ namespace FamiStudio
                     mapping.Loop = dlg.Properties.GetPropertyValue<bool>(1);
                     mapping.OverrideDmcInitialValue = dlg.Properties.GetPropertyValue<bool>(2);
                     mapping.DmcInitialValueDiv2 = dlg.Properties.GetPropertyValue<int>(3);
+                    mapping.Pcm = dlg.Properties.GetPropertyValue<bool>(4);
                     App.UndoRedoManager.EndTransaction();
                     MarkDirty();
                 }
@@ -4511,6 +4642,13 @@ namespace FamiStudio
             if (propIdx == 2)
             {
                 props.SetPropertyEnabled(3, (bool)value);
+            }
+            else if (propIdx == 4)
+            {
+                // The DMC initial value is meaningless in 7-bit PCM mode, the first PCM sample sets the DAC.
+                var pcm = (bool)value;
+                props.SetPropertyEnabled(2, !pcm);
+                props.SetPropertyEnabled(3, !pcm && props.GetPropertyValue<bool>(2));
             }
         }
 
@@ -4779,7 +4917,7 @@ namespace FamiStudio
 
                     // Map the sample right away so that it renders correctly as the message box pops.
                     editInstrument.UnmapDPCMSample(noteValue);
-                    editInstrument.MapDPCMSample(noteValue, sample.Sample, sample.Pitch, sample.Loop);
+                    editInstrument.MapDPCMSample(noteValue, sample.Sample, sample.Pitch, sample.Loop)?.CopyPlaybackSettingsFrom(sample);
 
                     draggedSample = null;
 
@@ -4796,7 +4934,7 @@ namespace FamiStudio
                             // Need to redo everything + transpose.
                             editInstrument.UnmapDPCMSample(captureNoteValue);
                             editInstrument.UnmapDPCMSample(noteValue);
-                            editInstrument.MapDPCMSample(noteValue, sample.Sample, sample.Pitch, sample.Loop);
+                            editInstrument.MapDPCMSample(noteValue, sample.Sample, sample.Pitch, sample.Loop)?.CopyPlaybackSettingsFrom(sample);
                             App.Project.TransposeDPCMMapping(captureNoteValue, noteValue, editInstrument);
                         }
 
@@ -7157,8 +7295,13 @@ namespace FamiStudio
 
                     if (Platform.IsDesktop)
                     {
-                        menu.Add(new ContextMenuOption("MenuCopy", CopyEffectValuesAsTextContext, () => { CopyEffectValues(true); }, ContextMenuSeparator.After));
+                        menu.Add(new ContextMenuOption("MenuCopy", CopyEffectValuesAsTextContext, () => { CopyEffectValues(true); }));
                     }
+                }
+
+                if (Platform.IsDesktop)
+                {
+                    menu.Add(new ContextMenuOption("MenuPaste", PasteEffectValuesFromTextContext, () => { PasteEffectValuesFromText(IsNoteSelected(location) ? selectionMin : absIdx); }, ContextMenuSeparator.After));
                 }
 
                 menu.Add(new ContextMenuOption(AbsoluteEffectScalingContext, AbsoluteValueScalingContextTooltip, () => { SetRelativeEffectScaling(false); }, () => !relativeEffectScaling ? ContextMenuCheckState.Radio : ContextMenuCheckState.None, ContextMenuSeparator.MobileBefore));
@@ -8149,6 +8292,7 @@ namespace FamiStudio
                 dlg.Properties.AddDropDownList(SelectSampleToAssignLabel.Colon, sampleNames.ToArray(), sampleNames[0], null, PropertyFlags.ForceFullWidth); // 0
                 dlg.Properties.AddDropDownList(PitchLabel.Colon, pitchStrings, pitchStrings[pitchStrings.Length - 1]); // 1
                 dlg.Properties.AddCheckBox(LoopLabel.Colon, false); // 2
+                dlg.Properties.AddCheckBox(PlayAsPcmLabel.Colon, false, PlayAsPcmTooltip); // 3
                 dlg.Properties.Build();
 
                 dlg.ShowDialogAsync((r) =>
@@ -8160,6 +8304,7 @@ namespace FamiStudio
                         var mapping = editInstrument.MapDPCMSample(noteValue, App.Project.GetSample(sampleName));
                         mapping.Pitch = dlg.Properties.GetSelectedIndex(1);
                         mapping.Loop = dlg.Properties.GetPropertyValue<bool>(2);
+                        mapping.Pcm = dlg.Properties.GetPropertyValue<bool>(3);
                         App.UndoRedoManager.EndTransaction();
                         DPCMSampleMapped?.Invoke(noteValue);
                     }
@@ -9291,6 +9436,9 @@ namespace FamiStudio
             if (final)
             {
                 App.UndoRedoManager.EndTransaction();
+
+                if (snapFollowNote && resizeNote.IsMusical)
+                    SetSnappingFromNoteDuration(captureNoteLocation, channel.GetNoteAt(captureNoteLocation));
             }
         }
 
@@ -9628,10 +9776,11 @@ namespace FamiStudio
         {
             if (e.Right && (IsPointOnSnapResolution(e.X, e.Y) || IsPointOnSnapButton(e.X, e.Y)))
             { 
-                var options = new ContextMenuOption[SnapResolutionType.Max - SnapResolutionType.Min + 3];
+                var options = new ContextMenuOption[SnapResolutionType.Max - SnapResolutionType.Min + 4];
 
                 options[0] = new ContextMenuOption(SnapEnableContext, $"{SnapEnableContextTooltip} <Shift><S>", () => { snap = !snap; }, () => snap ? ContextMenuCheckState.Checked : ContextMenuCheckState.Unchecked );
                 options[1] = new ContextMenuOption(SnapEffectsContext, SnapEffectsContextTooltip, () => { snapEffects = !snapEffects; }, () => snapEffects ? ContextMenuCheckState.Checked : ContextMenuCheckState.Unchecked);
+                options[2] = new ContextMenuOption(SnapFollowNoteContext, SnapFollowNoteContextTooltip, () => { snapFollowNote = !snapFollowNote; }, () => snapFollowNote ? ContextMenuCheckState.Checked : ContextMenuCheckState.Unchecked);
 
                 for (var i = SnapResolutionType.Min; i <= SnapResolutionType.Max; i++)
                 {
@@ -9644,7 +9793,7 @@ namespace FamiStudio
                     if (SnapResolutionType.KeyboardShortcuts[i] != Keys.Unknown)
                         tooltip += $" <Alt>{SnapResolutionType.KeyboardShortcuts[i] - Keys.D0}";
 
-                    options[i + 2] = new ContextMenuOption(text, tooltip, () => { snapResolution = j; }, () => snapResolution == j ? ContextMenuCheckState.Radio : ContextMenuCheckState.None, i == 0 ? ContextMenuSeparator.Before : ContextMenuSeparator.None);
+                    options[i + 3] = new ContextMenuOption(text, tooltip, () => { snapResolution = j; }, () => snapResolution == j ? ContextMenuCheckState.Radio : ContextMenuCheckState.None, i == 0 ? ContextMenuSeparator.Before : ContextMenuSeparator.None);
                 }
 
                 App.ShowContextMenuAsync(options);

@@ -1,0 +1,229 @@
+game_samples.py : the sounds inside the NJ033 cartridge, decoded
+48 sounds, 45 different
+  0 $7C61 period 512 pieces 1 frames   585   1.58 s  ignored 0  peak  128  rms  51.8  average  -0.50  last 100:    0.0  at the limit 78
+  1 $7C67 period 512 pieces 1 frames   611   1.65 s  ignored 0  peak  128  rms  51.6  average   0.52  last 100:    0.0  at the limit 104
+  2 $7C6D period 512 pieces 1 frames   556   1.50 s  ignored 0  peak  128  rms  55.9  average  -1.16  last 100:    0.0  at the limit 83
+  3 $7C73 period 512 pieces 1 frames   250   0.67 s  ignored 0  peak  128  rms  45.1  average  -0.10  last 100:    0.0  at the limit 28
+  4 $7C79 period 512 pieces 1 frames   332   0.90 s  ignored 0  peak  128  rms  45.2  average  -2.32  last 100:    0.0  at the limit 20
+  5 $7C7F period 512 pieces 1 frames   502   1.35 s  ignored 0  peak  128  rms  60.5  average  -1.45  last 100:    0.0  at the limit 92
+  6 $7C85 period 512 pieces 1 frames   484   1.31 s  ignored 0  peak  128  rms  48.3  average  -0.41  last 100:    0.0  at the limit 96
+  7 $7C8B period 512 pieces 1 frames   356   0.96 s  ignored 0  peak  128  rms  50.3  average  -1.19  last 100:    0.0  at the limit 37
+  8 $7C91 period 512 pieces 1 frames   648   1.75 s  ignored 0  peak  128  rms  50.6  average  -1.62  last 100:    0.0  at the limit 48
+  9 $7C97 period 512 pieces 1 frames   234   0.63 s  ignored 0  peak  128  rms  31.3  average   0.07  last 100:    0.0  at the limit 21
+ 10 $7C9D period 512 pieces 1 frames   330   0.89 s  ignored 0  peak  128  rms  49.3  average  -0.22  last 100:    0.0  at the limit 38
+ 11 $7CA3 period 512 pieces 1 frames   310   0.84 s  ignored 0  peak  128  rms  60.3  average  -2.30  last 100:    0.0  at the limit 59
+ 12 $7CA9 period 512 pieces 1 frames   244   0.66 s  ignored 0  peak  128  rms  46.3  average   0.58  last 100:    0.0  at the limit 23
+ 13 $7CAF period 512 pieces 1 frames   183   0.49 s  ignored 0  peak  128  rms  40.1  average  -0.74  last 100:    0.0  at the limit 13
+ 14 $7CB5 period 512 pieces 1 frames   418   1.13 s  ignored 0  peak  128  rms  51.5  average  -2.20  last 100:    0.0  at the limit 28
+ 15 $7CBB period 512 pieces 1 frames   277   0.75 s  ignored 0  peak  128  rms  35.9  average  -1.03  last 100:    0.0  at the limit 27
+ 16 $7CC1 period 512 pieces 1 frames   751   2.03 s  ignored 0  peak  128  rms  61.0  average  -2.33  last 100:    0.0  at the limit 103
+ 17 $7CC7 period 512 pieces 1 frames   337   0.91 s  ignored 0  peak  128  rms  52.6  average   1.03  last 100:    0.0  at the limit 76
+ 18 $7CCD period 512 pieces 1 frames   368   0.99 s  ignored 0  peak  128  rms  43.1  average  -3.03  last 100:    0.0  at the limit 8
+ 19 $7CD3 period 512 pieces 1 frames   304   0.82 s  ignored 0  peak  128  rms  41.9  average  -0.76  last 100:    0.0  at the limit 6
+ 20 $7CD9 period 512 pieces 1 frames   333   0.90 s  ignored 0  peak  128  rms  32.0  average  -1.68  last 100:    0.0  at the limit 12
+ 21 $7CDF period 512 pieces 1 frames   127   0.34 s  ignored 0  peak  127  rms  33.4  average   1.07  last 100:   -1.3  at the limit 1
+ 22 $7CE5 period 512 pieces 1 frames   258   0.70 s  ignored 0  peak  128  rms  67.6  average  -1.53  last 100:   -0.9  at the limit 48
+ 23 $7CEB period 512 pieces 1 frames   490   1.32 s  ignored 0  peak  128  rms  53.7  average   2.46  last 100:    0.0  at the limit 60
+ 24 $7CF1 period 512 pieces 1 frames   216   0.58 s  ignored 0  peak  128  rms  70.8  average   1.18  last 100:    0.2  at the limit 89
+ 25 $7CF7 period 512 pieces 1 frames   555   1.50 s  ignored 0  peak  128  rms  73.9  average   2.35  last 100:   -0.3  at the limit 90
+ 26 $7CFD period 512 pieces 1 frames   158   0.43 s  ignored 0  peak  128  rms  59.2  average   0.90  last 100:   -0.0  at the limit 13
+ 27 $7D03 period 512 pieces 1 frames   235   0.63 s  ignored 0  peak  128  rms  57.2  average  -0.30  last 100:    0.2  at the limit 28
+ 28 $7D09 period 512 pieces 1 frames   801   2.16 s  ignored 0  peak  128  rms  97.4  average  -3.54  last 100:    0.0  at the limit 277
+ 29 $7D0F period 512 pieces 1 frames   152   0.41 s  ignored 0  peak  128  rms  75.0  average  -0.54  last 100:   -2.7  at the limit 16
+ 30 $7D15 period 512 pieces 1 frames   216   0.58 s  ignored 0  peak  127  rms  27.7  average  -3.85  last 100:   -4.4  at the limit 1
+ 31 $7D1B period 512 pieces 1 frames   177   0.48 s  ignored 0  peak  116  rms  37.1  average  -4.16  last 100:   -2.3  at the limit 0
+ 32 $7D21 period 512 pieces 1 frames   275   0.74 s  ignored 0  peak  128  rms  48.3  average  -4.64  last 100:    0.0  at the limit 55
+ 33 $7D27 period 512 pieces 1 frames   144   0.39 s  ignored 0  peak  128  rms  68.9  average -14.29  last 100:  -19.2  at the limit 11
+ 34 $7D2D period 512 pieces 1 frames   121   0.33 s  ignored 0  peak  128  rms  85.3  average   1.06  last 100:   -8.3  at the limit 40
+ 35 $7D33 period 512 pieces 1 frames   254   0.69 s  ignored 0  peak  128  rms  45.4  average  -4.38  last 100:   -0.7  at the limit 6
+ 36 $7D39 period 512 pieces 1 frames   495   1.34 s  ignored 0  peak  128  rms  59.9  average  12.99  last 100:   12.2  at the limit 102
+ 37 $7D3F period 512 pieces 1 frames   317   0.86 s  ignored 0  peak  128  rms  39.7  average   1.97  last 100:    0.1  at the limit 23
+ 38 $7D45 period 512 pieces 1 frames  1105   2.98 s  ignored 0  peak  128  rms  55.8  average   4.27  last 100:    4.4  at the limit 313
+ 39 $7D4B period 512 pieces 1 frames    90   0.24 s  ignored 0  peak  128  rms  54.8  average   1.13  last 100:   -1.0  at the limit 4
+ 40 $7D51 period 512 pieces 1 frames   346   0.93 s  ignored 0  peak  128  rms  26.4  average  -2.57  last 100:    0.0  at the limit 2
+ 41 $7E45 period 384 pieces 1 frames  9308  25.11 s  ignored 0  peak  128  rms  35.9  average   0.21  last 100:   -1.0  at the limit 228
+ 45 $7E30 period 384 pieces 1 frames  8610  23.23 s  ignored 0  peak  128  rms  49.6  average   0.07  last 100:  -27.9  at the limit 430
+ 46 $7E2A period 384 pieces 1 frames  3946  10.65 s  ignored 0  peak  128  rms  37.8  average   0.07  last 100:    0.0  at the limit 64
+ 47 $7E24 period 384 pieces 1 frames  6170  16.65 s  ignored 0  peak  128  rms  43.7  average   0.26  last 100:    0.3  at the limit 234
+total codes 902559  ignored frames 0
+
+decoder_test.py : how many of the first 41 sounds end at exactly 0, with the rules as they are and with one change at a time
+  0  25 of 41  the rules as they are
+  1  15 of 41  limits -127..127
+  2  10 of 41  limits -128..128
+  3   2 of 41  limits -126..126
+  4   0 of 41  no limits
+  5   0 of 41  steps down 1, down 1, up 2, up 3
+  6   0 of 41  steps down 1, down 1, up 1, up 4
+  7   0 of 41  steps down 1, same, up 2, up 4
+  8   0 of 41  table without rounding down
+  9   0 of 41  table rounded to the nearest
+ 10   2 of 41  table with shifts like OKI: s/8 + s/2 + s/4
+ 11   0 of 41  step  0, size 0: 0 -> -1
+ 12   0 of 41  step  0, size 0: 0 -> 1
+ 13   2 of 41  step  0, size 1: 1 -> 0
+ 14   2 of 41  step  0, size 1: 1 -> 2
+ 15   4 of 41  step  0, size 2: 3 -> 2
+ 16   4 of 41  step  0, size 2: 3 -> 4
+ 17   3 of 41  step  0, size 3: 4 -> 3
+ 18   3 of 41  step  0, size 3: 4 -> 5
+ 19   2 of 41  step  1, size 0: 1 -> 0
+ 20   2 of 41  step  1, size 0: 1 -> 2
+ 21   6 of 41  step  1, size 1: 3 -> 2
+ 22   6 of 41  step  1, size 1: 3 -> 4
+ 23   9 of 41  step  1, size 2: 5 -> 4
+ 24   9 of 41  step  1, size 2: 5 -> 6
+ 25   8 of 41  step  1, size 3: 7 -> 6
+ 26   8 of 41  step  1, size 3: 7 -> 8
+ 27   5 of 41  step  2, size 0: 1 -> 0
+ 28   5 of 41  step  2, size 0: 1 -> 2
+ 29   3 of 41  step  2, size 1: 3 -> 2
+ 30   3 of 41  step  2, size 1: 3 -> 4
+ 31   4 of 41  step  2, size 2: 5 -> 4
+ 32   4 of 41  step  2, size 2: 5 -> 6
+ 33   7 of 41  step  2, size 3: 7 -> 6
+ 34   7 of 41  step  2, size 3: 7 -> 8
+ 35   4 of 41  step  3, size 0: 1 -> 0
+ 36   4 of 41  step  3, size 0: 1 -> 2
+ 37   1 of 41  step  3, size 1: 3 -> 2
+ 38   1 of 41  step  3, size 1: 3 -> 4
+ 39   5 of 41  step  3, size 2: 6 -> 5
+ 40   5 of 41  step  3, size 2: 6 -> 7
+ 41   9 of 41  step  3, size 3: 8 -> 7
+ 42   9 of 41  step  3, size 3: 8 -> 9
+ 43   3 of 41  step  4, size 0: 1 -> 0
+ 44   3 of 41  step  4, size 0: 1 -> 2
+ 45   2 of 41  step  4, size 1: 4 -> 3
+ 46   2 of 41  step  4, size 1: 4 -> 5
+ 47   5 of 41  step  4, size 2: 7 -> 6
+ 48   5 of 41  step  4, size 2: 7 -> 8
+ 49   8 of 41  step  4, size 3: 10 -> 9
+ 50   8 of 41  step  4, size 3: 10 -> 11
+ 51   0 of 41  step  5, size 0: 1 -> 0
+ 52   0 of 41  step  5, size 0: 1 -> 2
+ 53   5 of 41  step  5, size 1: 4 -> 3
+ 54   5 of 41  step  5, size 1: 4 -> 5
+ 55   6 of 41  step  5, size 2: 8 -> 7
+ 56   6 of 41  step  5, size 2: 8 -> 9
+ 57   3 of 41  step  5, size 3: 11 -> 10
+ 58   3 of 41  step  5, size 3: 11 -> 12
+ 59   1 of 41  step  6, size 0: 2 -> 1
+ 60   1 of 41  step  6, size 0: 2 -> 3
+ 61   2 of 41  step  6, size 1: 6 -> 5
+ 62   2 of 41  step  6, size 1: 6 -> 7
+ 63   9 of 41  step  6, size 2: 10 -> 9
+ 64   9 of 41  step  6, size 2: 10 -> 11
+ 65   4 of 41  step  6, size 3: 14 -> 13
+ 66   4 of 41  step  6, size 3: 14 -> 15
+ 67   4 of 41  step  7, size 0: 2 -> 1
+ 68   4 of 41  step  7, size 0: 2 -> 3
+ 69   6 of 41  step  7, size 1: 6 -> 5
+ 70   6 of 41  step  7, size 1: 6 -> 7
+ 71   8 of 41  step  7, size 2: 11 -> 10
+ 72   8 of 41  step  7, size 2: 11 -> 12
+ 73   3 of 41  step  7, size 3: 15 -> 14
+ 74   3 of 41  step  7, size 3: 15 -> 16
+ 75   2 of 41  step  8, size 0: 2 -> 1
+ 76   2 of 41  step  8, size 0: 2 -> 3
+ 77   4 of 41  step  8, size 1: 7 -> 6
+ 78   4 of 41  step  8, size 1: 7 -> 8
+ 79   3 of 41  step  8, size 2: 13 -> 12
+ 80   3 of 41  step  8, size 2: 13 -> 14
+ 81   5 of 41  step  8, size 3: 18 -> 17
+ 82   5 of 41  step  8, size 3: 18 -> 19
+ 83   2 of 41  step  9, size 0: 3 -> 2
+ 84   2 of 41  step  9, size 0: 3 -> 4
+ 85   2 of 41  step  9, size 1: 9 -> 8
+ 86   2 of 41  step  9, size 1: 9 -> 10
+ 87   5 of 41  step  9, size 2: 16 -> 15
+ 88   5 of 41  step  9, size 2: 16 -> 17
+ 89   4 of 41  step  9, size 3: 22 -> 21
+ 90   4 of 41  step  9, size 3: 22 -> 23
+ 91   3 of 41  step 10, size 0: 3 -> 2
+ 92   3 of 41  step 10, size 0: 3 -> 4
+ 93   3 of 41  step 10, size 1: 10 -> 9
+ 94   4 of 41  step 10, size 1: 10 -> 11
+ 95   9 of 41  step 10, size 2: 18 -> 17
+ 96   9 of 41  step 10, size 2: 18 -> 19
+ 97   8 of 41  step 10, size 3: 25 -> 24
+ 98   8 of 41  step 10, size 3: 25 -> 26
+ 99   1 of 41  step 11, size 0: 4 -> 3
+100   1 of 41  step 11, size 0: 4 -> 5
+101   3 of 41  step 11, size 1: 12 -> 11
+102   3 of 41  step 11, size 1: 12 -> 13
+103   7 of 41  step 11, size 2: 21 -> 20
+104   7 of 41  step 11, size 2: 21 -> 22
+105   7 of 41  step 11, size 3: 29 -> 28
+106   7 of 41  step 11, size 3: 29 -> 30
+107   2 of 41  step 12, size 0: 5 -> 4
+108   1 of 41  step 12, size 0: 5 -> 6
+109   6 of 41  step 12, size 1: 15 -> 14
+110   6 of 41  step 12, size 1: 15 -> 16
+111   3 of 41  step 12, size 2: 25 -> 24
+112   3 of 41  step 12, size 2: 25 -> 26
+113   7 of 41  step 12, size 3: 35 -> 34
+114   6 of 41  step 12, size 3: 35 -> 36
+115   1 of 41  step 13, size 0: 5 -> 4
+116   1 of 41  step 13, size 0: 5 -> 6
+117   5 of 41  step 13, size 1: 16 -> 15
+118   5 of 41  step 13, size 1: 16 -> 17
+119   6 of 41  step 13, size 2: 28 -> 27
+120   5 of 41  step 13, size 2: 28 -> 29
+121  10 of 41  step 13, size 3: 39 -> 38
+122  11 of 41  step 13, size 3: 39 -> 40
+123   5 of 41  step 14, size 0: 6 -> 5
+124   5 of 41  step 14, size 0: 6 -> 7
+125   4 of 41  step 14, size 1: 19 -> 18
+126   4 of 41  step 14, size 1: 19 -> 20
+127   6 of 41  step 14, size 2: 32 -> 31
+128   6 of 41  step 14, size 2: 32 -> 33
+129   6 of 41  step 14, size 3: 45 -> 44
+130   6 of 41  step 14, size 3: 45 -> 46
+131   0 of 41  step 15, size 0: 7 -> 6
+132   1 of 41  step 15, size 0: 7 -> 8
+133   5 of 41  step 15, size 1: 22 -> 21
+134   5 of 41  step 15, size 1: 22 -> 23
+135   7 of 41  step 15, size 2: 38 -> 37
+136   7 of 41  step 15, size 2: 38 -> 39
+137   9 of 41  step 15, size 3: 53 -> 52
+138   9 of 41  step 15, size 3: 53 -> 54
+139   4 of 41  step 16, size 0: 8 -> 7
+140   4 of 41  step 16, size 0: 8 -> 9
+141   3 of 41  step 16, size 1: 25 -> 24
+142   4 of 41  step 16, size 1: 25 -> 26
+143   6 of 41  step 16, size 2: 43 -> 42
+144   7 of 41  step 16, size 2: 43 -> 44
+145   7 of 41  step 16, size 3: 60 -> 59
+146   8 of 41  step 16, size 3: 60 -> 61
+147   5 of 41  step 17, size 0: 10 -> 9
+148   5 of 41  step 17, size 0: 10 -> 11
+149   1 of 41  step 17, size 1: 30 -> 29
+150   1 of 41  step 17, size 1: 30 -> 31
+151   6 of 41  step 17, size 2: 51 -> 50
+152   6 of 41  step 17, size 2: 51 -> 52
+153   8 of 41  step 17, size 3: 71 -> 70
+154   8 of 41  step 17, size 3: 71 -> 72
+155   2 of 41  step 18, size 0: 11 -> 10
+156   2 of 41  step 18, size 0: 11 -> 12
+157   6 of 41  step 18, size 1: 34 -> 33
+158   8 of 41  step 18, size 1: 34 -> 35
+159   7 of 41  step 18, size 2: 58 -> 57
+160   6 of 41  step 18, size 2: 58 -> 59
+161   9 of 41  step 18, size 3: 81 -> 80
+162   9 of 41  step 18, size 3: 81 -> 82
+163   3 of 41  step 19, size 0: 13 -> 12
+164   3 of 41  step 19, size 0: 13 -> 14
+165   4 of 41  step 19, size 1: 40 -> 39
+166   4 of 41  step 19, size 1: 40 -> 41
+167  10 of 41  step 19, size 2: 68 -> 67
+168   9 of 41  step 19, size 2: 68 -> 69
+169  12 of 41  step 19, size 3: 95 -> 94
+170  12 of 41  step 19, size 3: 95 -> 96
+171   8 of 41  step 20, size 0: 15 -> 14
+172   8 of 41  step 20, size 0: 15 -> 16
+173   7 of 41  step 20, size 1: 46 -> 45
+174   7 of 41  step 20, size 1: 46 -> 47
+175  12 of 41  step 20, size 2: 78 -> 77
+176  12 of 41  step 20, size 2: 78 -> 79
+177  11 of 41  step 20, size 3: 109 -> 108
+178  12 of 41  step 20, size 3: 109 -> 110

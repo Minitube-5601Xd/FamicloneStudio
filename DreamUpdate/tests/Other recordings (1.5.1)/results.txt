@@ -1,0 +1,39 @@
+Recordings of real consoles measured for 1.5.1. All of them are YouTube videos, except the file of lidnariq (WAV, not compressed).
+"Filter" = how much weaker than a perfect DAC the mirror images are.
+
+SPEEDS (windows.py, fine.py, clock.py, clockscan.py)
+  VT369     Lexibook JG7800, SZn7h4YsICY       13,857.8 Hz   (timer 768 in PAL: 13,855.1)    DPCM of the console: 7,916.8 and 6,024.8 Hz
+  VT369     Lexibook JG7800, -gLP869g8Qs       13,834 / 13,856 / 13,877 Hz, with voices on top
+  VT369?    Compact Cyber Arcade, _nrKeajc8gw  about 13,972 Hz, weak    (timer 768 in NTSC: 13,982.6)
+  VT32      FC Pocket, 6i2-HPZqOoM             16,727.8 Hz, 182 of 182 clear windows
+  MSM6585   Rinco Talkman, Z1b0M-MEAZ0         7,964.0 Hz
+  uPD7756C  file of lidnariq                   6,169.0 Hz
+  uPD7756C  Pro Yakyuu, JQAy6_ZLE3c            6,160.9 Hz
+  uPD7756C  Shin Moero Pro Yakyuu, MnOuLL2yQdE 6,160.0 Hz
+  uPD7756C  Pro Tennis, Eq-vzXZRVkc            6,141.3 Hz
+  uPD7755C  Terao, oUS1dbnrtfw                 6,158.6 Hz
+  3-bit     TK-8007, prkvfJd8mSI               7,768 to 7,793 Hz, it wanders slowly (known since 1.5.0)
+
+DOES THE CLOCK STOP BETWEEN BLOCKS? (clock.py, jumps.py)
+  Distance from a straight line, in degrees of one sample, median of the pieces of 150 ms or more, if the chip waits N clocks every 256 codes:
+                               N = 0    4    8   16   24   36   48
+  lidnariq, 3.9 s                  1    4    8   15   23   34   45
+  Pro Yakyuu, 14.0 s               4    5    9   16   24   36   47
+  Shin Moero, 16.4 s               7    8   10   16   24   35   47
+  Pro Tennis, 9.1 s                4    5    8   15   22   33   44
+  FamiStudio 1.5.0 (waited 36)    33   30   26   20   15   17   26
+  The real chips don't wait. FamiStudio 1.5.1 doesn't wait either: 0 degrees.
+
+FILTER (filt.py)
+  MSM6585, Talkman: -0.3 to -3.2 dB up to 14 kHz. No filter.
+  uPD7756C, Shin Moero: -0.5 to -2.2 dB up to 14 kHz. No filter. In Pro Yakyuu the numbers jump around, and the Pro Tennis video is filtered as a whole.
+  VT32: -0.6 to -1.4 dB up to 19 kHz. No filter.
+  FamiStudio, with its normal treble: uPD7756C 0 to -0.8 dB up to 14 kHz (1.5.0: up to -10, because the pauses smear the tones), VT32 -1.6 dB at 16 kHz and -6 at 19, MSM6585 -1.2 dB at 14 kHz.
+
+M50805, SECOND CARTRIDGE (m5second.py), kgpRx_ypbxQ, phrase 7
+  60 to 12,000 Hz : chip alone 0.695, only the filters 0.805, whole circuit 0.841
+  300 to 3,400 Hz : chip alone 0.821, only the filters 0.822, whole circuit 0.869
+
+NOTHING USABLE
+  HnS7dm2H8Mk, NQ346Pzz3KY, PYcvSAs32SM, ZXWNcT48sCY (no clear speed). zP16ojrXXng (made by a computer).
+  Not available any more: gt_oV7F46XQ, TDVxgFkgSeE, 6RFcdClgYqg, -7qy9-0JESk, QYaDY2HhZpU, Dcj0r5pjIVc.

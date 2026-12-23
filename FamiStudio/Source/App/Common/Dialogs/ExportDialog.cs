@@ -55,6 +55,8 @@ namespace FamiStudio
         private string lastExportFilename;
         private FamiStudio app;
 
+        private bool canExportToNsf         = true;
+        private bool canExportToVgm         = true;
         private bool canExportToRom         = true;
         private bool canExportToFamiTracker = true;
         private bool canExportToFamiTone2   = true;
@@ -184,6 +186,7 @@ namespace FamiStudio
         // ROM/FDS labels
         LocalizedString TypeLabel;
         LocalizedString RomMultipleExpansionsLabel;
+        LocalizedString Vt02NotSupportedLabel;
 
         // MIDI tooltips
         LocalizedString MidiVelocityTooltip;
@@ -417,7 +420,7 @@ namespace FamiStudio
                 data[i, j++] = exists ? saved.Panning : 50;
 
                 if (tranpose) data[i, j++] = 0;
-                if (trigger)  data[i, j++] = exists ? saved.Trigger == 0 ? EmulationOption.Value : PeakSpeedOption.Value : channelTypes[i] != ChannelType.Dpcm && channelTypes[i] != ChannelType.Noise && !ChannelType.IsEPSMRythmChannel(channelTypes[i]) ? EmulationOption.Value : PeakSpeedOption.Value;
+                if (trigger)  data[i, j++] = exists ? saved.Trigger == 0 ? EmulationOption.Value : PeakSpeedOption.Value : !ChannelType.IsSampleChannel(channelTypes[i]) && !ChannelType.IsNoiseChannel(channelTypes[i]) && !ChannelType.IsEPSMRythmChannel(channelTypes[i]) ? EmulationOption.Value : PeakSpeedOption.Value;
             }
 
             return data;
@@ -510,6 +513,28 @@ namespace FamiStudio
                         page.AddLabel(null, RequireFFMpegLabel, true);
                         canExportToVideo = false;
                     }
+                    break;
+                case ExportFormat.Nsf when project.UsesAppOnlyExpansion:
+                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                    canExportToNsf = false;
+                    break;
+                case ExportFormat.Rom when project.UsesAppOnlyExpansion:
+                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                    canExportToRom = false;
+                    break;
+                case ExportFormat.FamiTracker when project.UsesAppOnlyExpansion:
+                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                    canExportToFamiTracker = false;
+                    break;
+                case ExportFormat.FamiTone2Music when project.UsesAppOnlyExpansion:
+                case ExportFormat.FamiStudioMusic when project.UsesAppOnlyExpansion:
+                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                    canExportToFamiTone2 = false;
+                    canExportToSoundEngine = false;
+                    break;
+                case ExportFormat.VGM when project.UsesAppOnlyExpansion:
+                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                    canExportToVgm = false;
                     break;
                 case ExportFormat.Nsf:
                     var nsfSettings = project.NsfExportConfig;
@@ -1280,6 +1305,9 @@ namespace FamiStudio
 
         private void ExportNsf()
         {
+            if (!canExportToNsf)
+                return;
+
             var props = dialog.GetPropertyPage((int)ExportFormat.Nsf);
             var nsfe = props.GetSelectedIndex(3) > 0;
             var extension = nsfe ? "nsfe" : "nsf";
@@ -1800,6 +1828,9 @@ namespace FamiStudio
 
         private void ExportVGM()
         {
+            if (!canExportToVgm)
+                return;
+
             var props = dialog.GetPropertyPage((int)ExportFormat.VGM);
 
             // This is the best I can do here with this structure. - Steo

@@ -9,6 +9,13 @@ namespace FamiStudio
 {
     public class FamitrackerFileBase
     {
+        // FamiStudio: Dream Update : FamiTracker has no MMC5 PCM channel. It is always the
+        // last channel of the song, so it's enough to leave it out of the count.
+        protected static int GetFtChannelCount(Song song)
+        {
+            return song.Channels.Length - (song.Project.UsesMmc5Expansion ? 1 : 0);
+        }
+
         protected static readonly int[] VibratoSpeedImportLookup = new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 11, 12 };
         protected static readonly int[] VibratoSpeedExportLookup = new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15 };
 

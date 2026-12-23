@@ -10,6 +10,7 @@ namespace FamiStudio
         protected string text;
         protected string multilineSplitText;
         protected bool multiline;
+        protected int  minLines = 1;
         protected bool centered;
         protected bool ellipsis;
         private Font font;
@@ -84,8 +85,15 @@ namespace FamiStudio
             {
                 var numLines = 0;
                 multilineSplitText = font.SplitLongString(text, width - labelOffsetX, Localization.IsChinese, out numLines);
-                Resize(width, font.LineHeight * numLines, false);
+                Resize(width, font.LineHeight * Math.Max(numLines, minLines), false);
             }
+        }
+
+        // FamiStudio: Dream Update : keeps the same height when a short text replaces a long one (multiline only).
+        public int MinLines
+        {
+            get { return minLines; }
+            set { if (SetAndMarkDirty(ref minLines, value)) AdjustHeightForMultiline(); }
         }
 
         public string Text

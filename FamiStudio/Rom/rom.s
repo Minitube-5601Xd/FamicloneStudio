@@ -51,6 +51,12 @@ gamepad:            .res 1
 gamepad_previous:   .res 1
 gamepad_pressed:    .res 1
 song_index:         .res 1
+.if FAMISTUDIO_USE_PCM
+last_nmi_count:     .res 1
+.endif
+.if FAMISTUDIO_USE_MMC5_PCM
+song_bank_8000:     .res 1 ; Bank register value of the current song.
+.endif
 nmt_update_mode:    .res 1   ; update "mode", 0 = nothing to do, 1 = column mode, 2 = row mode + palettes
 nmt_update_data:    .res 128 ; nametable update entry buffer for PPU update
 nmt_update_len:     .res 1 ; number of bytes in nmt_update_data buffer
@@ -622,6 +628,11 @@ default_palette:
     pha
     tya
     pha
+.if ::FAMISTUDIO_PCM_NMI_SYNC
+    ; FamiStudio PCM Edition : tells famistudio_pcm_update that the frame is over.
+    lda #$80
+    sta famistudio_pcm_nmi_flag
+.endif
     ; prevent NMI re-entry
     lda nmi_lock
     beq lock_nmi
@@ -1077,6 +1088,13 @@ load_success:
         ora #MMC5_ROM_FLAGS
         sta MMC5_PRG_SELECT_C000    
 
+        .if ::FAMISTUDIO_USE_MMC5_PCM
+            ; Needed to map the song back after playing PCM.
+            lda (song_ptr), y
+            ora #MMC5_ROM_FLAGS
+            sta song_bank_8000
+        .endif
+
     .endif
 
     ; Load song pointer
@@ -1332,8 +1350,17 @@ equalizer_color_lookup:
     sta song_index
     jsr play_song
 
+.if ::FAMISTUDIO_USE_PCM
+    lda nmi_count
+    sta last_nmi_count
+.endif
+
 loop:
 
+.if ::FAMISTUDIO_USE_PCM
+    ; FamiStudio PCM Edition : we are always right after the NMI here, play PCM samples for most of the frame.
+    jsr famistudio_pcm_update
+.endif
     jsr gamepad_poll_dpcm_safe
     
     check_right:
@@ -1351,6 +1378,10 @@ loop:
         adc #1
         sta song_index
         jsr play_song
+.if ::FAMISTUDIO_USE_PCM
+        lda nmi_count ; This took a few frames.
+        sta last_nmi_count
+.endif
         jmp draw_done ; Intentionally skipping equalizer update to keep NMI update small.
 
     check_left:
@@ -1366,6 +1397,10 @@ loop:
         sbc #1
         sta song_index
         jsr play_song
+.if ::FAMISTUDIO_USE_PCM
+        lda nmi_count ; This took a few frames.
+        sta last_nmi_count
+.endif
         jmp draw_done ; Intentionally skipping equalizer update to keep NMI update small.
 
 draw:
@@ -1375,7 +1410,19 @@ draw:
 
 draw_done:
 
+.if ::FAMISTUDIO_USE_PCM
+    ; Allow the next NMI to update the PPU and wait for it. If it already happened (the update took longer than the time
+    ; left by famistudio_pcm_update), go on right away so we don't lose a frame.
+    lda #1
+    sta nmi_ready
+    lda last_nmi_count
+    wait_nmi:
+        cmp nmi_count
+        beq wait_nmi
+    inc last_nmi_count
+.else
     jsr ppu_update
+.endif
     jmp loop
 
 .endproc 
@@ -1590,5 +1637,23 @@ done:
     .endif
     rts
 .endproc
+
+.if FAMISTUDIO_USE_MMC5_PCM
+; FamiStudio: Dream Update : the MMC5 PCM banks are mapped at $8000, on top of the song, while PCM plays. The DPCM bank 
+; stays mapped at $C000 for the DPCM channel.
+.proc famistudio_mmc5_pcm_bank_callback
+    clc
+    adc first_dpcm_bank
+    ora #MMC5_ROM_FLAGS
+    sta MMC5_PRG_SELECT_8000
+    rts
+.endproc
+
+.proc famistudio_mmc5_pcm_restore_callback
+    lda song_bank_8000
+    sta MMC5_PRG_SELECT_8000
+    rts
+.endproc
+.endif
 .endif
 

@@ -1,0 +1,8 @@
+##### save
+  38 channels : Square 1, Square 2, Triangle, Noise, DPCM, Square 1 (MMC5), Square 2 (MMC5), Square 3 (VT02), Square 4 (VT02), Triangle 2 (VT02), Noise 2 (VT02), PCM (VT02), ADPCM (UPD7756), ADPCM (MSM6585), FM 1 (YM2413), FM 2 (YM2413), FM 3 (YM2413), FM 4 (YM2413), FM 5 (YM2413), FM 6 (YM2413), FM 7 (YM2413), FM 8 (YM2413), FM 9 (YM2413), Bass Drum (YM2413), Snare (YM2413), Tom-tom (YM2413), Cymbal (YM2413), Hi-hat (YM2413), Sample 1 (VT32), Sample 2 (VT32), ADPCM 1 (VT369), ADPCM 2 (VT369), ADPCM 3 (VT369), ADPCM 4 (VT369), Speech (M50805), ADPCM (3-bit ADPCM), Voice (WR550400), PCM (MMC5)
+  binary : version 1025, VT02 DMA True, VT32 PCM True rate 1, VT369 rate 2 mixing 2, text dump before / after identical : True
+  text round trip identical : True
+  audio identical after binary True, after text False, peak 32768
+  FM only song, audio identical after text True
+  VT369+8 bits v1023  2A03 v19  VRC7 v19  VT02 v1020  VT02+DMA v1022  MSM6585 v1025  YM2413 v1022  VT369 v1022  VT369+rate v1023  VT32 v1023  M50805 v1024  ADPCM3 v1024  WR550400 v1025
+      (9310 ms)

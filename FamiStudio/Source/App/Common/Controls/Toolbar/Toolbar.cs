@@ -133,6 +133,7 @@ namespace FamiStudio
         private LocalizedString TogglePALTooltip;
         private LocalizedString ToggleFollowModeTooltip;
         private LocalizedString DocumentationTooltip;
+        private LocalizedString AboutLabel; // FamiStudio: Dream Update
 
         // Context menus
         private LocalizedString SaveAsLabel;
@@ -283,6 +284,7 @@ namespace FamiStudio
 
             buttonHelp = CreateToolbarButton("Help", "Help");
             buttonHelp.Click += ButtonHelp_Click;
+            buttonHelp.PointerUp += ButtonHelp_PointerUpEvent; // FamiStudio: Dream Update : About page.
 
             if (Platform.IsMobile)
             {
@@ -658,6 +660,19 @@ namespace FamiStudio
             }
         }
 
+        // FamiStudio: Dream Update : Right-click on the help button shows the About page.
+        private void ButtonHelp_PointerUpEvent(Control sender, PointerEventArgs e)
+        {
+            if (!e.Handled && e.Right && Platform.IsDesktop)
+            {
+                App.ShowContextMenuAsync(new[]
+                {
+                    new ContextMenuOption("MenuFile", DocumentationTooltip, () => { App.ShowHelp(); }),
+                    new ContextMenuOption("MenuStar", AboutLabel, () => { new AboutDialog(window).ShowDialogAsync(); }),
+                });
+            }
+        }
+
         private void Settings_KeyboardShortcutsChanged()
         {
             UpdateTooltips();
@@ -694,7 +709,7 @@ namespace FamiStudio
                 buttonMetronome.ToolTip = $"<MouseLeft> {ToggleMetronomeTooltip}";
                 buttonMachine.ToolTip   = $"<MouseLeft> {TogglePALTooltip}";
                 buttonFollow.ToolTip    = $"<MouseLeft> {ToggleFollowModeTooltip} {Settings.FollowModeShortcut.TooltipString}";
-                buttonHelp.ToolTip      = $"<MouseLeft> {DocumentationTooltip}";
+                buttonHelp.ToolTip      = $"<MouseLeft> {DocumentationTooltip}\n<MouseRight> {AboutLabel}";
             }
         }
 

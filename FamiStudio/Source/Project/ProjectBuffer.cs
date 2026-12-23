@@ -52,11 +52,13 @@ namespace FamiStudio
         private List<byte> buffer = new List<byte>();
         private int idx = 0;
         private ProjectBufferFlags flags = ProjectBufferFlags.None;
+        private int version = Project.Version;
 
-        public ProjectSaveBuffer(Project p, ProjectBufferFlags flags = ProjectBufferFlags.None)
+        public ProjectSaveBuffer(Project p, ProjectBufferFlags flags = ProjectBufferFlags.None, int version = Project.Version)
         {
             this.project = p;
             this.flags = flags;
+            this.version = version;
         }
 
         public byte[] GetBuffer()
@@ -238,7 +240,7 @@ namespace FamiStudio
         public bool IsForUndoRedo  => flags.HasFlag(ProjectBufferFlags.UndoRedo);
         public bool IsForClipboard => flags.HasFlag(ProjectBufferFlags.Clipboard);
         public bool IgnoreId => false;
-        public int Version => Project.Version;
+        public int Version => version;
     };
 
     public class ProjectLoadBuffer : ProjectBuffer

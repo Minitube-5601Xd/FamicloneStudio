@@ -1,0 +1,1 @@
+960000 samples (predictor modes 234144 243072 245424 237360), 256 of the 256 step table entries used, samples in the FamiStudio file 960000, different : 0

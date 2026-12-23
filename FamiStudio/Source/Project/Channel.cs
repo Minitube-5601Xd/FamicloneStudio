@@ -36,6 +36,22 @@ namespace FamiStudio
         public bool IsS5BChannel        => ChannelType.IsS5BChannel(type);
         public bool IsNoiseChannel      => ChannelType.IsNoiseChannel(type);
         public bool IsDpcmChannel       => ChannelType.IsDpcmChannel(type);
+        public bool IsSampleChannel     => ChannelType.IsSampleChannel(type);
+        public bool IsVt02Channel       => ChannelType.IsVt02Channel(type);
+        public bool IsAdpcmChannel      => ChannelType.IsAdpcmChannel(type);
+        public bool IsYm2413Channel     => ChannelType.IsYm2413Channel(type);
+        public bool IsYm2413FmChannel   => ChannelType.IsYm2413FmChannel(type);
+        public bool IsYm2413DrumChannel => ChannelType.IsYm2413DrumChannel(type);
+        public bool IsVt369Channel      => ChannelType.IsVt369Channel(type);
+        public bool IsVt32Channel       => ChannelType.IsVt32Channel(type);
+        public bool IsM50805Channel     => type == ChannelType.M50805Speech;
+        public bool IsAdpcm3BitChannel  => type == ChannelType.Adpcm3BitSample;
+        public bool IsWr550400Channel   => type == ChannelType.Wr550400Adpcm;
+        public bool IsCf4DacChannel     => type == ChannelType.Cf4DacSample;
+        public bool IsTms5220Channel    => type == ChannelType.Tms5220Speech;
+        public bool IsAsderChannel      => type == ChannelType.AsderSpeech;
+        public bool IsDripGameChannel   => ChannelType.IsDripGameChannel(type);
+        public bool HasSampleVolume     => ChannelType.HasSampleVolume(type);
         public bool IsEPSMChannel       => ChannelType.IsEPSMChannel(type);
         public bool IsEPSMSquareChannel => ChannelType.IsEPSMSquareChannel(type);
         public bool IsEPSMFmChannel     => ChannelType.IsEPSMFmChannel(type);
@@ -77,44 +93,53 @@ namespace FamiStudio
             if (instrument == null)
                 return allowNull;
 
-            if (instrument.Expansion == ExpansionType.None && (IsRegularChannel || IsMmc5Channel))
+            if (instrument.Expansion == ExpansionType.None && (IsRegularChannel || IsMmc5Channel || IsVt02Channel || IsAdpcmChannel))
                 return true;
 
             return instrument.Expansion == Expansion;
         }
 
+        // In channel index order (the MMC5 PCM channel is always last, FamiStudio: Dream Update).
         public static int[] GetChannelsForExpansionMask(int expansionMask, int numN163Channels = 1)
         {
             var channels = new List<int>();
 
-            for (int i = 0; i < ChannelType.Count; i++)
+            void AddExpansion(int exp)
             {
-                if (Project.IsChannelActive(i, expansionMask, numN163Channels))
-                    channels.Add(i);
+                for (int i = 0; i < ChannelType.Count; i++)
+                {
+                    if (i != ChannelType.Mmc5Dpcm && ChannelType.GetExpansionTypeForChannelType(i) == exp && Project.IsChannelActive(i, expansionMask, numN163Channels))
+                        channels.Add(i);
+                }
             }
+
+            AddExpansion(ExpansionType.None);
+            foreach (var exp in ChannelType.ExpansionOrder)
+                AddExpansion(exp);
+
+            if (Project.IsChannelActive(ChannelType.Mmc5Dpcm, expansionMask, numN163Channels))
+                channels.Add(ChannelType.Mmc5Dpcm);
 
             return channels.ToArray();
         }
 
         public static int GetChannelCountForExpansionMask(int expansionMask, int numN163Channels = 1)
         {
-            var count = 5;
+            var count = ChannelType.ExpansionAudioStart;
 
-            if ((expansionMask & ExpansionType.Vrc6Mask) != 0) count += 3;
-            if ((expansionMask & ExpansionType.Vrc7Mask) != 0) count += 6;
-            if ((expansionMask & ExpansionType.FdsMask)  != 0) count += 1;
-            if ((expansionMask & ExpansionType.Mmc5Mask) != 0) count += 2;
-            if ((expansionMask & ExpansionType.N163Mask) != 0) count += numN163Channels;
-            if ((expansionMask & ExpansionType.S5BMask)  != 0) count += 3;
-            if ((expansionMask & ExpansionType.EPSMMask) != 0) count += 15;
+            for (int i = ExpansionType.Start; i <= ExpansionType.End; i++)
+            {
+                if ((expansionMask & ExpansionType.GetMaskFromValue(i)) != 0)
+                    count += i == ExpansionType.N163 ? numN163Channels : ChannelType.NumChannels[i];
+            }
 
             return count;
         }
 
         public bool SupportsStopNotes     => true;
-        public bool SupportsReleaseNotes  => type != ChannelType.Dpcm;
-        public bool SupportsSlideNotes    => type != ChannelType.Dpcm;
-        public bool SupportsArpeggios     => type != ChannelType.Dpcm;
+        public bool SupportsReleaseNotes  => !IsSampleChannel;
+        public bool SupportsSlideNotes    => !IsSampleChannel;
+        public bool SupportsArpeggios     => !IsSampleChannel;
         public bool SupportsNoAttackNotes => true;
 
         public bool SupportsEffect(int effect)
@@ -122,20 +147,22 @@ namespace FamiStudio
             switch (effect)
             {
                 case Note.EffectVolume:
-                case Note.EffectVolumeSlide: return type != ChannelType.Dpcm;
-                case Note.EffectFinePitch: return type != ChannelType.Noise && type != ChannelType.Dpcm && !IsEPSMRythmChannel;
-                case Note.EffectVibratoSpeed: return type != ChannelType.Noise && type != ChannelType.Dpcm && !IsEPSMRythmChannel;
-                case Note.EffectVibratoDepth: return type != ChannelType.Noise && type != ChannelType.Dpcm && !IsEPSMRythmChannel;
+                case Note.EffectVolumeSlide: return !IsSampleChannel || HasSampleVolume;
+                case Note.EffectFinePitch: return !IsNoiseChannel && !IsSampleChannel && !IsEPSMRythmChannel;
+                case Note.EffectVibratoSpeed: return !IsNoiseChannel && !IsSampleChannel && !IsEPSMRythmChannel;
+                case Note.EffectVibratoDepth: return !IsNoiseChannel && !IsSampleChannel && !IsEPSMRythmChannel;
                 case Note.EffectFdsModDepth: return type == ChannelType.FdsWave;
                 case Note.EffectFdsModSpeed: return type == ChannelType.FdsWave;
                 case Note.EffectSpeed: return song.UsesFamiTrackerTempo;
-                case Note.EffectDutyCycle: return type == ChannelType.Square1 || type == ChannelType.Square2 || type == ChannelType.Mmc5Square1 || type == ChannelType.Mmc5Square2 || type == ChannelType.Vrc6Square1 || type == ChannelType.Vrc6Square2 || type == ChannelType.Noise;
+                case Note.EffectDutyCycle: return type == ChannelType.Square1 || type == ChannelType.Square2 || type == ChannelType.Mmc5Square1 || type == ChannelType.Mmc5Square2 || type == ChannelType.Vrc6Square1 || type == ChannelType.Vrc6Square2 || type == ChannelType.Noise ||
+                                                     type == ChannelType.Vt02Square1 || type == ChannelType.Vt02Square2 || type == ChannelType.Vt02Noise;
                 case Note.EffectNoteDelay: return song.UsesFamiTrackerTempo;
                 case Note.EffectCutDelay: return song.UsesFamiTrackerTempo;
-                case Note.EffectDeltaCounter: return type == ChannelType.Dpcm;
+                case Note.EffectDeltaCounter: return IsSampleChannel && !IsAdpcmChannel; // ADPCM chips have no DAC register.
                 case Note.EffectPhaseReset: return 
                         type == ChannelType.Square1 || type == ChannelType.Square2 || 
                         type == ChannelType.Mmc5Square1 || type == ChannelType.Mmc5Square2 || 
+                        type == ChannelType.Vt02Square1 || type == ChannelType.Vt02Square2 || 
                         IsVrc6Channel || IsFdsChannel || IsN163Channel;
                 case Note.EffectEnvelopePeriod: return IsS5BChannel || IsEPSMSquareChannel;
             }
@@ -422,9 +449,9 @@ namespace FamiStudio
 
         public static void GetShiftsForType(int type, int numN163Channels, out int pitchShift, out int slideShift)
         {
-            if (type >= ChannelType.Vrc7Fm1 && type <= ChannelType.Vrc7Fm6)
+            if (ChannelType.IsVrc7Channel(type) || ChannelType.IsYm2413Channel(type))
             {
-                // VRC7 has large pitch values
+                // VRC7 (and YM2413) have large pitch values
                 slideShift = 3;
                 pitchShift = 3;
             }
@@ -458,7 +485,7 @@ namespace FamiStudio
                         break;
                 }
             }
-            else if (type == ChannelType.Noise)
+            else if (ChannelType.IsNoiseChannel(type))
             {
                 slideShift = -4;
                 pitchShift = 0;
@@ -514,7 +541,7 @@ namespace FamiStudio
                 GetShiftsForType(type, song.Project.ExpansionNumN163Channels, out _, out slideShift);
 
             // Noise is special, no periods.
-            if (type == ChannelType.Noise)
+            if (IsNoiseChannel)
                 pitchDelta = note.Value - note.SlideNoteTarget;
             else
                 pitchDelta = noteTable[note.Value] - noteTable[note.SlideNoteTarget];
@@ -1016,7 +1043,7 @@ namespace FamiStudio
 
         public void RemoveDpcmNotesWithoutMapping()
         {
-            if (IsDpcmChannel)
+            if (IsSampleChannel)
             {
                 foreach (var pattern in patterns)
                     pattern.RemoveDpcmNotesWithoutMapping();
@@ -1072,25 +1099,31 @@ namespace FamiStudio
             if (type < ChannelType.ExpansionAudioStart)
                 return type;
 
+            // FamiStudio: Dream Update : the MMC5 PCM channel is always the last channel. This
+            // way, the index of all the other channels is the same as in older versions.
+            if (type == ChannelType.Mmc5Dpcm)
+                return GetChannelCountForExpansionMask(activeExpansions, numN163Channels) - 1;
+
             var exp = ChannelType.GetExpansionTypeForChannelType(type);
-            var idx = 5 + ChannelType.GetExpansionChannelIndexForChannelType(type);
+            var idx = ChannelType.ExpansionAudioStart + ChannelType.GetExpansionChannelIndexForChannelType(type);
 
-            if (exp == ExpansionType.Vrc6) return idx;
-            if ((activeExpansions & ExpansionType.Vrc6Mask) != 0) idx += 3;
-            if (exp == ExpansionType.Vrc7) return idx;
-            if ((activeExpansions & ExpansionType.Vrc7Mask) != 0) idx += 6;
-            if (exp == ExpansionType.Fds)  return idx; 
-            if ((activeExpansions & ExpansionType.FdsMask)  != 0) idx += 1;
-            if (exp == ExpansionType.Mmc5) return idx;
-            if ((activeExpansions & ExpansionType.Mmc5Mask) != 0) idx += 2; // (We never use the DPCM)
-            if (exp == ExpansionType.N163) return idx;
-            if ((activeExpansions & ExpansionType.N163Mask) != 0) idx += numN163Channels;
-            if (exp == ExpansionType.S5B) return idx;
-            if ((activeExpansions & ExpansionType.S5BMask) != 0) idx += 3;
+            Debug.Assert((activeExpansions & ExpansionType.GetMaskFromValue(exp)) != 0);
 
-            Debug.Assert((activeExpansions & ExpansionType.EPSMMask) != 0);
+            // All the channels of the expansions that go before.
+            foreach (var i in ChannelType.ExpansionOrder)
+            {
+                if (i == exp)
+                    break;
+                if ((activeExpansions & ExpansionType.GetMaskFromValue(i)) == 0)
+                    continue;
 
-            return idx; 
+                idx += i == ExpansionType.N163 ? numN163Channels : ChannelType.NumChannels[i];
+
+                if (i == ExpansionType.Mmc5)
+                    idx--; // Its PCM.
+            }
+
+            return idx;
         }
 
 #if DEBUG
@@ -1477,7 +1510,7 @@ namespace FamiStudio
         // have the proper logic to reload an instrument when there is no attack.
         public static bool CanDisableAttack(int channelType, Instrument i1, Instrument i2)
         {
-            if (ChannelType.IsDpcmChannel(channelType))
+            if (ChannelType.IsSampleChannel(channelType))
             {
                 return true;
             }
@@ -1616,7 +1649,7 @@ namespace FamiStudio
         public const int FdsWave = 14;
         public const int Mmc5Square1 = 15;
         public const int Mmc5Square2 = 16;
-        public const int Mmc5Dpcm = 17; // Rename me
+        public const int Mmc5Dpcm = 17; // MMC5 PCM ($5011), active since FamiStudio: Dream Update. Always the last channel.
         public const int N163Wave1 = 18;
         public const int N163Wave2 = 19;
         public const int N163Wave3 = 20;
@@ -1643,7 +1676,42 @@ namespace FamiStudio
         public const int EPSMrythm4 = 41;
         public const int EPSMrythm5 = 42;
         public const int EPSMrythm6 = 43;
-        public const int Count = 44;
+        public const int Vt02Square1 = 44; // FamiStudio: Dream Update, VT02 XOP2.
+        public const int Vt02Square2 = 45;
+        public const int Vt02Triangle = 46;
+        public const int Vt02Noise = 47;
+        public const int Vt02Pcm = 48;
+        public const int Upd7756Adpcm = 49; // FamiStudio: Dream Update, NEC uPD7756C (Jaleco).
+        public const int Msm6585Adpcm = 50; // FamiStudio: Dream Update, OKI MSM6585 (Rinco Talkman).
+        public const int Ym2413Fm1 = 51; // FamiStudio: Dream Update, Yamaha YM2413 (full OPLL).
+        public const int Ym2413Fm2 = 52;
+        public const int Ym2413Fm3 = 53;
+        public const int Ym2413Fm4 = 54;
+        public const int Ym2413Fm5 = 55;
+        public const int Ym2413Fm6 = 56;
+        public const int Ym2413Fm7 = 57;
+        public const int Ym2413Fm8 = 58;
+        public const int Ym2413Fm9 = 59;
+        public const int Ym2413BassDrum = 60; // The drums share the hardware of FM 7-9.
+        public const int Ym2413Snare = 61;
+        public const int Ym2413Tom = 62;
+        public const int Ym2413Cymbal = 63;
+        public const int Ym2413HiHat = 64;
+        public const int Vt369Adpcm1 = 65; // FamiStudio: Dream Update, V.R. Technology VT369.
+        public const int Vt369Adpcm2 = 66;
+        public const int Vt369Adpcm3 = 67;
+        public const int Vt369Adpcm4 = 68;
+        public const int Vt32Sample1 = 69; // FamiStudio: Dream Update, V.R. Technology VT32.
+        public const int Vt32Sample2 = 70;
+        public const int M50805Speech = 71; // FamiStudio: Dream Update, Mitsubishi M50805 (Bandai).
+        public const int Adpcm3BitSample = 72; // FamiStudio: Dream Update, 3-bit ADPCM (Taikee TK-8007).
+        public const int Wr550400Adpcm = 73; // FamiStudio: Dream Update, WR550400 / WR550402 (bootleg of Moe Pro!).
+        public const int Cf4DacSample = 74; // FamiStudio: Dream Update, 4-bit DAC of City Fighter IV.
+        public const int Tms5220Speech = 75; // FamiStudio: Dream Update, Texas Instruments TMS5220 (LPC-PE).
+        public const int AsderSpeech = 76; // FamiStudio: Dream Update, speech chip of the Asder PC-95.
+        public const int DripGamePcm1 = 77; // FamiStudio: Dream Update, DRIPGAME mapper.
+        public const int DripGamePcm2 = 78;
+        public const int Count = 79;
 
         // Use these to display to user
         public static LocalizedString[] LocalizedNames = new LocalizedString[Count];
@@ -1695,6 +1763,41 @@ namespace FamiStudio
             "EPSMRythm4", // EPSM
             "EPSMRythm5", // EPSM
             "EPSMRythm6", // EPSM
+            "VT02Square1", // VT02
+            "VT02Square2", // VT02
+            "VT02Triangle", // VT02
+            "VT02Noise", // VT02
+            "VT02PCM", // VT02
+            "UPD7756ADPCM", // uPD7756C
+            "MSM6585ADPCM", // MSM6585
+            "YM2413FM1", // YM2413
+            "YM2413FM2", // YM2413
+            "YM2413FM3", // YM2413
+            "YM2413FM4", // YM2413
+            "YM2413FM5", // YM2413
+            "YM2413FM6", // YM2413
+            "YM2413FM7", // YM2413
+            "YM2413FM8", // YM2413
+            "YM2413FM9", // YM2413
+            "YM2413BassDrum", // YM2413
+            "YM2413Snare", // YM2413
+            "YM2413TomTom", // YM2413
+            "YM2413Cymbal", // YM2413
+            "YM2413HiHat", // YM2413
+            "VT369ADPCM1", // VT369
+            "VT369ADPCM2", // VT369
+            "VT369ADPCM3", // VT369
+            "VT369ADPCM4", // VT369
+            "VT32Sample1", // VT32
+            "VT32Sample2", // VT32
+            "M50805Speech", // M50805
+            "ADPCM3Sample", // 3-bit ADPCM
+            "WR550400ADPCM", // WR550400 / WR550402
+            "CF4DACSample", // 4-bit DAC (City Fighter IV)
+            "TMS5220Speech", // TMS5220
+            "AsderSpeech", // Asder PC-95
+            "DRIPGAMEPCM1", // DRIPGAME
+            "DRIPGAMEPCM2", // DRIPGAME
         };
 
         // TODO: This is really UI specific, move somewhere else...
@@ -1744,6 +1847,41 @@ namespace FamiStudio
             "ChannelRythm",
             "ChannelRythm",
             "ChannelRythm",
+            "ChannelSquare",
+            "ChannelSquare",
+            "ChannelTriangle",
+            "ChannelNoise",
+            "ChannelDPCM",
+            "InstrumentUPD7756", // Each ADPCM chip has its own icon, the names are the same (FamiStudio: Dream Update).
+            "InstrumentMSM6585",
+            "ChannelFM",
+            "ChannelFM",
+            "ChannelFM",
+            "ChannelFM",
+            "ChannelFM",
+            "ChannelFM",
+            "ChannelFM",
+            "ChannelFM",
+            "ChannelFM",
+            "ChannelRythm",
+            "ChannelRythm",
+            "ChannelRythm",
+            "ChannelRythm",
+            "ChannelRythm",
+            "InstrumentVT369",
+            "InstrumentVT369",
+            "InstrumentVT369",
+            "InstrumentVT369",
+            "InstrumentVT32",
+            "InstrumentVT32",
+            "InstrumentM50805",
+            "InstrumentADPCM3",
+            "InstrumentWR550400",
+            "InstrumentCF4DAC",
+            "InstrumentTMS5220",
+            "InstrumentASDER",
+            "InstrumentDRIPGAME",
+            "InstrumentDRIPGAME",
         };
 
         public static readonly int[] ExpansionTypes =
@@ -1792,6 +1930,41 @@ namespace FamiStudio
             ExpansionType.EPSM,
             ExpansionType.EPSM,
             ExpansionType.EPSM,
+            ExpansionType.VT02,
+            ExpansionType.VT02,
+            ExpansionType.VT02,
+            ExpansionType.VT02,
+            ExpansionType.VT02,
+            ExpansionType.Upd7756,
+            ExpansionType.Msm6585,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Ym2413,
+            ExpansionType.Vt369,
+            ExpansionType.Vt369,
+            ExpansionType.Vt369,
+            ExpansionType.Vt369,
+            ExpansionType.Vt32,
+            ExpansionType.Vt32,
+            ExpansionType.M50805,
+            ExpansionType.Adpcm3Bit,
+            ExpansionType.Wr550400,
+            ExpansionType.Cf4Dac,
+            ExpansionType.Tms5220,
+            ExpansionType.Asder,
+            ExpansionType.DripGame,
+            ExpansionType.DripGame,
         };
 
         public static readonly int[] ExpansionChannelIndex =
@@ -1839,19 +2012,69 @@ namespace FamiStudio
             11, // EPSM
             12, // EPSM
             13, // EPSM
-            14 // EPSM
+            14, // EPSM
+            0, // VT02
+            1, // VT02
+            2, // VT02
+            3, // VT02
+            4, // VT02
+            0, // uPD7756C
+            0, // MSM6585
+            0, // YM2413
+            1, // YM2413
+            2, // YM2413
+            3, // YM2413
+            4, // YM2413
+            5, // YM2413
+            6, // YM2413
+            7, // YM2413
+            8, // YM2413
+            9, // YM2413
+            10, // YM2413
+            11, // YM2413
+            12, // YM2413
+            13, // YM2413
+            0, // VT369
+            1, // VT369
+            2, // VT369
+            3, // VT369
+            0, // VT32
+            1, // VT32
+            0, // M50805
+            0, // 3-bit ADPCM
+            0, // WR550400 / WR550402
+            0, // 4-bit DAC (City Fighter IV)
+            0, // TMS5220
+            0, // Asder PC-95
+            0, // DRIPGAME
+            1, // DRIPGAME
         };
+
+        // Channels of each expansion. The N163 has all of its 8 here.
+        public static readonly int[] NumChannels = new int[ExpansionType.Count];
+
+        // Order of the channels in a song. It's the one of the numbers of the expansions, but the VT32 goes before the VT369, like in the menus.
+        public static readonly int[] ExpansionOrder = new int[ExpansionType.Count - 1];
 
         static ChannelType()
         {
             Localization.LocalizeStatic(typeof(ChannelType));
+
+            foreach (var exp in ExpansionTypes)
+                NumChannels[exp]++;
+
+            for (int i = 0; i < ExpansionOrder.Length; i++)
+                ExpansionOrder[i] = i + 1;
+
+            ExpansionOrder[ExpansionType.Vt369 - 1] = ExpansionType.Vt32;
+            ExpansionOrder[ExpansionType.Vt32 - 1] = ExpansionType.Vt369;
         }
 
         public static string GetLocalizedNameWithExpansion(int type)
         {
             var str = LocalizedNames[type].Value;
             if (ExpansionTypes[type] != ExpansionType.None)
-                str += $" ({ExpansionType.InternalNames[ExpansionTypes[type]]})"; // Here we use the internal name to keep things short.
+                str += $" ({ExpansionType.GetShortName(ExpansionTypes[type])})"; // Here we use the internal name to keep things short.
             return str;
         }
 
@@ -1882,8 +2105,18 @@ namespace FamiStudio
         public static bool IsVrc7Channel(int type) => type >= Vrc7Fm1 && type <= Vrc7Fm6;
         public static bool IsMmc5Channel(int type) => type >= Mmc5Square1 && type <= Mmc5Dpcm;
         public static bool IsS5BChannel(int type) => type >= S5BSquare1 && type <= S5BSquare3;
-        public static bool IsNoiseChannel(int type) => type == Noise;
+        public static bool IsNoiseChannel(int type) => type == Noise || type == Vt02Noise;
         public static bool IsDpcmChannel(int type) => type == Dpcm;
+        public static bool IsSampleChannel(int type) => type == Dpcm || type == Vt02Pcm || type == Mmc5Dpcm || IsAdpcmChannel(type); // Plays DPCM sample mappings.
+        public static bool IsAdpcmChannel(int type) => type == Upd7756Adpcm || type == Msm6585Adpcm || IsVt369Channel(type) || IsVt32Channel(type) || type == M50805Speech || type == Adpcm3BitSample || type == Wr550400Adpcm || type == Cf4DacSample || type == Tms5220Speech || type == AsderSpeech || IsDripGameChannel(type); // Plays samples that are converted to the format of the chip.
+        public static bool HasSampleVolume(int type) => IsVt369Channel(type) || IsDripGameChannel(type); // Sample channels with a volume, all the others play as is.
+        public static bool IsDripGameChannel(int type) => type == DripGamePcm1 || type == DripGamePcm2;
+        public static bool IsVt32Channel(int type) => type == Vt32Sample1 || type == Vt32Sample2;
+        public static bool IsVt369Channel(int type) => type >= Vt369Adpcm1 && type <= Vt369Adpcm4;
+        public static bool IsYm2413Channel(int type) => type >= Ym2413Fm1 && type <= Ym2413HiHat;
+        public static bool IsYm2413FmChannel(int type) => type >= Ym2413Fm1 && type <= Ym2413Fm9;
+        public static bool IsYm2413DrumChannel(int type) => type >= Ym2413BassDrum && type <= Ym2413HiHat;
+        public static bool IsVt02Channel(int type) => type >= Vt02Square1 && type <= Vt02Pcm;
         public static bool IsEPSMChannel(int type) => type >= EPSMSquare1 && type <= EPSMrythm6;
         public static bool IsEPSMSquareChannel(int type) => type >= EPSMSquare1 && type <= EPSMSquare3;
         public static bool IsEPSMFmChannel(int type) => type >= EPSMFm1 && type <= EPSMFm6;

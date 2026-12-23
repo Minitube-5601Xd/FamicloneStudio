@@ -1,0 +1,8 @@
+commands 2803 0043 2803
+390 words = 26 frames of 15
+PWM 35057 Hz, samples 7011.5 Hz
+undoing the filter of the output : 0.54 ticks of 684.6 can't be explained
+this decoder against the chip :    correlation 0.9965, SNR 21.6 dB, 19.6 dB per piece of 60 samples
+the app against the chip :         correlation 0.9977, SNR 23.4 dB, 21.4 dB per piece of 60 samples
+biggest difference between both : 5.7e+01
+the PWM of the app against the wires, nothing undone : 23.5 dB

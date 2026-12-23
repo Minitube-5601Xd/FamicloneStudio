@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests the real app : build FamiStudio first (Release), then "dotnet build -c Release" here. -->
+  <PropertyGroup>
+    <App>../../FamiStudio-master/FamiStudio-master/FamiStudio/bin/Release/net8.0/</App>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputPath>bin/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <StartupObject>Program</StartupObject>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs;NewChips.cs;Version15.cs;Version151.cs;Version152.cs;Version153.cs;Version154.cs;DemoSongs.cs;../M50805 cartridge circuit/Circuit.cs" />
+    <Reference Include="FamiStudio"><HintPath>$(App)FamiStudio.dll</HintPath></Reference>
+    <None Include="$(App)*.dll;$(App)Localization/**" Exclude="$(App)FamiStudio.dll" CopyToOutputDirectory="PreserveNewest" Link="$([MSBuild]::MakeRelative($([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(App))), %(FullPath)))" />
+  </ItemGroup>
+</Project>

@@ -14,29 +14,29 @@ namespace FamiStudio
         private const string NesSndEmuDll = Platform.DllStaticLib ? "__Internal" : Platform.DllPrefix + "NesSndEmu" + Platform.DllExtension;
 
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuInit")]
-        public extern static int Init(int apuIdx, int sampleRate, int bassFreq, int pal, int seperateTnd, int expansion, [MarshalAs(UnmanagedType.FunctionPtr)] DmcReadDelegate dmcCallback);
+        private extern static int InitNative(int apuIdx, int sampleRate, int bassFreq, int pal, int seperateTnd, int expansion, [MarshalAs(UnmanagedType.FunctionPtr)] DmcReadDelegate dmcCallback);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuWriteRegister")]
-        public extern static void WriteRegister(int apuIdx, int addr, int data);
+        private extern static void WriteRegisterNative(int apuIdx, int addr, int data);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuSamplesAvailable")]
         public extern static int SamplesAvailable(int apuIdx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuReadSamples")]
-        public extern static int ReadSamples(int apuIdx, IntPtr buffer, int bufferSize);
+        private extern static int ReadSamplesNative(int apuIdx, IntPtr buffer, int bufferSize);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuRemoveSamples")]
-        public extern static void RemoveSamples(int apuIdx, int count);
+        private extern static void RemoveSamplesNative(int apuIdx, int count);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuReadStatus")]
         public extern static int ReadStatus(int apuIdx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuEndFrame")]
-        public extern static void EndFrame(int apuIdx);
+        private extern static void EndFrameNative(int apuIdx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuSkipCycles")]
-        public extern static int SkipCycles(int apuIdx, int cycles);
+        private extern static int SkipCyclesNative(int apuIdx, int cycles);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuReset")]
-        public extern static void Reset(int apuIdx);
+        private extern static void ResetNative(int apuIdx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuEnableChannel")]
-        public extern static void EnableChannel(int apuIdx, int exp, int idx, int enable);
+        private extern static void EnableChannelNative(int apuIdx, int exp, int idx, int enable);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuStartSeeking")]
-        public extern static void StartSeeking(int apuIdx);
+        private extern static void StartSeekingNative(int apuIdx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuStopSeeking")]
-        public extern static void StopSeeking(int apuIdx);
+        private extern static void StopSeekingNative(int apuIdx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuIsSeeking")]
         public extern static int IsSeeking(int apuIdx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuTrebleEq")]
@@ -54,9 +54,9 @@ namespace FamiStudio
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuGetFdsWavePos")]
         public extern static int GetFdsWavePos(int apuIdx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuResetTriggers")]
-        public extern static void ResetTriggers(int apuIdx);
+        private extern static void ResetTriggersNative(int apuIdx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuGetChannelTrigger")]
-        public extern static int GetChannelTrigger(int apuIdx, int exp, int idx);
+        private extern static int GetChannelTriggerNative(int apuIdx, int exp, int idx);
         [DllImport(NesSndEmuDll, CallingConvention = CallingConvention.StdCall, EntryPoint = "NesApuSetN163Mix")]
         public extern static void SetN163Mix(int apuIdx, int mix);
 
@@ -89,6 +89,37 @@ namespace FamiStudio
         public const int APU_EXPANSION_MASK_NAMCO   = 1 << 4;
         public const int APU_EXPANSION_MASK_SUNSOFT = 1 << 5;
         public const int APU_EXPANSION_MASK_EPSM    = 1 << 6;
+
+        // FamiStudio: Dream Update : VT02 is emulated in C# (see Vt02Apu.cs), NesSndEmu never sees it.
+        public const int APU_EXPANSION_VT02         = 8;
+        public const int APU_EXPANSION_MASK_VT02    = 1 << 7;
+
+        // FamiStudio: Dream Update : also emulated in C# (see Upd7756Apu.cs, Msm6585Apu.cs).
+        public const int APU_EXPANSION_UPD7756      = 9;
+        public const int APU_EXPANSION_MASK_UPD7756 = 1 << 8;
+        public const int APU_EXPANSION_MSM6585      = 10;
+        public const int APU_EXPANSION_MASK_MSM6585 = 1 << 9;
+        public const int APU_EXPANSION_YM2413       = 11;
+        public const int APU_EXPANSION_MASK_YM2413  = 1 << 10;
+        public const int APU_EXPANSION_VT369        = 12;
+        public const int APU_EXPANSION_MASK_VT369   = 1 << 11;
+        public const int APU_EXPANSION_VT32         = 13;
+        public const int APU_EXPANSION_MASK_VT32    = 1 << 12;
+        public const int APU_EXPANSION_M50805       = 14;
+        public const int APU_EXPANSION_MASK_M50805  = 1 << 13;
+        public const int APU_EXPANSION_ADPCM3BIT    = 15;
+        public const int APU_EXPANSION_MASK_ADPCM3BIT = 1 << 14;
+        public const int APU_EXPANSION_WR550400   = 16;
+        public const int APU_EXPANSION_MASK_WR550400 = 1 << 15;
+        public const int APU_EXPANSION_CF4DAC     = 17;
+        public const int APU_EXPANSION_MASK_CF4DAC = 1 << 16;
+        public const int APU_EXPANSION_TMS5220    = 18;
+        public const int APU_EXPANSION_MASK_TMS5220 = 1 << 17;
+        public const int APU_EXPANSION_ASDER      = 19;
+        public const int APU_EXPANSION_MASK_ASDER = 1 << 18;
+        public const int APU_EXPANSION_DRIPGAME      = 20;
+        public const int APU_EXPANSION_MASK_DRIPGAME = 1 << 19;
+        public const int APU_EXPANSION_MASK_MANAGED = APU_EXPANSION_MASK_VT02 | APU_EXPANSION_MASK_UPD7756 | APU_EXPANSION_MASK_MSM6585 | APU_EXPANSION_MASK_YM2413 | APU_EXPANSION_MASK_VT369 | APU_EXPANSION_MASK_VT32 | APU_EXPANSION_MASK_M50805 | APU_EXPANSION_MASK_ADPCM3BIT | APU_EXPANSION_MASK_WR550400 | APU_EXPANSION_MASK_CF4DAC | APU_EXPANSION_MASK_TMS5220 | APU_EXPANSION_MASK_ASDER | APU_EXPANSION_MASK_DRIPGAME;
 
         public const int APU_PL1_VOL        = 0x4000;
         public const int APU_PL1_SWEEP      = 0x4001;
@@ -199,6 +230,41 @@ namespace FamiStudio
         public const int S5B_REG_SHAPE         = 0x0d;
         public const int S5B_REG_IO_A          = 0x0e;
         public const int S5B_REG_IO_B          = 0x0f;
+
+        // VT02 XOP2 (FamiStudio: Dream Update). Same layout as the 2A03, $20 higher.
+        public const int VT02_REG_OFFSET    = 0x20;
+        public const int VT02_PL1_VOL       = 0x4020;
+        public const int VT02_PL1_SWEEP     = 0x4021;
+        public const int VT02_PL1_LO        = 0x4022;
+        public const int VT02_PL1_HI        = 0x4023;
+        public const int VT02_PL2_VOL       = 0x4024;
+        public const int VT02_PL2_SWEEP     = 0x4025;
+        public const int VT02_PL2_LO        = 0x4026;
+        public const int VT02_PL2_HI        = 0x4027;
+        public const int VT02_TRI_LINEAR    = 0x4028;
+        public const int VT02_TRI_LO        = 0x402a;
+        public const int VT02_TRI_HI        = 0x402b;
+        public const int VT02_NOISE_VOL     = 0x402c;
+        public const int VT02_NOISE_LO      = 0x402e;
+        public const int VT02_NOISE_HI      = 0x402f;
+        public const int VT02_DA_CTRL       = 0x4030; // DP / DA2 / DA1 / ~A15 / ~A14
+        public const int VT02_PCM_DATA      = 0x4031; // 8-bit PCM, directly to the XOP2 DA.
+        public const int VT02_SND_CHN       = 0x4035; // XOP2 channel enables.
+
+        // MMC5 PCM (FamiStudio: Dream Update, emulated in C#, see Mmc5PcmApu.cs).
+        public const int MMC5_PCM_MODE      = 0x5010;
+        public const int MMC5_PCM_DATA      = 0x5011;
+
+        // Rinco Talkman MSM6585 (FamiStudio: Dream Update, see Msm6585Apu.cs).
+        public const int MSM6585_DATA       = Msm6585Apu.RegData; // $5000 on the Talkman, moved out of the MMC5 range.
+        public const int MSM6585_RATE       = Msm6585Apu.RegRate; // $5001
+
+        // YM2413 (FamiStudio: Dream Update, see Ym2413Apu.cs). Same internal registers as the VRC7, plus 3 channels and the drums.
+        public const int YM2413_REG_SEL     = Ym2413Apu.RegSelect;
+        public const int YM2413_REG_WRITE   = Ym2413Apu.RegData;
+        public const int YM2413_REG_LO_1    = 0x10;
+        public const int YM2413_REG_HI_1    = 0x20;
+        public const int YM2413_REG_VOL_1   = 0x30;
 
         public const int EPSM_ADDR0         = 0x401c;
         public const int EPSM_DATA0         = 0x401d;
@@ -567,6 +633,26 @@ namespace FamiStudio
             public N163RegisterValues N163;
             public S5bRegisterValues  S5B;
             public EpsmRegisterValues Epsm;
+            public byte[] Vt02Regs = new byte[0x20];
+            public byte[] Vt02Ages = new byte[0x20];
+
+            // FamiStudio: Dream Update : chips emulated in C#.
+            public int[]  Mmc5PcmState = new int[4];
+            public byte[] Mmc5PcmAges  = new byte[2];
+            public int[]  Upd7756State = new int[9];
+            public int[]  Msm6585State = new int[8];
+            public byte[] Msm6585Ages  = new byte[2];
+            public byte[] Ym2413Regs   = new byte[0x40];
+            public byte[] Ym2413Ages   = new byte[0x40];
+            public int[]  Vt369State   = new int[2 + Vt369Apu.NumVoices * 4]; // DAC, sample rate, then playing / volume / output / header of each voice.
+            public int[]  Vt32State    = new int[Vt32Apu.NumVoices * Vt32Apu.NumStateValues]; // Playing / format / address / output / step / cycles / rate of each voice.
+            public int[]  M50805State  = new int[M50805Apu.NumStateValues];
+            public int[]  Adpcm3BitState = new int[Adpcm3BitApu.NumStateValues]; // Playing, period, rate, frames in the buffer, step, output.
+            public int[]  Wr550400State = new int[Wr550400Apu.NumStateValues]; // Playing, clock, rate, address, step, output.
+            public int[]  Cf4DacState  = new int[Cf4DacApu.NumStateValues]; // Playing, rate, code, level (per thousand).
+            public int[]  Tms5220State = new int[Tms5220Apu.NumStateValues];
+            public int[]  AsderState   = new int[AsderApu.NumStateValues];
+            public int[]  DripGameState = new int[DripGameApu.NumVoices * DripGameApu.NumStateValues];
 
             // Extra information for the register viewer.
             public int[] InstrumentIds = new int[ChannelType.Count];
@@ -589,6 +675,25 @@ namespace FamiStudio
                 other.S5B  = S5B;
                 other.Epsm = Epsm;
                 other.pal  = pal;
+
+                Array.Copy(Vt02Regs, other.Vt02Regs, Vt02Regs.Length);
+                Array.Copy(Vt02Ages, other.Vt02Ages, Vt02Ages.Length);
+                Array.Copy(Mmc5PcmState, other.Mmc5PcmState, Mmc5PcmState.Length);
+                Array.Copy(Mmc5PcmAges, other.Mmc5PcmAges, Mmc5PcmAges.Length);
+                Array.Copy(Upd7756State, other.Upd7756State, Upd7756State.Length);
+                Array.Copy(Msm6585State, other.Msm6585State, Msm6585State.Length);
+                Array.Copy(Msm6585Ages, other.Msm6585Ages, Msm6585Ages.Length);
+                Array.Copy(Ym2413Regs, other.Ym2413Regs, Ym2413Regs.Length);
+                Array.Copy(Ym2413Ages, other.Ym2413Ages, Ym2413Ages.Length);
+                Array.Copy(Vt369State, other.Vt369State, Vt369State.Length);
+                Array.Copy(Vt32State, other.Vt32State, Vt32State.Length);
+                Array.Copy(M50805State, other.M50805State, M50805State.Length);
+                Array.Copy(Adpcm3BitState, other.Adpcm3BitState, Adpcm3BitState.Length);
+                Array.Copy(Wr550400State, other.Wr550400State, Wr550400State.Length);
+                Array.Copy(Cf4DacState, other.Cf4DacState, Cf4DacState.Length);
+                Array.Copy(Tms5220State, other.Tms5220State, Tms5220State.Length);
+                Array.Copy(AsderState, other.AsderState, AsderState.Length);
+                Array.Copy(DripGameState, other.DripGameState, DripGameState.Length);
 
                 Array.Copy(InstrumentIds, other.InstrumentIds, InstrumentIds.Length);
                 Array.Copy(InstrumentColors, other.InstrumentColors, InstrumentColors.Length);
@@ -642,6 +747,63 @@ namespace FamiStudio
                 {
                     fixed (void* p = &Epsm)
                         NesApu.GetRegisterValues(apuIdx, ExpansionType.EPSM, p);
+                }
+
+                NesApu.GetVt02Apu(apuIdx)?.GetRegisterValues(Vt02Regs, Vt02Ages);
+                NesApu.GetMmc5PcmApu(apuIdx)?.GetState(Mmc5PcmState, Mmc5PcmAges);
+
+                var upd = NesApu.GetUpd7756Apu(apuIdx);
+                if (upd != null)
+                {
+                    Upd7756State[0] = upd.IsBusy ? 1 : 0;
+                    Upd7756State[1] = upd.SampleNumber;
+                    Upd7756State[2] = upd.Divider;
+                    Upd7756State[3] = upd.SampleRateHz;
+                    Upd7756State[4] = upd.AdpcmState;
+                    Upd7756State[5] = upd.DacValue;
+                    Upd7756State[6] = upd.RomOffset;
+                    Upd7756State[7] = upd.RomUsed;
+                    Upd7756State[8] = upd.ProjectRomSize;
+                }
+
+                NesApu.GetYm2413Apu(apuIdx)?.GetRegisterValues(Ym2413Regs, Ym2413Ages);
+
+                var vt369 = NesApu.GetVt369Apu(apuIdx);
+                if (vt369 != null)
+                {
+                    Vt369State[0] = vt369.DacValue;
+                    Vt369State[1] = (int)Math.Round(vt369.SampleRateHz);
+                    for (int i = 0; i < Vt369Apu.NumVoices; i++)
+                    {
+                        Vt369State[2 + i * 4] = vt369.IsVoicePlaying(i) ? 1 : 0;
+                        Vt369State[3 + i * 4] = vt369.GetVoiceVolume(i);
+                        Vt369State[4 + i * 4] = vt369.GetVoiceOutput(i);
+                        Vt369State[5 + i * 4] = vt369.GetVoiceHeader(i);
+                    }
+                }
+
+                NesApu.GetVt32Apu(apuIdx)?.GetState(Vt32State);
+                NesApu.GetM50805Apu(apuIdx)?.GetState(M50805State);
+                NesApu.GetAdpcm3BitApu(apuIdx)?.GetState(Adpcm3BitState);
+                NesApu.GetWr550400Apu(apuIdx)?.GetState(Wr550400State);
+                NesApu.GetCf4DacApu(apuIdx)?.GetState(Cf4DacState);
+                NesApu.GetTms5220Apu(apuIdx)?.GetState(Tms5220State);
+                NesApu.GetAsderApu(apuIdx)?.GetState(AsderState);
+                NesApu.GetDripGameApu(apuIdx)?.GetState(DripGameState);
+
+                var msm = NesApu.GetMsm6585Apu(apuIdx);
+                if (msm != null)
+                {
+                    Msm6585State[0] = msm.Rate;
+                    Msm6585State[1] = msm.RateHz;
+                    Msm6585State[2] = msm.Signal;
+                    Msm6585State[3] = msm.StepIndex;
+                    Msm6585State[4] = msm.FifoCount;
+                    Msm6585State[5] = msm.IsPlaying ? 1 : 0;
+                    Msm6585State[6] = msm.LastData;
+                    Msm6585Ages[0] = msm.DataAge;
+                    Msm6585Ages[1] = msm.RateAge;
+                    msm.UpdateAges();
                 }
             }
 
@@ -718,6 +880,14 @@ namespace FamiStudio
 
             private byte GetMmc5RegisterValue(int reg, out byte age)
             {
+                // MMC5 PCM, emulated in C# (FamiStudio: Dream Update).
+                if (reg == NesApu.MMC5_PCM_MODE || reg == NesApu.MMC5_PCM_DATA)
+                {
+                    var pcmIdx = reg - NesApu.MMC5_PCM_MODE;
+                    age = Mmc5PcmAges[pcmIdx];
+                    return (byte)Mmc5PcmState[pcmIdx];
+                }
+
                 var idx = reg == NesApu.MMC5_SND_CHN ? 8 : reg - NesApu.MMC5_PL1_VOL;
                 age = Mmc5.Ages[idx];
                 return Mmc5.Regs[idx];
@@ -746,6 +916,13 @@ namespace FamiStudio
                 }
             }
 
+            private byte GetVt02RegisterValue(int reg, out byte age)
+            {
+                var idx = Utils.Clamp(reg - NesApu.VT02_PL1_VOL, 0, Vt02Regs.Length - 1);
+                age = Vt02Ages[idx];
+                return Vt02Regs[idx];
+            }
+
             public byte GetRegisterValue(int exp, int reg, out byte age, int sub = -1)
             {
                 switch (exp)
@@ -758,6 +935,17 @@ namespace FamiStudio
                     case ExpansionType.N163: return GetN163RegisterValue(reg, sub, out age);
                     case ExpansionType.S5B:  return GetS5BRegisterValue(reg, sub, out age);
                     case ExpansionType.EPSM: return GetEpsmRegisterValue_A0(reg, sub, out age);
+                    case ExpansionType.VT02: return GetVt02RegisterValue(reg, out age);
+                    case ExpansionType.Msm6585:
+                        age = Msm6585Ages[Utils.Clamp(reg - MSM6585_DATA, 0, 1)];
+                        return reg == MSM6585_DATA ? (byte)Msm6585State[6] : (byte)(Msm6585State[0] << 6);
+                    case ExpansionType.Ym2413:
+                        age = Ym2413Ages[sub & 0x3f];
+                        return Ym2413Regs[sub & 0x3f];
+                    case ExpansionType.Upd7756:
+                    case ExpansionType.Vt369:
+                        age = 255;
+                        return 0;
                 }
 
                 Debug.Assert(false);
@@ -800,6 +988,10 @@ namespace FamiStudio
         {
             var noteTableSet = GetOrCreateNoteTableSet(tuning);
 
+            // Same chip as the VRC7, same clock (FamiStudio: Dream Update).
+            if (ChannelType.IsYm2413Channel(channelType))
+                return noteTableSet.NoteTableVrc7;
+
             switch (channelType)
             {
                 case ChannelType.Vrc6Saw:
@@ -840,6 +1032,9 @@ namespace FamiStudio
 
         public static ushort GetPitchLimitForChannelType(int channelType)
         {
+            if (ChannelType.IsYm2413Channel(channelType))
+                return NesApu.MaximumPeriod16Bit;
+
             switch (channelType)
             {
                 case ChannelType.FdsWave:
@@ -877,6 +1072,601 @@ namespace FamiStudio
             }
 
             return NesApu.MaximumPeriod11Bit;
+        }
+
+        // ------------------------------------------------------------------------------------
+        // 7-bit PCM ("raw $4011") streaming.
+        //
+        // Real games play raw PCM by writing the DMC delta counter ($4011) at a regular
+        // interval from a cycle-counted loop or an IRQ. We emulate this by "pumping" $4011
+        // writes at their exact CPU cycle. Every register write / cycle skip done by the
+        // channel states first flushes the PCM writes that are due, so the samples stay
+        // perfectly evenly spaced even while the rest of the sound engine is running, and
+        // end of frame flushes the remaining ones. No changes to NesSndEmu are needed.
+        // ------------------------------------------------------------------------------------
+
+        private class PcmStream
+        {
+            public byte[] Data;
+            public int    Position;
+            public int    Period;   // In CPU cycles, same as the DMC period table.
+            public int    NextTime; // CPU cycle (relative to start of the current frame) of the next write.
+            public bool   Loop;
+            public bool   Active;
+        }
+
+        // Must match "dmc_period_table" in Nes_Oscs.cpp.
+        public static readonly int[,] DmcPeriods = new int[2, 16]
+        {
+            { 428, 380, 340, 320, 286, 254, 226, 214, 190, 160, 142, 128, 106,  84,  72,  54 }, // NTSC
+            { 398, 354, 316, 298, 276, 236, 210, 198, 176, 148, 132, 118,  98,  78,  66,  50 }  // PAL
+        };
+
+        // Must match "frame_length" in Simple_Apu.cpp.
+        private const int FrameLengthNTSC = 29780;
+        private const int FrameLengthPAL  = 33247;
+
+        private static readonly PcmStream[] pcmStreams   = CreatePcmStreams();
+        private static readonly int[]       frameLengths = CreateFrameLengths();
+        private static readonly bool[]      apuIsPal     = new bool[2 + NUM_WAV_EXPORT_APU];
+        private static readonly bool[]      apuSeeking   = new bool[2 + NUM_WAV_EXPORT_APU];
+
+        private static PcmStream[] CreatePcmStreams()
+        {
+            var streams = new PcmStream[2 + NUM_WAV_EXPORT_APU];
+            for (int i = 0; i < streams.Length; i++)
+                streams[i] = new PcmStream();
+            return streams;
+        }
+
+        private static int[] CreateFrameLengths()
+        {
+            var lengths = new int[2 + NUM_WAV_EXPORT_APU];
+            for (int i = 0; i < lengths.Length; i++)
+                lengths[i] = FrameLengthNTSC;
+            return lengths;
+        }
+
+        public static int GetPcmPeriod(int apuIdx, int dmcRateIndex)
+        {
+            return DmcPeriods[apuIsPal[apuIdx] ? 1 : 0, dmcRateIndex & 15];
+        }
+
+        // Starts streaming 7-bit values (0-127) to $4011, one every "period" CPU cycles.
+        public static void StartPcm(int apuIdx, byte[] data, int period, bool loop)
+        {
+            var pcm = pcmStreams[apuIdx];
+
+            pcm.Active = false;
+
+            if (data == null || data.Length == 0 || period <= 0)
+                return;
+
+            pcm.Data     = data;
+            pcm.Position = 0;
+            pcm.Period   = period;
+            pcm.Loop     = loop;
+            pcm.NextTime = apuSeeking[apuIdx] ? 0 : SkipCyclesNative(apuIdx, 0); // First sample goes out right away.
+            pcm.Active   = true;
+        }
+
+        public static void StopPcm(int apuIdx)
+        {
+            pcmStreams[apuIdx].Active = false;
+        }
+
+        public static bool IsPcmPlaying(int apuIdx)
+        {
+            return pcmStreams[apuIdx].Active;
+        }
+
+        // While seeking (no audio is produced), simply advance the stream by one frame
+        // worth of samples so that a long sample resumes at the correct place.
+        public static void AdvancePcmWhileSeeking(int apuIdx)
+        {
+            var pcm = pcmStreams[apuIdx];
+
+            if (!pcm.Active || !apuSeeking[apuIdx])
+                return;
+
+            var frameLength = frameLengths[apuIdx];
+
+            while (pcm.Active && pcm.NextTime < frameLength)
+            {
+                AdvancePcmPosition(pcm);
+                pcm.NextTime += pcm.Period;
+            }
+
+            pcm.NextTime -= frameLength;
+        }
+
+        private static void AdvancePcmPosition(PcmStream pcm)
+        {
+            if (++pcm.Position >= pcm.Data.Length)
+            {
+                if (pcm.Loop)
+                {
+                    pcm.Position = 0;
+                }
+                else
+                {
+                    // Like most raw PCM players, we simply leave the DAC at the last value.
+                    pcm.Active = false;
+                }
+            }
+        }
+
+        // Writes all the PCM samples that are due within the next "aheadCycles" cycles.
+        // Returns the emulator time after the writes.
+        private static int PumpPcm(int apuIdx, PcmStream pcm, int aheadCycles)
+        {
+            var now = SkipCyclesNative(apuIdx, 0);
+            var target = now + aheadCycles;
+
+            while (pcm.Active && pcm.NextTime <= target)
+            {
+                // NesSndEmu advances 4 cycles before applying a write, so skip to 4 cycles before.
+                var skip = pcm.NextTime - 4 - now;
+                if (now + Math.Max(skip, 0) + 4 > target)
+                    break;
+                if (skip > 0)
+                    now = SkipCyclesNative(apuIdx, skip);
+
+                WriteRegisterNative(apuIdx, APU_DMC_RAW, pcm.Data[pcm.Position] & 0x7f);
+                now += 4;
+
+                AdvancePcmPosition(pcm);
+                pcm.NextTime += pcm.Period;
+            }
+
+            return now;
+        }
+
+        public static int Init(int apuIdx, int sampleRate, int bassFreq, int pal, int seperateTnd, int expansion, DmcReadDelegate dmcCallback)
+        {
+            pcmStreams[apuIdx].Active = false;
+            apuSeeking[apuIdx] = false;
+            apuIsPal[apuIdx] = pal != 0;
+            frameLengths[apuIdx] = pal != 0 ? FrameLengthPAL : FrameLengthNTSC;
+            vt02FrameLengths[apuIdx] = frameLengths[apuIdx];
+            apuStereo[apuIdx] = (expansion & APU_EXPANSION_MASK_EPSM) != 0;
+
+            // VT02 is not known by NesSndEmu, we emulate it ourselves.
+            vt02Apus[apuIdx] = (expansion & APU_EXPANSION_MASK_VT02) != 0 ? new Vt02Apu(pal != 0, sampleRate, bassFreq, -5.0f, 14000) : null;
+
+            // Same for all the other chips of FamiStudio: Dream Update.
+            var managed = new List<ManagedExpansionApu>();
+
+            for (int exp = 1; exp < NumExpansions; exp++)
+            {
+                var chip = (expansion & (1 << (exp - 1))) != 0 ? CreateManagedApu(exp, pal != 0, sampleRate, bassFreq) : null;
+                chipApus[apuIdx][exp] = chip;
+                if (chip != null)
+                    managed.Add(chip);
+            }
+
+            managedApus[apuIdx] = managed.ToArray();
+
+            expansion &= ~APU_EXPANSION_MASK_MANAGED;
+
+            return InitNative(apuIdx, sampleRate, bassFreq, pal, seperateTnd, expansion, dmcCallback);
+        }
+
+        public static void Reset(int apuIdx)
+        {
+            pcmStreams[apuIdx].Active = false;
+            vt02Apus[apuIdx]?.Reset();
+            foreach (var m in managedApus[apuIdx])
+                m.Reset();
+            ResetNative(apuIdx);
+        }
+
+        public static void WriteRegister(int apuIdx, int addr, int data)
+        {
+            var pcm = pcmStreams[apuIdx];
+            if (pcm.Active && !apuSeeking[apuIdx])
+                PumpPcm(apuIdx, pcm, 4);
+
+            // C# chips (FamiStudio: Dream Update). Not NesSndEmu registers, but the CPU still takes 4 cycles to write them.
+            var managed = managedApus[apuIdx];
+            for (int i = 0; i < managed.Length; i++)
+            {
+                if (managed[i].IsRegister(addr))
+                {
+                    managed[i].WriteRegister(SkipCyclesNative(apuIdx, 4), addr, data);
+                    return;
+                }
+            }
+
+            var vt02 = vt02Apus[apuIdx];
+            if (vt02 != null)
+            {
+                if (Vt02Apu.IsVt02Register(addr))
+                {
+                    // Not a NesSndEmu register, but the CPU still takes 4 cycles to write it.
+                    vt02.WriteRegister(SkipCyclesNative(apuIdx, 4), addr, data);
+                    return;
+                }
+
+                WriteRegisterNative(apuIdx, addr, data);
+
+                // The frame counter is shared by both XOPs.
+                if (addr == APU_FRAME_CNT)
+                    vt02.WriteRegister(SkipCyclesNative(apuIdx, 0), addr, data);
+
+                return;
+            }
+
+            WriteRegisterNative(apuIdx, addr, data);
+        }
+
+        public static int SkipCycles(int apuIdx, int cycles)
+        {
+            var pcm = pcmStreams[apuIdx];
+            if (pcm.Active && !apuSeeking[apuIdx] && cycles > 0)
+            {
+                var start = SkipCyclesNative(apuIdx, 0);
+                var now = PumpPcm(apuIdx, pcm, cycles);
+                var remaining = start + cycles - now;
+                return remaining > 0 ? SkipCyclesNative(apuIdx, remaining) : now;
+            }
+
+            return SkipCyclesNative(apuIdx, cycles);
+        }
+
+        public static void EndFrame(int apuIdx)
+        {
+            var pcm = pcmStreams[apuIdx];
+
+            // Simple_Apu::end_frame alternates between 2 lengths that are 1 cycle apart (29780/29781 cycles in NTSC,
+            // 33246/33247 in PAL), and asserts if we go past the shortest one. A sample due on that last cycle simply
+            // goes out at the start of the next frame.
+            var frameLength = frameLengths[apuIdx] & ~1;
+
+            if (pcm.Active && !apuSeeking[apuIdx])
+            {
+                var now = SkipCyclesNative(apuIdx, 0);
+                if (frameLength > now)
+                    PumpPcm(apuIdx, pcm, frameLength - now);
+            }
+
+            var vt02 = vt02Apus[apuIdx];
+            var managed = managedApus[apuIdx];
+            var samplesBefore = vt02 != null || managed.Length > 0 ? SamplesAvailable(apuIdx) : 0;
+
+            EndFrameNative(apuIdx);
+
+            // Actual length of the frame that just ended.
+            frameLengths[apuIdx] ^= 1;
+
+            if (pcm.Active && !apuSeeking[apuIdx])
+                pcm.NextTime -= frameLengths[apuIdx];
+
+            if (vt02 != null || managed.Length > 0)
+            {
+                vt02FrameLengths[apuIdx] = frameLengths[apuIdx];
+
+                var numSamples = SamplesAvailable(apuIdx) - samplesBefore;
+
+                vt02?.EndFrame(vt02FrameLengths[apuIdx], numSamples, apuSeeking[apuIdx]);
+
+                for (int i = 0; i < managed.Length; i++)
+                    managed[i].EndFrame(vt02FrameLengths[apuIdx], numSamples, apuSeeking[apuIdx]);
+            }
+        }
+
+        public static void StartSeeking(int apuIdx)
+        {
+            apuSeeking[apuIdx] = true;
+            StartSeekingNative(apuIdx);
+        }
+
+        // ------------------------------------------------------------------------------------
+        // FamiStudio: Dream Update : VT02 (XOP2), see Vt02Apu.cs.
+        // ------------------------------------------------------------------------------------
+
+        private static readonly Vt02Apu[] vt02Apus         = new Vt02Apu[2 + NUM_WAV_EXPORT_APU];
+        private static readonly int[]     vt02FrameLengths = new int[2 + NUM_WAV_EXPORT_APU];
+        private static readonly bool[]    apuStereo        = new bool[2 + NUM_WAV_EXPORT_APU];
+
+        public static Vt02Apu GetVt02Apu(int apuIdx)
+        {
+            return vt02Apus[apuIdx];
+        }
+
+        // Streams 8-bit PCM to the XOP2 DA, one value every "period" CPU cycles. This
+        // is what a CPU loop writing $4031 does, or the PCM DMA of the VT02 if "dma" is true.
+        public static void Vt02StartPcm(int apuIdx, byte[] data, int period, bool loop, bool dma = false)
+        {
+            vt02Apus[apuIdx]?.StartPcm(SkipCyclesNative(apuIdx, 0), data, period, loop, dma);
+        }
+
+        // True if $4030 gives the DMA to the XOP2 PCM instead of the DPCM channel.
+        public static bool IsVt02DmaInPcmMode(int apuIdx)
+        {
+            return vt02Apus[apuIdx] != null && vt02Apus[apuIdx].IsDmaInPcmMode;
+        }
+
+        public static void Vt02StopPcm(int apuIdx)
+        {
+            vt02Apus[apuIdx]?.StopPcm(SkipCyclesNative(apuIdx, 0));
+        }
+
+        // ------------------------------------------------------------------------------------
+        // FamiStudio: Dream Update : the chips that are emulated in C#, see ManagedExpansionApu.cs.
+        // ------------------------------------------------------------------------------------
+
+        private const int NumExpansions = APU_EXPANSION_DRIPGAME + 1;
+
+        private static readonly ManagedExpansionApu[][] chipApus    = CreateManagedArrays(NumExpansions); // One per expansion, null if the project doesn't use it.
+        private static readonly ManagedExpansionApu[][] managedApus = CreateManagedArrays(0);             // The ones that the project uses.
+
+        private static ManagedExpansionApu[][] CreateManagedArrays(int size)
+        {
+            var arrays = new ManagedExpansionApu[2 + NUM_WAV_EXPORT_APU][];
+            for (int i = 0; i < arrays.Length; i++)
+                arrays[i] = new ManagedExpansionApu[size];
+            return arrays;
+        }
+
+        // To add a chip : its class here, and its functions below. The treble is replaced by the one of the mixer.
+        private static ManagedExpansionApu CreateManagedApu(int exp, bool pal, int sampleRate, int bassFreq)
+        {
+            const float Treble = -5.0f;
+            const int   Rolloff = 14000;
+
+            switch (exp)
+            {
+                case APU_EXPANSION_MMC5:      return new Mmc5PcmApu(pal, sampleRate, bassFreq, Treble, Rolloff); // Only its PCM, NesSndEmu has the squares.
+                case APU_EXPANSION_UPD7756:   return new Upd7756Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_MSM6585:   return new Msm6585Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_YM2413:    return new Ym2413Apu(pal, sampleRate, bassFreq, -15.0f, Rolloff);
+                case APU_EXPANSION_VT369:     return new Vt369Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_VT32:      return new Vt32Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_M50805:    return new M50805Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_ADPCM3BIT: return new Adpcm3BitApu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_WR550400:  return new Wr550400Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_CF4DAC:    return new Cf4DacApu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_TMS5220:   return new Tms5220Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_ASDER:     return new AsderApu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_DRIPGAME:  return new DripGameApu(pal, sampleRate, bassFreq, Treble, Rolloff);
+            }
+
+            return null;
+        }
+
+        private static void SetManagedMixer(ManagedExpansionApu apu, ExpansionMixer[] expMixerSettings, int exp, float globalVolumeDb)
+        {
+            if (apu != null && expMixerSettings.Length > exp)
+            {
+                var settings = expMixerSettings[exp];
+                apu.SetTreble(settings.TrebleDb, settings.TrebleRolloffHz);
+                apu.SetVolume(Utils.DbToAmplitude(settings.VolumeDb + globalVolumeDb));
+            }
+        }
+
+        public static Mmc5PcmApu   GetMmc5PcmApu  (int apuIdx) => (Mmc5PcmApu)chipApus[apuIdx][APU_EXPANSION_MMC5];
+        public static Upd7756Apu   GetUpd7756Apu  (int apuIdx) => (Upd7756Apu)chipApus[apuIdx][APU_EXPANSION_UPD7756];
+        public static Msm6585Apu   GetMsm6585Apu  (int apuIdx) => (Msm6585Apu)chipApus[apuIdx][APU_EXPANSION_MSM6585];
+        public static Ym2413Apu    GetYm2413Apu   (int apuIdx) => (Ym2413Apu)chipApus[apuIdx][APU_EXPANSION_YM2413];
+        public static Vt369Apu     GetVt369Apu    (int apuIdx) => (Vt369Apu)chipApus[apuIdx][APU_EXPANSION_VT369];
+        public static Vt32Apu      GetVt32Apu     (int apuIdx) => (Vt32Apu)chipApus[apuIdx][APU_EXPANSION_VT32];
+        public static M50805Apu    GetM50805Apu   (int apuIdx) => (M50805Apu)chipApus[apuIdx][APU_EXPANSION_M50805];
+        public static Adpcm3BitApu GetAdpcm3BitApu(int apuIdx) => (Adpcm3BitApu)chipApus[apuIdx][APU_EXPANSION_ADPCM3BIT];
+        public static Wr550400Apu  GetWr550400Apu (int apuIdx) => (Wr550400Apu)chipApus[apuIdx][APU_EXPANSION_WR550400];
+        public static Cf4DacApu    GetCf4DacApu   (int apuIdx) => (Cf4DacApu)chipApus[apuIdx][APU_EXPANSION_CF4DAC];
+        public static Tms5220Apu   GetTms5220Apu  (int apuIdx) => (Tms5220Apu)chipApus[apuIdx][APU_EXPANSION_TMS5220];
+        public static AsderApu     GetAsderApu    (int apuIdx) => (AsderApu)chipApus[apuIdx][APU_EXPANSION_ASDER];
+        public static DripGameApu  GetDripGameApu (int apuIdx) => (DripGameApu)chipApus[apuIdx][APU_EXPANSION_DRIPGAME];
+
+        // Streams 8-bit PCM to the MMC5 DAC ($5011), one value every "period" CPU cycles.
+        public static void Mmc5StartPcm(int apuIdx, byte[] data, int period, bool loop)
+        {
+            GetMmc5PcmApu(apuIdx)?.StartPcm(SkipCyclesNative(apuIdx, 0), data, period, loop);
+        }
+
+        public static void Mmc5StopPcm(int apuIdx)
+        {
+            GetMmc5PcmApu(apuIdx)?.StopPcm(SkipCyclesNative(apuIdx, 0));
+        }
+
+        public static void Upd7756Start(int apuIdx, byte[] rom, int sampleIndex, bool loop)
+        {
+            GetUpd7756Apu(apuIdx)?.StartSample(SkipCyclesNative(apuIdx, 0), rom, sampleIndex, loop);
+        }
+
+        public static void Upd7756Stop(int apuIdx)
+        {
+            GetUpd7756Apu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
+        }
+
+        public static void Msm6585Start(int apuIdx, byte[] data, int rateCode, bool loop)
+        {
+            GetMsm6585Apu(apuIdx)?.StartStream(SkipCyclesNative(apuIdx, 0), data, rateCode, loop);
+        }
+
+        public static void Msm6585Stop(int apuIdx)
+        {
+            GetMsm6585Apu(apuIdx)?.StopStream(SkipCyclesNative(apuIdx, 0));
+        }
+
+        // These are the commands the main CPU sends to the sound CPU of the VT369.
+        public static void Vt369Start(int apuIdx, int voice, byte[] data, bool loop)
+        {
+            GetVt369Apu(apuIdx)?.StartVoice(SkipCyclesNative(apuIdx, 0), voice, data, loop);
+        }
+
+        public static void Vt369Stop(int apuIdx, int voice)
+        {
+            GetVt369Apu(apuIdx)?.StopVoice(SkipCyclesNative(apuIdx, 0), voice);
+        }
+
+        public static void Vt369SetVolume(int apuIdx, int voice, int volume)
+        {
+            GetVt369Apu(apuIdx)?.SetVoiceVolume(SkipCyclesNative(apuIdx, 0), voice, volume);
+        }
+
+        public static void Vt32Start(int apuIdx, int voice, byte[] data, bool pcm, bool loop)
+        {
+            GetVt32Apu(apuIdx)?.StartVoice(SkipCyclesNative(apuIdx, 0), voice, data, pcm, loop);
+        }
+
+        public static void Vt32Stop(int apuIdx, int voice)
+        {
+            GetVt32Apu(apuIdx)?.StopVoice(SkipCyclesNative(apuIdx, 0), voice);
+        }
+
+        public static void M50805Start(int apuIdx, byte[] data, bool loop)
+        {
+            GetM50805Apu(apuIdx)?.StartPhrase(SkipCyclesNative(apuIdx, 0), data, loop);
+        }
+
+        public static void M50805Stop(int apuIdx)
+        {
+            GetM50805Apu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
+        }
+
+        public static void Adpcm3BitStart(int apuIdx, byte[] data, int period, bool loop)
+        {
+            GetAdpcm3BitApu(apuIdx)?.Start(SkipCyclesNative(apuIdx, 0), data, period, loop);
+        }
+
+        public static void Adpcm3BitStop(int apuIdx)
+        {
+            GetAdpcm3BitApu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
+        }
+
+        public static void Wr550400Start(int apuIdx, byte[] rom, bool loop)
+        {
+            GetWr550400Apu(apuIdx)?.Start(SkipCyclesNative(apuIdx, 0), rom, 0, loop);
+        }
+
+        public static void Wr550400Stop(int apuIdx)
+        {
+            GetWr550400Apu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
+        }
+
+        public static void Cf4DacStart(int apuIdx, byte[] samples, bool loop)
+        {
+            GetCf4DacApu(apuIdx)?.Start(SkipCyclesNative(apuIdx, 0), samples, loop);
+        }
+
+        public static void Cf4DacStop(int apuIdx)
+        {
+            GetCf4DacApu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
+        }
+
+        public static void Tms5220Start(int apuIdx, byte[] data, bool loop)
+        {
+            GetTms5220Apu(apuIdx)?.StartPhrase(SkipCyclesNative(apuIdx, 0), data, loop);
+        }
+
+        public static void Tms5220Stop(int apuIdx)
+        {
+            GetTms5220Apu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
+        }
+
+        public static void AsderStart(int apuIdx, ushort[] words, bool loop)
+        {
+            GetAsderApu(apuIdx)?.StartPhrase(SkipCyclesNative(apuIdx, 0), words, loop);
+        }
+
+        public static void AsderStop(int apuIdx)
+        {
+            GetAsderApu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
+        }
+
+        public static void DripGameStart(int apuIdx, int voiceIdx, byte[] data, int period, bool loop)
+        {
+            GetDripGameApu(apuIdx)?.Start(SkipCyclesNative(apuIdx, 0), voiceIdx, data, period, loop);
+        }
+
+        public static void DripGameStop(int apuIdx, int voiceIdx)
+        {
+            GetDripGameApu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0), voiceIdx);
+        }
+
+        public static void DripGameSetVolume(int apuIdx, int voiceIdx, int volume)
+        {
+            GetDripGameApu(apuIdx)?.SetVoiceVolume(SkipCyclesNative(apuIdx, 0), voiceIdx, volume);
+        }
+
+        public static unsafe int ReadSamples(int apuIdx, IntPtr buffer, int bufferSize)
+        {
+            var result = ReadSamplesNative(apuIdx, buffer, bufferSize);
+            var vt02 = vt02Apus[apuIdx];
+
+            if (vt02 != null)
+            {
+                if (buffer == IntPtr.Zero)
+                    vt02.DiscardSamples(bufferSize);
+                else
+                    vt02.MixInto((short*)buffer.ToPointer(), bufferSize, apuStereo[apuIdx]);
+            }
+
+            foreach (var m in managedApus[apuIdx])
+            {
+                if (buffer == IntPtr.Zero)
+                    m.DiscardSamples(bufferSize);
+                else
+                    m.MixInto((short*)buffer.ToPointer(), bufferSize, apuStereo[apuIdx]);
+            }
+
+            return result;
+        }
+
+        public static void RemoveSamples(int apuIdx, int count)
+        {
+            RemoveSamplesNative(apuIdx, count);
+            vt02Apus[apuIdx]?.DiscardSamples(count);
+            foreach (var m in managedApus[apuIdx])
+                m.DiscardSamples(count);
+        }
+
+        // Emulated in C#, except the VT02 and the PCM of the MMC5, that have their own rules.
+        private static bool IsManagedExpansion(int exp) => exp > APU_EXPANSION_VT02;
+
+        public static void EnableChannel(int apuIdx, int exp, int idx, int enable)
+        {
+            if (exp == APU_EXPANSION_VT02)
+                vt02Apus[apuIdx]?.EnableChannel(idx, enable != 0);
+            else if (exp == APU_EXPANSION_MMC5 && idx == 2)
+                GetMmc5PcmApu(apuIdx)?.EnableChannel(0, enable != 0);
+            else if (IsManagedExpansion(exp))
+                chipApus[apuIdx][exp]?.EnableChannel(idx, enable != 0);
+            else
+                EnableChannelNative(apuIdx, exp, idx, enable);
+        }
+
+        public static void ResetTriggers(int apuIdx)
+        {
+            ResetTriggersNative(apuIdx);
+            vt02Apus[apuIdx]?.ResetTriggers();
+            foreach (var m in managedApus[apuIdx])
+                m.ResetTriggers();
+        }
+
+        public static int GetChannelTrigger(int apuIdx, int exp, int idx)
+        {
+            if (exp == APU_EXPANSION_VT02)
+                return vt02Apus[apuIdx] != null ? vt02Apus[apuIdx].GetChannelTrigger(idx) : TRIGGER_NONE;
+            else if (exp == APU_EXPANSION_MMC5 && idx == 2)
+                return TRIGGER_NONE;
+            else if (IsManagedExpansion(exp))
+                return chipApus[apuIdx][exp] != null ? chipApus[apuIdx][exp].GetChannelTrigger(idx) : TRIGGER_NONE;
+            else
+                return GetChannelTriggerNative(apuIdx, exp, idx);
+        }
+
+        public static void StopSeeking(int apuIdx)
+        {
+            StopSeekingNative(apuIdx);
+            apuSeeking[apuIdx] = false;
+
+            // Resume streaming right away.
+            var pcm = pcmStreams[apuIdx];
+            if (pcm.Active)
+                pcm.NextTime = SkipCyclesNative(apuIdx, 0);
         }
 
         public static byte[][] CurrentSample = new byte[2 + NUM_WAV_EXPORT_APU][];
@@ -932,6 +1722,18 @@ namespace FamiStudio
                 {
                     SetN163Mix(apuIdx, namcoMix ? 1 : 0);
                 }
+
+                var vt02 = vt02Apus[apuIdx];
+                if (vt02 != null && expMixerSettings.Length > APU_EXPANSION_VT02)
+                {
+                    var vt02Settings = expMixerSettings[APU_EXPANSION_VT02];
+                    vt02.SetTreble(vt02Settings.TrebleDb, vt02Settings.TrebleRolloffHz);
+                    vt02.SetVolume(Utils.DbToAmplitude(vt02Settings.VolumeDb + globalVolumeDb));
+                }
+
+                // The MMC5 PCM uses the MMC5 settings, like the MMC5 squares.
+                for (int exp = 1; exp < NumExpansions; exp++)
+                    SetManagedMixer(chipApus[apuIdx][exp], expMixerSettings, exp, globalVolumeDb);
             }
 
             WriteRegister(apuIdx, APU_SND_CHN,    0x0f); // enable channels, stop DMC
@@ -987,6 +1789,28 @@ namespace FamiStudio
                                 break;
                         }
                     }
+                }
+
+                if ((expansions & APU_EXPANSION_MASK_MMC5) != 0)
+                {
+                    // Write mode, no IRQ. Takes no CPU time, to not change the timing of the songs that don't use this channel.
+                    GetMmc5PcmApu(apuIdx)?.WriteRegister(SkipCyclesNative(apuIdx, 0), MMC5_PCM_MODE, 0x00);
+                }
+
+                if ((expansions & APU_EXPANSION_MASK_VT02) != 0)
+                {
+                    // $4030 = $08 turns on the XOP2 output (off at power-on) and leaves the DMA to the
+                    // 2A03 DPCM channel. The XOP2 8-bit PCM is streamed to $4031, it doesn't need the DMA.
+                    WriteRegister(apuIdx, VT02_DA_CTRL,    0x08);
+                    WriteRegister(apuIdx, VT02_PCM_DATA,   Vt02Apu.PcmRestValue); // DA at rest, no pop
+                    WriteRegister(apuIdx, VT02_SND_CHN,    0x0f); // enable XOP2 channels
+                    WriteRegister(apuIdx, VT02_TRI_LINEAR, 0x80); // same as 2A03 below
+                    WriteRegister(apuIdx, VT02_NOISE_HI,   0x00);
+                    WriteRegister(apuIdx, VT02_PL1_VOL,    0x30);
+                    WriteRegister(apuIdx, VT02_PL2_VOL,    0x30);
+                    WriteRegister(apuIdx, VT02_NOISE_VOL,  0x30);
+                    WriteRegister(apuIdx, VT02_PL1_SWEEP,  0x08);
+                    WriteRegister(apuIdx, VT02_PL2_SWEEP,  0x08);
                 }
             }
         }

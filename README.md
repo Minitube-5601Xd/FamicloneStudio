@@ -1,3 +1,75 @@
+# FamiStudio: Dream Update
+
+An **unofficial** fork of [FamiStudio](https://github.com/BleuBleu/FamiStudio), the NES music editor by BleuBleu, with the sound chips that the original doesn't have. Most of them come from forgotten Famicom cartridges, famiclones and plug & play consoles.
+
+For the normal FamiStudio, go to [famistudio.org](https://famistudio.org/). Please don't send problems of this version to its author.
+
+![The Dream Update](DreamUpdate/screenshot.png)
+
+## What's new
+
+| Sound | Where it comes from |
+|---|---|
+| **7-bit PCM of the 2A03** and **8-bit PCM of the MMC5** | Also in NSF files and NES ROMs |
+| V.R. Technology **VT02**, **VT32**, **VT369** | Famiclones and plug & play consoles |
+| NEC **uPD7755C / uPD7756C** | Jaleco's Moero!! games |
+| OKI **MSM6585** | Rinco Talkman |
+| Mitsubishi **M50805** | Family Trainer 3: Aerobics Studio |
+| TI **TMS5220** | Chinese educational cartridges |
+| **Speech chip of the Asder PC-95** | A Korean English course. We found no other decoder for it |
+| **WR550400 / WR550402** | A pirate baseball cartridge |
+| **3-bit ADPCM** | Taikee TK-8007 consoles |
+| **4-bit DAC (City Fighter IV)** | A pirate fighting game that shouts |
+| Yamaha **YM2413** | A Korean karaoke cartridge |
+| **DRIPGAME** | A homebrew mapper by Quietust |
+
+Also: make a voice from text (Windows), a description of every chip, WAV samples of up to 8 seconds, and some fixes.
+
+- [How to use the new chips](DreamUpdate/GUIDE.md)
+- [Every NES sound chip we know of, and its status](DreamUpdate/CHIPS.md)
+- [How accurate each one is, and how we know](DreamUpdate/ACCURACY.md)
+- [Research notes, one per chip](DreamUpdate/research)
+- [Versions](DreamUpdate/CHANGELOG.md)
+- [Demo songs](DreamUpdate/demos)
+
+## How accurate is it?
+
+The goal was to be faithful to the hardware, not only to other emulators. Every chip says what it was compared with. Some examples:
+
+- 282 exports of normal projects are identical to the ones of the original FamiStudio.
+- The Asder PC-95 is 23.5 dB from the output pins of a real chip, in the only word that was captured.
+- The TMS5220 gives the same samples as MAME.
+
+**What we haven't checked**: nothing was played on a real console. The ADPCM mode of the VT32 is the least certain part. The loudness of several chips next to the 2A03 is unknown. If you have the hardware and something sounds wrong, please open an issue. A recording by cable would help a lot.
+
+## Good to know
+
+- Most of the new chips only play in the app and in WAV, MP3 and video. NSF files and ROMs can use the PCM of the 2A03 and the MMC5.
+- Projects that use new features can't be opened by the original FamiStudio.
+- It's tested on Windows. The Linux and Mac versions compile, but nobody has run them. The Android version isn't checked.
+
+## Build it
+
+There is no installer yet. With the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), on Windows:
+
+```
+dotnet build FamiStudio/FamiStudio.csproj -c Release
+```
+
+Then open `FamiStudio/bin/Release/net8.0/FamiStudio.exe`.
+
+## Credits
+
+- **FamiStudio**: BleuBleu and its contributors.
+- **Dream Update**: idea, research and direction by [Minitube-5601Xd](https://github.com/Minitube-5601Xd). Programming by Claude.
+- **The people who made this possible**: krzysiobal, NewRisingSun, lidnariq, Sean Riddle, Quietust, the NESdev community, MAME, emu2413, Nuked-OPLL, Furbtendulator and YukiNES.
+
+License: MIT, like the original. Some parts come from MAME and emu2413, see [the licenses](DreamUpdate/THIRD-PARTY-LICENSES.md).
+
+---
+
+*The README of the original FamiStudio:*
+
 # Welcome to the FamiStudio GitHub page
 This is the GitHub page of FamiStudio, which is intended for people wanting to view/download the source code or report bug fixes.
 

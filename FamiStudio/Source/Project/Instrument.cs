@@ -87,6 +87,8 @@ namespace FamiStudio
         public bool IsFds     => expansion == ExpansionType.Fds;
         public bool IsVrc6    => expansion == ExpansionType.Vrc6;
         public bool IsVrc7    => expansion == ExpansionType.Vrc7;
+        public bool IsYm2413  => expansion == ExpansionType.Ym2413; // Uses the same patch data as VRC7, with its own presets.
+        public bool IsOpll    => IsVrc7 || IsYm2413;
         public bool IsN163    => expansion == ExpansionType.N163;
         public bool IsS5B     => expansion == ExpansionType.S5B;
         public bool IsEpsm    => expansion == ExpansionType.EPSM;
@@ -134,6 +136,11 @@ namespace FamiStudio
             {
                 vrc7Patch = Vrc7InstrumentPatch.Bell;
                 Array.Copy(Vrc7InstrumentPatch.Infos[Vrc7InstrumentPatch.Bell].data, vrc7PatchRegs, 8);
+            }
+            else if (expansion == ExpansionType.Ym2413)
+            {
+                vrc7Patch = Ym2413InstrumentPatch.Default;
+                Array.Copy(GetOpllPatchData(vrc7Patch), vrc7PatchRegs, 8);
             }
             else if (expansion == ExpansionType.EPSM)
             {
@@ -205,6 +212,7 @@ namespace FamiStudio
                 VolumeEnvelope != null && VolumeEnvelope.Release >= 0 || 
                 WaveformRepeatEnvelope != null && WaveformRepeatEnvelope.Release >= 0 ||
                 expansion == ExpansionType.Vrc7 && channel.IsVrc7Channel ||
+                expansion == ExpansionType.Ym2413 && channel.IsYm2413Channel ||
                 expansion == ExpansionType.EPSM && channel.IsEPSMFmChannel;
         }
 
@@ -387,7 +395,7 @@ namespace FamiStudio
             {
                 vrc7Patch = value;
                 if (vrc7Patch != 0)
-                    Array.Copy(Vrc7InstrumentPatch.Infos[vrc7Patch].data, vrc7PatchRegs, 8);
+                    Array.Copy(GetOpllPatchData(vrc7Patch), vrc7PatchRegs, 8);
             }
         }
 
@@ -576,6 +584,17 @@ namespace FamiStudio
         public static string GetVrc7PatchName(int preset)
         {
             return Vrc7InstrumentPatch.Infos[preset].name;
+        }
+
+        // VRC7 or YM2413 presets, depending on the expansion of the instrument.
+        public byte[] GetOpllPatchData(int preset)
+        {
+            return IsYm2413 ? Opll.RomPatches[preset] : Vrc7InstrumentPatch.Infos[preset].data;
+        }
+
+        public string GetOpllPatchName(int preset)
+        {
+            return IsYm2413 ? Ym2413InstrumentPatch.Names[preset] : Vrc7InstrumentPatch.Infos[preset].name;
         }
 
         public static string GetEpsmPatchName(int preset)
@@ -999,6 +1018,7 @@ namespace FamiStudio
                             }
                             break;
                         case ExpansionType.Vrc7:
+                        case ExpansionType.Ym2413:
                             buffer.Serialize(ref vrc7Patch);
                             for (int i = 0; i < vrc7PatchRegs.Length; i++)
                                 buffer.Serialize(ref vrc7PatchRegs[i]);
@@ -1235,6 +1255,34 @@ namespace FamiStudio
         };
     }
 
+
+    // FamiStudio: Dream Update : the names of the 15 instruments, from the YM2413 application manual.
+    // The data is in Opll.cs.
+    public static class Ym2413InstrumentPatch
+    {
+        public const byte Custom  = 0;
+        public const byte Default = 1;
+
+        public static readonly string[] Names =
+        {
+            "Custom",
+            "Violin",
+            "Guitar",
+            "Piano",
+            "Flute",
+            "Clarinet",
+            "Oboe",
+            "Trumpet",
+            "Organ",
+            "Horn",
+            "Synthesizer",
+            "Harpsichord",
+            "Vibraphone",
+            "SynthBass",
+            "AcousticBass",
+            "ElectricGuitar"
+        };
+    }
 
     public static class EpsmInstrumentPatch
     {

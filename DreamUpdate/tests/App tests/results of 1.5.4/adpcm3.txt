@@ -1,0 +1,17 @@
+##### adpcm3
+  formula against the table of the emulator : 43008 cases, 0 different
+  chip against the rules of the emulator : 200 random runs, 704318 values compared, 0 runs with a difference
+  speech 10 kHz     : | 7783 Hz 17,1 dB, 16840 bytes, 284 ms, ends at 0/0 | 10378 Hz 19,0 dB, 22448 bytes, 295 ms, ends at 0/0 | 15566 Hz 22,1 dB, 33672 bytes, 403 ms, ends at 0/0
+  sine 440 Hz       : | 7783 Hz 25,0 dB, 2984 bytes, 61 ms, ends at 0/0 | 10378 Hz 27,8 dB, 3976 bytes, 60 ms, ends at 0/0 | 15566 Hz 31,7 dB, 5960 bytes, 85 ms, ends at 0/0
+  sine 2 kHz        : | 7783 Hz 9,7 dB, 2984 bytes, 43 ms, ends at 0/0 | 10378 Hz 15,8 dB, 3976 bytes, 61 ms, ends at 0/0 | 15566 Hz 20,3 dB, 5960 bytes, 80 ms, ends at 0/0
+  quiet sine -30 dB : | 7783 Hz 14,8 dB, 2984 bytes, 44 ms, ends at 0/0 | 10378 Hz 19,3 dB, 3976 bytes, 58 ms, ends at 0/0 | 15566 Hz 19,3 dB, 5960 bytes, 71 ms, ends at 0/0
+  loud square       : | 7783 Hz 21,8 dB, 2984 bytes, 29 ms, ends at 0/0 | 10378 Hz 23,1 dB, 3976 bytes, 37 ms, ends at 0/0 | 15566 Hz 24,6 dB, 5960 bytes, 52 ms, ends at 0/0
+  1 sample          : | 7783 Hz 15,6 dB, 16 bytes, 0 ms, ends at 0/0 | 10378 Hz 15,2 dB, 16 bytes, 0 ms, ends at 0/0 | 15566 Hz 15,5 dB, 24 bytes, 0 ms, ends at 0/0
+  empty             : nothing nothing nothing
+  NTSC period 512 (7783 Hz) : +0,04 cents, loop 6954 RMS, stopped 0,0, peak 20373
+  NTSC period 384 (10378 Hz) : -0,06 cents, loop 6968 RMS, stopped 0,0, peak 19298
+  NTSC period 256 (15566 Hz) : +0,05 cents, loop 6977 RMS, stopped 0,0, peak 19196
+  PAL  period 512 (7783 Hz) : -0,02 cents, loop 6943 RMS, stopped 0,0, peak 19813
+  PAL  period 384 (10378 Hz) : -0,02 cents, loop 6918 RMS, stopped 0,0, peak 19231
+  PAL  period 256 (15566 Hz) : -0,02 cents, loop 7003 RMS, stopped 0,0, peak 18774
+      (3895 ms)

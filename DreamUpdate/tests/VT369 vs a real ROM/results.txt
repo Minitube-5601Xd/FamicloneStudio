@@ -1,0 +1,23 @@
+4050 blocks of 25 bytes = 194400 samples of real music from the console. Overflows with each version of the rules :
+
+      506  The rules of FamiStudio (and Furbtendulator)
+    15436  codes in the other order
+    10126  without bits 6 and 7 of the header
+     7157  bit 6 = +1
+     8303  bit 7 = +1
+    11763  bit 7 = -2
+    11900  bits 6 and 7 on the first half
+     7702  halves of 16 and 32 codes
+     7371  halves of 32 and 16 codes
+     3125  predictor 3 rounds up
+     3578  predictor 3 rounds to zero
+     1574  limits to 127 instead of wrapping
+    12686  more than 8 bits
+    39831  predictors 2 and 3 swapped
+     5009  predictors 0 and 1 swapped
+
+Step table : 143 of the 256 values are used 200 times or more. Each one changed by +1 and by -1 : 286 tests,
+  286 are clearly worse, 0 about the same, 0 better.
+
+Timer set by this console : $FC30 = 976 clocks = 11003 Hz
+Mixing code (sum x2, limited, only the high byte goes to the DACs) found at 0x783d7

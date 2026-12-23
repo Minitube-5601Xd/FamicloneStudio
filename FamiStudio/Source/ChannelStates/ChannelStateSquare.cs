@@ -7,15 +7,24 @@ namespace FamiStudio
     {
         int regOffset = 0;
         int prevPeriodHi = 0x80;
+        bool vt02 = false;
 
         public ChannelStateSquare(IPlayerInterface player, int apuIdx, int channelType, int tuning, bool pal) : base(player, apuIdx, channelType, tuning, pal)
         {
-            regOffset = channelType * 4;
+            // FamiStudio: Dream Update : The VT02 XOP2 squares are identical, at $4020.
+            vt02 = ChannelType.IsVt02Channel(channelType);
+            regOffset = vt02 ?
+                NesApu.VT02_REG_OFFSET + (channelType - ChannelType.Vt02Square1) * 4 :
+                channelType * 4;
         }
 
         public override void UpdateAPU()
         {
             var duty = GetDuty();
+
+            // VT02 hardware swaps the 25% and 50% duty cycles, write what gives the selected duty.
+            if (vt02)
+                duty = Vt02Apu.SwapDuty(duty);
 
             if (note.IsStop)
             {

@@ -21,6 +21,11 @@
     FAMISTUDIO_USE_INSTRUMENT_EXTENDED_RANGE = 1
     FAMISTUDIO_USE_FDS_AUTOMOD               = 1
 
+    ; FamiStudio PCM Edition : the PCM drivers are built with -D FAMISTUDIO_USE_PCM=1 and 
+    ; -D FAMISTUDIO_PCM_WINDOW_HI=<DPCM page address>. The DPCM page is shared with the PCM banks.
+    ; The MMC5 PCM drivers are built with -D FAMISTUDIO_USE_MMC5_PCM=1 instead, and map the PCM banks at $8000, on top of
+    ; the song data, while famistudio_pcm_update runs. The DPCM page stays mapped for the DPCM channel.
+
     .define FAMISTUDIO_CA65_ZP_SEGMENT   ZEROPAGE
     .define FAMISTUDIO_CA65_RAM_SEGMENT  RAM
     .define FAMISTUDIO_CA65_CODE_SEGMENT CODE
@@ -37,6 +42,9 @@
 
     .ifdef FAMISTUDIO_MULTI_EXPANSION
         .include "../../SoundEngine/famistudio_multi_ca65.s"
+        ; FamiStudio PCM Edition : the multi-expansion engine has no PCM.
+        FAMISTUDIO_USE_PCM = 0
+        FAMISTUDIO_USE_MMC5_PCM = 0
     .else
         .include "../../SoundEngine/famistudio_ca65.s"
     .endif
@@ -138,6 +146,9 @@ nsf_song_table_idx: .res 1
 
 .proc nsf_play
 .ifdef FAMISTUDIO
+.if ::FAMISTUDIO_USE_PCM
+    jsr famistudio_pcm_update ; First, so the samples always play at the same time in the frame.
+.endif
     jsr famistudio_update
 .else
     jsr FamiToneUpdate
@@ -170,6 +181,24 @@ nsf_song_table:      .res 252
     sta $5ff8, x
     rts
 .endproc
+
+.if ::FAMISTUDIO_USE_MMC5_PCM
+; The PCM banks are after the DPCM banks, same numbering.
+.proc famistudio_mmc5_pcm_bank_callback
+    clc
+    adc nsf_dpcm_page_start
+    sta $5ff8
+    rts
+.endproc
+
+; Maps the first bank of the song again.
+.proc famistudio_mmc5_pcm_restore_callback
+    ldx nsf_song_table_idx
+    lda nsf_song_table+0, x
+    sta $5ff8
+    rts
+.endproc
+.endif
 .endif
 
 .segment "VECTORS"

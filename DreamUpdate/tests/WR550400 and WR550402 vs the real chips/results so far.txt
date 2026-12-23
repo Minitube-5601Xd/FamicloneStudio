@@ -1,0 +1,85 @@
+entry at 00618: flags F, bits 512, start 00708
+  data  00708: 128 codes, 4014.1 per second, count of each code [38, 4, 1, 48, 24, 0, 0, 1, 11, 0, 0, 0, 1, 0, 0, 0]
+entry at 00640: flags F, bits 65536, start 114E8
+  data  114E8: 16384 codes, 4014.3 per second, count of each code [2089, 1943, 1521, 1071, 702, 423, 265, 263, 2005, 1913, 1433, 1107, 731, 414, 224, 280]
+entry at 00668: flags F, bits 6176, start 214E8
+  data  214E8: 1544 codes, 4014.0 per second, count of each code [196, 181, 145, 119, 50, 38, 23, 23, 177, 193, 138, 121, 64, 38, 17, 21]
+entry at 00690: flags F, bits 512, start 00908
+  data  00908: 128 codes, 4012.6 per second, count of each code [7, 1, 0, 0, 0, 0, 0, 0, 39, 2, 10, 43, 25, 0, 1, 0]
+entry at 006B8: flags F, bits 12288, start F0000
+  data  F0000: 3072 codes, 4010.2 per second, count of each code [3072, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+entry at 006E0: flags 0, bits 0, start 00000
+entry at 00488: flags F, bits 512, start 00708
+  data  00708: 128 codes, 4013.3 per second, count of each code [38, 4, 1, 48, 24, 0, 0, 1, 11, 0, 0, 0, 1, 0, 0, 0]
+entry at 004B0: flags F, bits 3552, start 0F568
+  data  0F568: 888 codes, 4014.2 per second, count of each code [109, 113, 68, 56, 40, 14, 13, 27, 117, 104, 74, 67, 39, 15, 12, 20]
+entry at 004D8: flags F, bits 512, start 00908
+  data  00908: 128 codes, 4012.3 per second, count of each code [7, 1, 0, 0, 0, 0, 0, 0, 39, 2, 10, 43, 25, 0, 1, 0]
+entry at 00500: flags F, bits 12288, start F0000
+  data  F0000: 3072 codes, 4009.2 per second, count of each code [3072, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+entry at 00528: flags 0, bits 0, start 00000
+entry at 000A0: flags F, bits 512, start 00708
+  data  00708: 128 codes, 4022.1 per second, count of each code [38, 4, 1, 48, 24, 0, 0, 1, 11, 0, 0, 0, 1, 0, 0, 0]
+entry at 000C8: flags F, bits 9536, start 00B08
+  data  00B08: 2384 codes, 4022.6 per second, count of each code [269, 252, 215, 182, 116, 69, 38, 43, 271, 256, 240, 188, 112, 82, 39, 12]
+entry at 000F0: flags F, bits 512, start 00908
+  data  00908: 128 codes, 4020.6 per second, count of each code [7, 1, 0, 0, 0, 0, 0, 0, 39, 2, 10, 43, 25, 0, 1, 0]
+entry at 00118: flags F, bits 12288, start F0000
+  data  F0000: 3072 codes, 4018.1 per second, count of each code [3072, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+entry at 00140: flags 0, bits 0, start 00000
+entry at 00230: flags F, bits 512, start 00708
+  data  00708: 128 codes, 4012.6 per second, count of each code [38, 4, 1, 48, 24, 0, 0, 1, 11, 0, 0, 0, 1, 0, 0, 0]
+entry at 00258: flags F, bits 12928, start 05828
+  data  05828: 3232 codes, 4013.8 per second, count of each code [399, 352, 282, 259, 140, 91, 51, 48, 382, 357, 313, 238, 152, 68, 57, 43]
+entry at 00280: flags F, bits 512, start 00908
+  data  00908: 128 codes, 4011.9 per second, count of each code [7, 1, 0, 0, 0, 0, 0, 0, 39, 2, 10, 43, 25, 0, 1, 0]
+entry at 002A8: flags F, bits 12288, start F0000
+  data  F0000: 3072 codes, 4009.3 per second, count of each code [3072, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+entry at 002D0: flags 0, bits 0, start 00000
+entry at 00168: flags F, bits 512, start 00708
+  data  00708: 128 codes, 4012.9 per second, count of each code [38, 4, 1, 48, 24, 0, 0, 1, 11, 0, 0, 0, 1, 0, 0, 0]
+entry at 00190: flags F, bits 10208, start 03048
+  data  03048: 2552 codes, 4013.7 per second, count of each code [283, 253, 269, 191, 134, 71, 30, 50, 287, 262, 251, 189, 133, 75, 41, 33]
+entry at 001B8: flags F, bits 512, start 00908
+  data  00908: 128 codes, 4011.9 per second, count of each code [7, 1, 0, 0, 0, 0, 0, 0, 39, 2, 10, 43, 25, 0, 1, 0]
+entry at 001E0: flags F, bits 12288, start F0000
+  data  F0000: 3072 codes, 4009.4 per second, count of each code [3072, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+entry at 00208: flags 0, bits 0, start 00000
+entry at 002F8: flags F, bits 512, start 00708
+  data  00708: 128 codes, 4012.7 per second, count of each code [38, 4, 1, 48, 24, 0, 0, 1, 11, 0, 0, 0, 1, 0, 0, 0]
+entry at 00320: flags F, bits 5312, start 08AA8
+  data  08AA8: 1328 codes, 4012.8 per second, count of each code [196, 169, 130, 90, 45, 41, 14, 18, 175, 128, 99, 83, 61, 34, 22, 23]
+entry at 00348: flags F, bits 512, start 00908
+  data  00908: 128 codes, 4010.7 per second, count of each code [7, 1, 0, 0, 0, 0, 0, 0, 39, 2, 10, 43, 25, 0, 1, 0]
+entry at 00370: flags F, bits 12288, start F0000
+  data  F0000: 3072 codes, 4009.1 per second, count of each code [3072, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+entry at 00398: flags 0, bits 0, start 00000
+entry at 003C0: flags F, bits 512, start 00708
+  data  00708: 128 codes, 4012.7 per second, count of each code [38, 4, 1, 48, 24, 0, 0, 1, 11, 0, 0, 0, 1, 0, 0, 0]
+entry at 003E8: flags F, bits 22016, start 09F68
+  data  09F68: 5504 codes, 4013.1 per second, count of each code [728, 645, 499, 388, 211, 153, 77, 102, 607, 647, 506, 420, 222, 134, 71, 94]
+entry at 00410: flags F, bits 512, start 00908
+  data  00908: 128 codes, 4011.6 per second, count of each code [7, 1, 0, 0, 0, 0, 0, 0, 39, 2, 10, 43, 25, 0, 1, 0]
+entry at 00438: flags F, bits 12288, start F0000
+  data  F0000: 3072 codes, 4009.1 per second, count of each code [3072, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+entry at 00460: flags 0, bits 0, start 00000
+entry at 00550: flags F, bits 512, start 00708
+  data  00708: 128 codes, 4012.3 per second, count of each code [38, 4, 1, 48, 24, 0, 0, 1, 11, 0, 0, 0, 1, 0, 0, 0]
+entry at 00578: flags F, bits 4512, start 10348
+  data  10348: 1128 codes, 4013.1 per second, count of each code [161, 125, 96, 75, 51, 22, 15, 22, 180, 116, 93, 62, 43, 24, 20, 23]
+entry at 005A0: flags F, bits 512, start 00908
+  data  00908: 128 codes, 4011.4 per second, count of each code [7, 1, 0, 0, 0, 0, 0, 0, 39, 2, 10, 43, 25, 0, 1, 0]
+entry at 005C8: flags F, bits 12288, start F0000
+  data  F0000: 3072 codes, 4009.1 per second, count of each code [3072, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+entry at 005F0: flags 0, bits 0, start 00000
+
+The jumps of the recording against the ones of an IMA decoder (1 = the same):
+  sound 114E8: 0.325 at -7.25 codes
+  sound 214E8: 0.750 at -5.08 codes
+  sound 0F568: 0.287 at -27.33 codes
+  sound 00B08: 0.363 at -7.58 codes
+  sound 05828: 0.937 at -6.92 codes
+  sound 03048: 0.625 at -7.00 codes
+  sound 08AA8: 0.538 at -6.67 codes
+  sound 09F68: 0.463 at -7.17 codes
+  sound 10348: 0.329 at -6.58 codes

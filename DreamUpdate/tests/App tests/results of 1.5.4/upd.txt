@@ -1,0 +1,5 @@
+##### upd
+  1 s of speech in 3 samples : 9059 bytes -> ÊPD7755C 8,8 / 12 KB
+  3 s of speech in 3 samples : 26975 bytes -> ÊPD7756C 26,3 / 32 KB
+  5 s of speech in 3 samples : 44891 bytes -> ÊPD7756C 43,8 / 32 KB !
+      (600 ms)

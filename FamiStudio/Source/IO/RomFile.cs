@@ -20,6 +20,7 @@ namespace FamiStudio
 
         const int RomSongDataStart    = 0x8000;
         const int RomBankSize         = 0x2000; // Most expansions have 8KB banks.
+        const int RomPcmReservedCycles = 7000;  // FamiStudio: Dream Update : must match FAMISTUDIO_PCM_RESERVED_CYCLES in Rom/make_pcm.bat.
         const int RomBankSizeVrc6     = 0x4000; // VRC6 uses 16KB banks.
         const int RomPrgAndTocSize    = 0x2000; // 6.5KB of code + TOC + vectors. 
         const int RomTocOffset        = 0x1800; // Table of content is right after the code at F800
@@ -36,6 +37,9 @@ namespace FamiStudio
 
         public unsafe bool Save(Project originalProject, string filename, int[] songIds, string name, string author, bool pal)
         {
+            if (!originalProject.CheckExpansionsForExport("ROM"))
+                return false;
+
 #if !DEBUG
             try
 #endif
@@ -72,11 +76,23 @@ namespace FamiStudio
                 var prgBytes    = new byte[RomPrgAndTocSize];
                 var chrBytes    = new byte[RomChrSize];
 
+                // FamiStudio: Dream Update : 7-bit PCM ROMs only exist for the 2A03 (no expansion audio).
+                var usePcm = project.UsesPcm && !project.UsesAnyExpansionAudio;
+
+                if (project.UsesPcm && !usePcm)
+                {
+                    Log.LogMessage(LogSeverity.Warning, "7-bit PCM is only supported in ROM export without expansion audio, PCM keys will be exported as regular DPCM.");
+                }
+
+                // FamiStudio: Dream Update : ROMs with the 8-bit PCM channel of the MMC5, only used when a song has notes on it.
+                var useMmc5Pcm = project.UsesMmc5Pcm;
+
                 // Load ROM header (16 bytes) + code/tiles (12KB).
                 var romName = "FamiStudio.Rom.rom";
                 var expSuffix = project.UsesAnyExpansionAudio ? $"_{ExpansionType.InternalNames[project.SingleExpansion].ToLower()}{(project.UsesN163Expansion ? $"_{project.ExpansionNumN163Channels}ch" : "")}" : "";
 
                 romName += expSuffix;
+                romName += usePcm || useMmc5Pcm ? "_pcm" : "";
                 romName += pal ? "_pal" : "_ntsc";
                 romName += project.UsesFamiTrackerTempo ? "_famitracker" : "";
                 romName += ".nes";
@@ -111,9 +127,21 @@ namespace FamiStudio
                 var bankSizeInKB = RomBankSize / 1024;
                 var numDpcmBanks = 0;
 
+                var pcmLayout = (PcmBankLayout)null;
+                var numPcmBanks = 0;
+
                 if (project.UsesSamples)
                 {
                     numDpcmBanks = project.AutoAssignSamplesBanks(bankSize, out _);
+
+                    // FamiStudio: Dream Update : PCM banks go right after the DPCM banks (same bank numbering, also mapped at c000).
+                    if (usePcm || useMmc5Pcm)
+                    {
+                        // DMC bridges fill the pauses of the PCM loop, see PcmBankLayout.
+                        pcmLayout = PcmBankLayout.Build(project, bankSize, numDpcmBanks, new PcmBridgeSettings() { Pal = pal, ReservedCycles = RomPcmReservedCycles }, useMmc5Pcm);
+                        numPcmBanks = pcmLayout.NumBanks;
+                        Log.LogMessage(LogSeverity.Info, $"Allocating {numPcmBanks} bank(s) ({numPcmBanks * bankSize} bytes) for {pcmLayout.NumSamples} {(useMmc5Pcm ? "8-bit MMC5" : "7-bit")} PCM sample(s) and {pcmLayout.NumBridges} DMC bridge(s).");
+                    }
                 }
 
                 // Export each song individually, build TOC at the same time.
@@ -126,7 +154,7 @@ namespace FamiStudio
                     }
 
                     var song = project.Songs[i];
-                    var songBytes = new FamitoneMusicFile(FamiToneKernel.FamiStudio, false).GetBytes(project, new int[] { song.Id }, RomSongDataStart, bankSize, DpcmExportMode.All, false, RomDpcmStart, pal ? MachineType.PAL : MachineType.NTSC); 
+                    var songBytes = new FamitoneMusicFile(FamiToneKernel.FamiStudio, false).GetBytes(project, new int[] { song.Id }, RomSongDataStart, bankSize, DpcmExportMode.All, false, RomDpcmStart, pal ? MachineType.PAL : MachineType.NTSC, pcmLayout); 
 
                     if (songBytes.Length > MaxSongSize)
                     {
@@ -152,7 +180,7 @@ namespace FamiStudio
                             {
                                 songBank = j;
                                 songAddr = RomSongDataStart + songBanks[j].Count;
-                                songBytes = new FamitoneMusicFile(FamiToneKernel.FamiStudio, false).GetBytes(project, new int[] { song.Id }, songAddr, bankSize, DpcmExportMode.All, false, RomDpcmStart, pal ? MachineType.PAL : MachineType.NTSC); 
+                                songBytes = new FamitoneMusicFile(FamiToneKernel.FamiStudio, false).GetBytes(project, new int[] { song.Id }, songAddr, bankSize, DpcmExportMode.All, false, RomDpcmStart, pal ? MachineType.PAL : MachineType.NTSC, pcmLayout); 
                                 Debug.Assert(songBytes.Length <= freeSpace);
                                 foundExistingBank = true;
                                 break;
@@ -195,7 +223,14 @@ namespace FamiStudio
 
                 var numCodeBanks = 1;
                 var numPaddingBanks = 0;
-                var romSizeInKb  = (numCodeBanks + numDpcmBanks) * bankSizeInKB + (songBanks.Count * songBankSizeInKB);
+                var romSizeInKb  = (numCodeBanks + numDpcmBanks + numPcmBanks) * bankSizeInKB + (songBanks.Count * songBankSizeInKB);
+
+                // FamiStudio: Dream Update : MMC5 can address 1MB of PRG.
+                if ((usePcm || useMmc5Pcm) && romSizeInKb > 1024)
+                {
+                    Log.LogMessage(LogSeverity.Error, $"PCM samples are too large for a ROM ({pcmLayout.TotalSize} bytes), the limit is 1MB for everything. Try lowering the sample rate of the samples played as PCM.");
+                    return false;
+                }
 
                 // Add extra empty banks if we haven't reached the minimum or if not a power-of-two.
                 while (romSizeInKb < MinRomSizeInKB || Utils.NextPowerOfTwo(romSizeInKb) != romSizeInKb)
@@ -239,6 +274,11 @@ namespace FamiStudio
 
                     Utils.PadToNextBank(ref dpcmBankBytes, bankSize);
                     romBytes.AddRange(dpcmBankBytes);
+                }
+
+                for (int i = 0; i < numPcmBanks; i++)
+                {
+                    romBytes.AddRange(pcmLayout.GetBankData(i));
                 }
 
                 for (int i = 0; i < numPaddingBanks; i++)

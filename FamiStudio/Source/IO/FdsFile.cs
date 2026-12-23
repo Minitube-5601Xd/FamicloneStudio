@@ -84,6 +84,9 @@ namespace FamiStudio
 
         public unsafe bool Save(Project originalProject, string filename, int[] songIds, string name, string author, bool pal)
         {
+            if (!originalProject.CheckExpansionsForExport("FDS"))
+                return false;
+
             try
             {
                 if (songIds.Length == 0)

@@ -36,6 +36,8 @@ namespace FamiStudio
         private Dictionary<Envelope, string> instrumentArpeggioNames = new Dictionary<Envelope, string>();
         private Dictionary<Instrument, int> instrumentIndices = new Dictionary<Instrument, int>();
         private Dictionary<DPCMSampleMapping, int> sampleMappingIndices = new Dictionary<DPCMSampleMapping, int>();
+        private Dictionary<DPCMSampleMapping, int> mmc5SampleMappingIndices = new Dictionary<DPCMSampleMapping, int>(); // FamiStudio: Dream Update : same, for the MMC5 PCM channel.
+        private PcmBankLayout pcmLayout; // FamiStudio: Dream Update : non-null when the target sound engine plays 7-bit PCM.
         private string noArpeggioEnvelopeName;
 
         private int kernel = FamiToneKernel.FamiStudio;
@@ -152,6 +154,9 @@ namespace FamiStudio
             }
         }
 
+        // FamiStudio: Dream Update : true when exporting for a sound engine that plays the MMC5 PCM channel.
+        private bool Mmc5PcmSupported => pcmLayout != null && pcmLayout.IsMmc5;
+
         private void GatherDPCMMappings(int dmcExportMode, bool exportUnusedMappings)
         {
             if (project.UsesSamples)
@@ -165,6 +170,21 @@ namespace FamiStudio
                     // TODO : Sort them by number of uses and favor the most commonly used ones for single-byte notes.
                     foreach (var song in project.Songs)
                     {
+                        // FamiStudio: Dream Update : the MMC5 PCM channel uses its own entries of the same table.
+                        if (Mmc5PcmSupported)
+                        {
+                            var pcmChannel = song.GetChannelByType(ChannelType.Mmc5Dpcm);
+
+                            for (var it = pcmChannel.GetSparseNoteIterator(song.StartLocation, song.EndLocation, NoteFilter.Musical); !it.Done; it.Next())
+                            {
+                                var mapping = it.Note.Instrument?.GetDPCMMapping(it.Note.Value);
+                                if (mapping != null && pcmLayout.GetSampleLocation(mapping.Sample, out _, out _, out _))
+                                    mmc5SampleMappingIndices[mapping] = 0;
+                            }
+
+                            maxMappings = MaxDPMCSampleMappingsExt - mmc5SampleMappingIndices.Count;
+                        }
+
                         var channel = song.Channels[ChannelType.Dpcm];
 
                         for (var it = channel.GetSparseNoteIterator(song.StartLocation, song.EndLocation, NoteFilter.Musical); !it.Done; it.Next())
@@ -881,10 +901,32 @@ namespace FamiStudio
                 Array.Sort(sortedUniqueMappings, DPCMMappingSort);
 
                 var noteValue = kernel == FamiToneKernel.FamiStudio ? SingleByteNoteMin + 1 : 1;
+                var pcmWarningShown = false;
 
                 for (int i = 0; i < sortedUniqueMappings.Length; i++)
                 {
                     var mapping = sortedUniqueMappings[i];
+
+                    // FamiStudio: Dream Update : PCM entries use the same 5 bytes, see famistudio_pcm_start in the engine.
+                    if (mapping.Pcm && kernel == FamiToneKernel.FamiStudio && project.SoundEngineUsesDpcmBankSwitching && pcmLayout != null && !pcmLayout.IsMmc5 &&
+                        pcmLayout.GetSampleLocation(mapping.Sample, out var pcmBank, out var pcmPage, out var pcmOffset))
+                    {
+                        // Byte 1 and 3 : slot and bank of the first DMC bridge for this mapping ($ff = no bridges).
+                        var pcmPitchAndLoop = 0x80 | mapping.Pitch | ((mapping.Loop ? 1 : 0) << 6);
+                        pcmLayout.GetBridgeLocation(mapping, out var bridgeBank, out var bridgeSlot);
+                        size += 5;
+                        lines.Add($"\t{db} {hexp}{pcmPage:x2},{hexp}{bridgeSlot:x2},{hexp}{pcmPitchAndLoop:x2},{hexp}{bridgeBank:x2},{hexp}{pcmBank:x2} ; {i:x2} {mapping.Sample.Name} (Pitch:{mapping.Pitch}, 7-bit PCM)");
+                        sampleMappingIndices[mapping] = noteValue & 0xff;
+                        noteValue++;
+                        continue;
+                    }
+
+                    if (mapping.Pcm && !pcmWarningShown)
+                    {
+                        Log.LogMessage(LogSeverity.Warning, $"DPCM keys mapped as 7-bit PCM are exported as regular DPCM, 7-bit PCM is only supported by NSF and ROM export without expansion audio.");
+                        pcmWarningShown = true;
+                    }
+
                     var offset = project.GetSampleBankOffset(mapping.Sample);
 
                     var sampleOffset = Math.Max(0, offset) >> 6;
@@ -914,6 +956,24 @@ namespace FamiStudio
 
                     sampleMappingIndices[mapping] = noteValue & 0xff;
                     noteValue++;
+                }
+
+                // FamiStudio: Dream Update : MMC5 PCM entries, see famistudio_pcm_start in the engine.
+                if (Mmc5PcmSupported)
+                {
+                    var mmc5Mappings = mmc5SampleMappingIndices.Keys.ToArray();
+                    Array.Sort(mmc5Mappings, DPCMMappingSort);
+
+                    foreach (var mapping in mmc5Mappings)
+                    {
+                        pcmLayout.GetSampleLocation(mapping.Sample, out var pcmBank, out var pcmPage, out _);
+
+                        var pcmPitchAndLoop = 0x80 | mapping.Pitch | ((mapping.Loop ? 1 : 0) << 6);
+                        size += 5;
+                        lines.Add($"\t{db} {hexp}{pcmPage:x2},{hexp}00,{hexp}{pcmPitchAndLoop:x2},{hexp}ff,{hexp}{pcmBank:x2} ; {noteValue - SingleByteNoteMin - 1:x2} {mapping.Sample.Name} (Pitch:{mapping.Pitch}, 8-bit MMC5 PCM)");
+                        mmc5SampleMappingIndices[mapping] = noteValue & 0xff;
+                        noteValue++;
+                    }
                 }
             }
 
@@ -1448,7 +1508,7 @@ namespace FamiStudio
                                     // TODO: Remove note entirely after a slide that matches the next note with no attack.
                                     channelData.Add($"{hexp}{OpcodeDisableAttack:x2}+");
                                 }
-                                else if (!channel.IsDpcmChannel)
+                                else if (!channel.IsSampleChannel)
                                 {
                                     // If there FDS speed/depth was previously overridden (but is not this frame) and we have an attack,
                                     // we need to rebind the instrument to set the correct speed/depth again. This is pretty wasteful since
@@ -1480,7 +1540,7 @@ namespace FamiStudio
                                     }
                                 }
 
-                                if (note.Instrument != instrument && !channel.IsDpcmChannel)
+                                if (note.Instrument != instrument && !channel.IsSampleChannel)
                                 {
                                     // Change saw volume if needed.
                                     if (channel.Type == ChannelType.Vrc6Saw && sawVolume != note.Instrument.Vrc6SawMasterVolume)
@@ -1584,7 +1644,7 @@ namespace FamiStudio
                                 {
                                     var noteValue = (int)note.Value;
 
-                                    if (channel.IsDpcmChannel && note.IsMusical)
+                                    if (channel.IsSampleChannel && note.IsMusical)
                                     {
                                         noteValue = kernel == FamiToneKernel.FamiStudio ? SingleByteNoteMin + 1 : 1;
 
@@ -1592,7 +1652,7 @@ namespace FamiStudio
                                         {
                                             var mapping = note.Instrument.GetDPCMMapping(note.Value);
                                             if (mapping != null)
-                                                sampleMappingIndices.TryGetValue(mapping, out noteValue);
+                                                (channel.IsDpcmChannel ? sampleMappingIndices : mmc5SampleMappingIndices).TryGetValue(mapping, out noteValue);
                                         }
                                     }
 
@@ -2147,7 +2207,7 @@ namespace FamiStudio
                 foreach (var channel in song.Channels)
                 {
                     // DPCM channel doesn;t actually uses real instruments.
-                    if (channel.IsDpcmChannel)
+                    if (channel.IsSampleChannel)
                         continue;
 
                     var prevInstrument = (Instrument)null;
@@ -2293,10 +2353,23 @@ namespace FamiStudio
                 Debug.Assert(kernel == FamiToneKernel.FamiStudio);
 
                 // HACK : We always pretend to have 8 channels to keep the driver code simple.
+                // FamiStudio: Dream Update : only the expansions the sound engine knows.
+                var engineMask = ExpansionType.AllMask & ~ExpansionType.AppOnlyMask;
                 if (project.UsesEPSMExpansion)
-                    project.SetExpansionAudioMask(ExpansionType.AllMask, 8, false);
+                    project.SetExpansionAudioMask(engineMask, 8, false);
                 else
-                    project.SetExpansionAudioMask(ExpansionType.AllMask & ~(ExpansionType.EPSMMask), 8, false);
+                    project.SetExpansionAudioMask(engineMask & ~(ExpansionType.EPSMMask), 8, false);
+            }
+
+            // FamiStudio: Dream Update : only the NSF and ROM drivers built with FAMISTUDIO_USE_MMC5_PCM have
+            // the MMC5 PCM channel. Done last, since changing the expansion mask above creates the channels again.
+            if (project.UsesMmc5Expansion && !Mmc5PcmSupported)
+            {
+                if (log && originalProject.UsesMmc5Pcm)
+                    Log.LogMessage(LogSeverity.Warning, "The MMC5 PCM channel is only supported in NSF (FamiStudio engine) and ROM exports that use the MMC5 as the only expansion, it will be silent.");
+
+                foreach (var song in project.Songs)
+                    song.RemoveMmc5PcmChannelForExport();
             }
 
             if (kernel == FamiToneKernel.FamiStudio)
@@ -2397,6 +2470,9 @@ namespace FamiStudio
 
         public bool Save(Project originalProject, int[] songIds, int format, int maxDpcmBankSize, bool separateSongs, string filename, string dmcFilename, int dmcExportMode, bool exportUnusedMappings, string includeFilename, int machine)
         {
+            if (!originalProject.CheckExpansionsForExport("Sound engine"))
+                return false;
+
             this.machine = machine;
 
             SetupProject(originalProject, songIds, dmcExportMode);
@@ -2620,8 +2696,9 @@ namespace FamiStudio
         }
 
         // HACK: This is pretty stupid. We write the ASM and parse it to get the bytes. Kind of backwards.
-        public byte[] GetBytes(Project project, int[] songIds, int songOffset, int dpcmBankSize, int dpcmExportMode, bool dpcmExportUnusedMappings, int dpcmOffset, int machine)
+        public byte[] GetBytes(Project project, int[] songIds, int songOffset, int dpcmBankSize, int dpcmExportMode, bool dpcmExportUnusedMappings, int dpcmOffset, int machine, PcmBankLayout pcmBankLayout = null)
         {
+            pcmLayout = pcmBankLayout;
             var tempFolder = Utils.GetTemporaryDirectory();
             var tempAsmFilename = Path.Combine(tempFolder, "nsf.asm");
             var tempDmcFilename = Path.Combine(tempFolder, "nsf.dmc");

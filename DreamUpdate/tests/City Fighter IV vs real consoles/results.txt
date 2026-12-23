@@ -1,0 +1,139 @@
+== famicom
+  s=h[i:i+n]; S=np.abs(np.fft.rfft((s-s.mean())*np.hanning(n),4*n)); fr=np.fft.rfftfreq(4*n,1/fs); m=(fr>2600)&(fr<4600); k=np.argmax(S[m]); pk=S[m][k]; R.append((pk/np.median(S[m]),fr[m][k],i/fs,np.sqrt(np.mean(x[i:i+n]**2)),np.abs(x[i:i+n]).max()))
+famicom.wav frames 2223 with a clear line 14 total rms 0.026 peak 0.411
+  most common lines: [(3880, 5), (3580, 3), (3600, 3), (3620, 2)]
+   strength    34 line  3585.9 Hz at  49.79 s rms 0.092 peak 0.317
+   strength    34 line  3591.8 Hz at  45.65 s rms 0.090 peak 0.326
+   strength    32 line  3613.8 Hz at  68.52 s rms 0.087 peak 0.305
+   strength    29 line  3613.8 Hz at  68.48 s rms 0.102 peak 0.305
+   strength    27 line  3637.2 Hz at  32.85 s rms 0.089 peak 0.253
+   strength    26 line  3899.4 Hz at  92.12 s rms 0.000 peak 0.001
+   strength    26 line  3900.9 Hz at  92.20 s rms 0.000 peak 0.001
+   strength    26 line  3899.4 Hz at  92.16 s rms 0.000 peak 0.001
+== famicom.l
+famicom.wav voice frames 127 of 4450
+  rate median 3615.2  quartiles 3600.6 - 3627.0
+  rms voice median 0.063 p90 0.102 | rest median 0.048 p90 0.119
+  peak-to-peak voice p90 0.558 | rest p90 0.606
+  passages (s): [(25.5, 26.0, 9), (32.4, 32.9, 10), (33.6, 34.3, 10), (37.1, 37.9, 19), (41.9, 42.1, 10), (45.2, 45.8, 9), (49.3, 49.9, 11), (52.1, 52.6, 12), (60.6, 61.1, 8), (63.6, 63.9, 10), (68.1, 68.9, 11), (71.9, 72.4, 7)]
+== famicom.rc
+famicom.wav frames 49
+  sample rate 3616.0  agreement voice/mirror 0.79
+  f       [275, 425, 575, 725, 875, 1025, 1175, 1325, 1475, 1625, 1775]
+  H(R-f)/H(f) [0.482, 0.509, 0.517, 0.785, 0.774, 0.963, 0.903, 0.715, 0.781, 0.931, 0.949]
+  H(R+f)/H(f) [0.47, 0.495, 0.49, 0.695, 0.669, 0.694, 0.736, 0.565, 0.518, 0.608, 0.507]
+  lower mirror: first-order filter at 2232 Hz (error 0.156)
+  upper mirror: first-order filter at 2992 Hz (error 0.171)
+== famicom.fit
+famicom.wav windows 14 best filter per window [1800, 3700, 2400, 900, 1200, 1800, 1200, 2800, 1800, 2800, 600, 1200, 900, 900]
+   average misfit in dB {600: -18.5, 900: -18.8, 1200: -19.1, 1500: -19.2, 1800: -19.2, 2100: -19.1, 2400: -19.0, 2800: -18.9, 3200: -18.6, 3700: -18.3, 4300: -17.8, 5000: -17.4, 6000: -17.0, 8000: -16.4, 12000: -15.7, 20000: -15.1}
+== famicom.mix
+famicom matching pieces 4 of 67  music level City Fighter IV / Master Fighter II: median 0.042
+    [(0.82, 72.96, 83.29, 0.04), (0.81, 72.0, 83.39, 0.04), (0.79, 71.04, 83.29, 0.04), (0.78, 73.92, 84.25, 0.05), (0.66, 70.08, 82.52, 0.03), (0.65, 68.16, 56.23, 0.02), (0.64, 32.64, 89.62, 0.02)]
+    peak-to-peak (50 ms): Master Fighter II p50 0.374 p90 0.529 p99 0.658 | City Fighter IV p50 0.018 p90 0.333 p99 0.609
+== avfamicom
+avfamicom.wav frames 2176 with a clear line 122 total rms 0.030 peak 0.475
+  most common lines: [(3880, 91), (3600, 11), (3900, 9), (3580, 8)]
+   strength    45 line  3899.4 Hz at   0.17 s rms 0.001 peak 0.001
+   strength    44 line  3900.9 Hz at   0.47 s rms 0.001 peak 0.001
+   strength    44 line  3899.4 Hz at   0.43 s rms 0.001 peak 0.001
+   strength    44 line  3899.4 Hz at   0.26 s rms 0.001 peak 0.001
+   strength    44 line  3899.4 Hz at   0.77 s rms 0.001 peak 0.001
+   strength    44 line  3899.4 Hz at   0.34 s rms 0.001 peak 0.001
+   strength    44 line  3899.4 Hz at   0.55 s rms 0.001 peak 0.001
+   strength    44 line  3899.4 Hz at   0.30 s rms 0.001 peak 0.001
+== avfamicom.l
+avfamicom.wav voice frames 220 of 4356
+  rate median 3597.7  quartiles 3591.8 - 3618.2
+  rms voice median 0.078 p90 0.118 | rest median 0.042 p90 0.114
+  peak-to-peak voice p90 0.597 | rest p90 0.602
+  passages (s): [(24.6, 25.6, 14), (28.2, 28.8, 12), (34.9, 35.7, 14), (40.7, 41.2, 10), (45.5, 45.9, 19), (46.5, 47.1, 11), (48.8, 49.4, 11), (55.3, 55.8, 9), (57.4, 57.9, 11), (59.5, 60.1, 12), (67.0, 67.5, 9), (71.6, 72.0, 18), (75.9, 76.6, 19), (77.2, 77.9, 20)]
+== avfamicom.rc
+avfamicom.wav frames 89
+  sample rate 3599.9  agreement voice/mirror 0.79
+  f       [275, 425, 575, 725, 875, 1025, 1175, 1325, 1475, 1625, 1775]
+  H(R-f)/H(f) [0.494, 0.517, 0.54, 0.819, 0.81, 0.942, 0.928, 0.629, 0.866, 0.763, 0.809]
+  H(R+f)/H(f) [0.514, 0.534, 0.534, 0.76, 0.71, 0.762, 0.868, 0.602, 0.662, 0.566, 0.55]
+  lower mirror: first-order filter at 2281 Hz (error 0.188)
+  upper mirror: first-order filter at 3484 Hz (error 0.183)
+== avfamicom.fit
+avfamicom.wav windows 14 best filter per window [2800, 3200, 2400, 2400, 2800, 1800, 600, 3200, 3200, 3200, 2800, 1200, 1200, 1800]
+   average misfit in dB {600: -16.8, 900: -17.2, 1200: -17.6, 1500: -17.9, 1800: -18.0, 2100: -18.0, 2400: -18.0, 2800: -18.0, 3200: -17.9, 3700: -17.6, 4300: -17.3, 5000: -17.1, 6000: -16.8, 8000: -16.2, 12000: -15.6, 20000: -15.0}
+== avfamicom.mix
+avfamicom matching pieces 3 of 61  music level City Fighter IV / Master Fighter II: median 0.028
+    [(0.82, 59.52, 89.94, 0.03), (0.8, 58.56, 89.71, 0.03), (0.79, 60.48, 89.9, 0.03), (0.74, 55.68, 85.16, 0.02), (0.71, 57.6, 89.0, 0.03), (0.61, 56.64, 86.12, 0.02), (0.57, 22.08, 22.31, 0.04)]
+    peak-to-peak (50 ms): Master Fighter II p50 0.377 p90 0.529 p99 0.674 | City Fighter IV p50 0.021 p90 0.390 p99 0.629
+== dendy2
+  s=h[i:i+n]; S=np.abs(np.fft.rfft((s-s.mean())*np.hanning(n),4*n)); fr=np.fft.rfftfreq(4*n,1/fs); m=(fr>2600)&(fr<4600); k=np.argmax(S[m]); pk=S[m][k]; R.append((pk/np.median(S[m]),fr[m][k],i/fs,np.sqrt(np.mean(x[i:i+n]**2)),np.abs(x[i:i+n]).max()))
+dendy2.wav frames 3817 with a clear line 0 total rms 0.020 peak 0.318
+== dendy2.l
+dendy2.wav voice frames 15 of 7637
+  rate median 3547.9  quartiles 3540.5 - 3556.6
+  rms voice median 0.063 p90 0.074 | rest median 0.036 p90 0.083
+  peak-to-peak voice p90 0.444 | rest p90 0.449
+  passages (s): []
+== dendy2.rc
+dendy2.wav frames 8
+  sample rate 3548.6  agreement voice/mirror 0.58
+  f       [275, 425, 575, 725, 875, 1025, 1175, 1325, 1475, 1625, 1775]
+  H(R-f)/H(f) [0.408, 0.245, 0.437, 0.901, 0.633, 0.532, 0.535, 0.487, 0.336, 0.556, 0.331]
+  H(R+f)/H(f) [0.353, 0.33, 0.358, 0.19, 0.629, 0.604, 0.219, 0.489, 0.3, 0.235, 0.127]
+  lower mirror: first-order filter at 1202 Hz (error 0.529)
+  upper mirror: first-order filter at 1215 Hz (error 0.517)
+== dendy2.mix
+dendy2 matching pieces 0 of 75  music level City Fighter IV / Master Fighter II: median None
+    [(0.65, 33.6, 35.37, 0.04), (0.64, 51.84, 49.47, 0.03), (0.63, 34.56, 36.33, 0.04), (0.62, 95.04, 98.77, 0.02), (0.61, 47.04, 40.77, 0.03), (0.61, 32.64, 34.41, 0.03), (0.6, 23.04, 24.81, 0.15)]
+    peak-to-peak (50 ms): Master Fighter II p50 0.315 p90 0.503 p99 0.639 | City Fighter IV p50 0.023 p90 0.254 p99 0.456
+== fakedendy
+fakedendy.wav frames 3090 with a clear line 21 total rms 0.048 peak 0.615
+  most common lines: [(3880, 16), (3900, 4), (2760, 1)]
+   strength    51 line  3899.4 Hz at 127.57 s rms 0.049 peak 0.108
+   strength    45 line  3899.4 Hz at 127.62 s rms 0.019 peak 0.062
+   strength    35 line  3899.4 Hz at 127.66 s rms 0.008 peak 0.011
+   strength    30 line  3899.4 Hz at 127.53 s rms 0.079 peak 0.283
+   strength    28 line  3900.9 Hz at 128.81 s rms 0.000 peak 0.001
+   strength    28 line  3899.4 Hz at 128.47 s rms 0.000 peak 0.001
+   strength    28 line  3899.4 Hz at 128.43 s rms 0.000 peak 0.001
+   strength    27 line  3899.4 Hz at 128.38 s rms 0.000 peak 0.001
+== fakedendy.l
+fakedendy.wav voice frames 65 of 6184
+  rate median 3501.0  quartiles 3427.7 - 3627.0
+  rms voice median 0.024 p90 0.039 | rest median 0.050 p90 0.073
+  peak-to-peak voice p90 0.238 | rest p90 0.497
+  passages (s): [(37.1, 38.1, 13), (57.8, 57.9, 4), (94.9, 96.1, 8), (96.6, 98.6, 17)]
+== fakedendy.rc
+fakedendy.wav frames 8
+  sample rate 3624.0  agreement voice/mirror 0.84
+  f       [275, 425, 575, 725, 875, 1025, 1175, 1325, 1475, 1625, 1775]
+  H(R-f)/H(f) [0.633, 1.389, 1.592, 1.456, 1.497, 1.202, 0.743, 0.447, 0.059, 0.019, 0.463]
+  H(R+f)/H(f) [0.379, 0.356, 0.05, 1.262, 1.111, 2.175, 1.335, 0.822, 2.023, 1.976, 0.41]
+  lower mirror: first-order filter at 4877 Hz (error 1.531)
+  upper mirror: first-order filter at 5262 Hz (error 1.083)
+== tristar
+  s=h[i:i+n]; S=np.abs(np.fft.rfft((s-s.mean())*np.hanning(n),4*n)); fr=np.fft.rfftfreq(4*n,1/fs); m=(fr>2600)&(fr<4600); k=np.argmax(S[m]); pk=S[m][k]; R.append((pk/np.median(S[m]),fr[m][k],i/fs,np.sqrt(np.mean(x[i:i+n]**2)),np.abs(x[i:i+n]).max()))
+tristar.wav frames 2411 with a clear line 6 total rms 0.038 peak 0.315
+  most common lines: [(4520, 2), (3900, 2), (3080, 1), (3060, 1)]
+   strength    44 line  4529.3 Hz at  63.53 s rms 0.044 peak 0.138
+   strength    40 line  3900.9 Hz at  34.43 s rms 0.045 peak 0.138
+   strength    37 line  4530.8 Hz at  63.57 s rms 0.033 peak 0.085
+   strength    34 line  3082.0 Hz at  45.53 s rms 0.038 peak 0.107
+   strength    29 line  3077.6 Hz at  74.67 s rms 0.034 peak 0.096
+   strength    25 line  3902.3 Hz at  34.39 s rms 0.053 peak 0.170
+== tristar.l
+tristar.wav voice frames 53 of 4825
+  rate median 3480.5  quartiles 3430.7 - 3600.6
+  rms voice median 0.032 p90 0.045 | rest median 0.041 p90 0.060
+  peak-to-peak voice p90 0.233 | rest p90 0.345
+  passages (s): [(27.1, 27.8, 12), (36.2, 36.5, 10), (55.8, 56.8, 9)]
+== tristar.rc
+tristar.wav frames 8
+  sample rate 3482.7  agreement voice/mirror 0.89
+  f       [275, 425, 575, 725, 875, 1025, 1175, 1325, 1475, 1625, 1775]
+  H(R-f)/H(f) [0.044, 0.645, 0.942, 0.467, 0.666, 1.584, 0.096, 0.175, 1.107, 0.459, 0.8]
+  H(R+f)/H(f) [0.094, 0.693, 0.927, 0.498, 0.648, 0.827, 0.132, 0.233, 1.158, 0.622, 1.47]
+  lower mirror: first-order filter at 676 Hz (error 1.050)
+  upper mirror: first-order filter at 2114 Hz (error 0.849)
+== tristar.mix
+tristar matching pieces 3 of 64  music level City Fighter IV / Master Fighter II: median 0.444
+    [(0.92, 82.56, 99.29, 0.31), (0.77, 81.6, 98.41, 0.44), (0.75, 77.76, 47.06, 0.71), (0.61, 26.88, 12.93, 0.54), (0.61, 25.92, 11.97, 0.47), (0.6, 83.52, 99.37, 0.39), (0.6, 43.2, 26.58, 0.46)]
+    peak-to-peak (50 ms): Master Fighter II p50 0.239 p90 0.381 p99 0.446 | City Fighter IV p50 0.189 p90 0.322 p99 0.403

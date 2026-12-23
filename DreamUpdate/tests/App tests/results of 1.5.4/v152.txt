@@ -1,0 +1,18 @@
+##### v152
+  MSM6585 filter, 4000 Hz at 44100 : biggest difference with the curve of OKI +0,8 dB at 3750 Hz
+  MSM6585 filter, 8000 Hz at 44100 : biggest difference with the curve of OKI +0,8 dB at 3900 Hz ; Hz:ours/OKI 500:0,0/0,0 1000:0,1/0,0 2000:0,0/0,0 2500:0,2/-0,0 2800:0,2/-0,2 3000:0,0/-0,7 3200:-0,7/-1,3 3500:-3,3/-3,3 3900:-8,3/-9,1 4500:-15,8/-16,3 4800:-19,2/-19,6 5500:-26,6/-26,5 6000:-31,5/-31,4 6500:-36,4/-36,0 7000:-41,5/-41,8 7500:-47,1/-47,8
+  MSM6585 filter, 16000 Hz at 44100 : biggest difference with the curve of OKI -5,4 dB at 14000 Hz
+  MSM6585 filter, 32000 Hz at 44100 : biggest difference with the curve of OKI -4,1 dB at 14000 Hz
+  MSM6585 filter, 4000 Hz at 48000 : biggest difference with the curve of OKI +0,8 dB at 3750 Hz
+  MSM6585 filter, 8000 Hz at 48000 : biggest difference with the curve of OKI +0,8 dB at 3900 Hz
+  MSM6585 filter, 16000 Hz at 48000 : biggest difference with the curve of OKI -3,5 dB at 14000 Hz
+  MSM6585 filter, 32000 Hz at 48000 : biggest difference with the curve of OKI -2,7 dB at 14000 Hz
+  uPD7756C NTSC start at 0 : first sound between 2,07 and 2,12 ms OK
+  uPD7756C NTSC start at 777 : first sound between 2,08 and 2,14 ms OK
+  uPD7756C NTSC start at 5000 : first sound between 2,07 and 2,12 ms OK
+  uPD7756C PAL  start at 0 : first sound between 2,04 and 2,11 ms OK
+  uPD7756C PAL  start at 777 : first sound between 2,06 and 2,12 ms OK
+  uPD7756C PAL  start at 5000 : first sound between 2,04 and 2,11 ms OK
+  lists of values : 21 texts, 0 wrong
+  video sizes : 1080p (Landscape) = 1920x1080, 720p (Landscape) = 1280x720, 480p (Landscape) = 854x480, 1080p (Portrait) = 1080x1920, 720p (Portrait) = 720x1280, 480p (Portrait) = 480x854, 1080p (Square) = 1080x1080, 720p (Square) = 720x720 OK
+      (84 ms)

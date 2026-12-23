@@ -82,7 +82,7 @@ namespace FamiStudio
 
             var expansionMixerSettings = projectSettings ? project.ExpansionMixerSettings : Settings.ExpansionMixerSettings;
 
-            for (var i = 0; i < ExpansionType.LocalizedChipNames.Length; i++)
+            foreach (var i in ExpansionType.DisplayOrder)
             {
                 var mixerSetting = Settings.ExpansionMixerSettings[i];
                 var overridden = false;

@@ -1,0 +1,3 @@
+##### tmsvoices
+  116 bytes per second, samples over the limit 0,81% (max 0,97%)
+      (1775 ms)

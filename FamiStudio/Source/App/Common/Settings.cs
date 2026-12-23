@@ -245,6 +245,7 @@ namespace FamiStudio
         public static int SnapResolution = DefaultSnapResolution;
         public static bool SnapEnabled = true;
         public static bool SnapEffects = false;
+        public static bool SnapFollowNote = false;
 
         public delegate void EmptyDelegate();
         public static event EmptyDelegate KeyboardShortcutsChanged;
@@ -615,6 +616,7 @@ namespace FamiStudio
             SnapResolution = Utils.Clamp(ini.GetInt("PianoRoll", "SnapResolution", DefaultSnapResolution), SnapResolutionType.Min, SnapResolutionType.Max);
             SnapEnabled = ini.GetBool("PianoRoll", "SnapEnabled", true);
             SnapEffects = ini.GetBool("PianoRoll", "SnapEffects", false);
+            SnapFollowNote = ini.GetBool("PianoRoll", "SnapFollowNote", false);
 
             // At 4.0.0, we fixed an issue where the snapping was not saved properly. Reset.
             if (Version < 7)
@@ -757,6 +759,7 @@ namespace FamiStudio
             ini.SetInt("PianoRoll", "SnapResolution", SnapResolution);
             ini.SetBool("PianoRoll", "SnapEnabled", SnapEnabled);
             ini.SetBool("PianoRoll", "SnapEffects", SnapEffects);
+            ini.SetBool("PianoRoll", "SnapFollowNote", SnapFollowNote);
 
             Directory.CreateDirectory(GetConfigFilePath());
 
@@ -791,7 +794,29 @@ namespace FamiStudio
 
         private static string GetConfigFileName()
         {
-            return Path.Combine(GetConfigFilePath(), "FamiStudio.ini");
+            var filename = Path.Combine(GetConfigFilePath(), "FamiStudio.ini");
+#if FAMISTUDIO_WINDOWS
+            // FamiStudio: Dream Update : On first launch, start from a copy of the settings of the "PCM Edition" 
+            // (the previous name of this build), or else the official FamiStudio settings.
+            if (!Platform.IsPortableMode && !File.Exists(filename))
+            {
+                try
+                {
+                    var previousFilename = Path.Combine(Platform.PcmEditionSettingsDirectory, "FamiStudio.ini");
+                    var officialFilename = Path.Combine(Platform.OfficialSettingsDirectory, "FamiStudio.ini");
+                    var sourceFilename = File.Exists(previousFilename) ? previousFilename : officialFilename;
+                    if (File.Exists(sourceFilename))
+                    {
+                        Directory.CreateDirectory(GetConfigFilePath());
+                        File.Copy(sourceFilename, filename);
+                    }
+                }
+                catch
+                {
+                }
+            }
+#endif
+            return filename;
         }
 
         public static void NotifyKeyboardShortcutsChanged()

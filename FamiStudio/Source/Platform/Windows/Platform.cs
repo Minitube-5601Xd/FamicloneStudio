@@ -14,7 +14,10 @@ namespace FamiStudio
     public static partial class Platform
     {
         public static string UserProjectsDirectory => null;
-        public static string SettingsDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamiStudio");
+        // FamiStudio: Dream Update : Separate settings so we never touch the official FamiStudio's settings.
+        public static string SettingsDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamiStudio Dream Update");
+        public static string PcmEditionSettingsDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamiStudio PCM Edition");
+        public static string OfficialSettingsDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamiStudio");
         public static float DoubleClickTime => doubleClickTime;
 
         public const bool   DllStaticLib = false;

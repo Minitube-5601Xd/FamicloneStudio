@@ -139,7 +139,7 @@ namespace FamiStudio
                             if (note.Instrument != null && colorMode == OscilloscopeColorType.Instruments)
                             {
                                 // Use sample colours for DPCM based on user settings.
-                                if (Settings.DpcmColorMode == Settings.ColorModeSample && channels[j].channel.Type == ChannelType.Dpcm)
+                                if (Settings.DpcmColorMode == Settings.ColorModeSample && channels[j].channel.IsSampleChannel)
                                 {
                                     var mapping = note.Instrument.GetDPCMMapping(note.Value);
                                     if (mapping != null && mapping.Sample != null)
@@ -745,7 +745,7 @@ namespace FamiStudio
 
     static class VideoResolution
     {
-        public static LocalizedString[] LocalizedNames = new LocalizedString[6];
+        public static LocalizedString[] LocalizedNames = new LocalizedString[8];
 
         public static readonly int[] ResolutionY =
         {
@@ -754,7 +754,9 @@ namespace FamiStudio
             480,
             1920,
             1280,
-            854
+            854,
+            1080,
+            720
         };
 
         public static readonly int[] ResolutionX =
@@ -765,6 +767,8 @@ namespace FamiStudio
             1080,
             720,
             480,
+            1080,
+            720
         };
 
         static VideoResolution()

@@ -92,10 +92,11 @@ namespace FamiStudio
             return -1;
         }
 
-        private Label CreateLabel(string str, string tooltip = null, bool multiline = false)
+        private Label CreateLabel(string str, string tooltip = null, bool multiline = false, int minLines = 1)
         {
             Debug.Assert(!string.IsNullOrEmpty(str));
             var label = new Label(str, multiline);
+            label.MinLines = minLines;
             label.ToolTip = tooltip;
             return label;
         }
@@ -323,14 +324,14 @@ namespace FamiStudio
             return properties.Count - 1;
         }
 
-        public int AddLabel(string label, string value, bool multiline = false, string tooltip = null)
+        public int AddLabel(string label, string value, bool multiline = false, string tooltip = null, int minLines = 1)
         {
             properties.Add(
                 new Property()
                 {
                     type = PropertyType.Label,
                     label = label != null ? CreateLabel(label, tooltip) : null,
-                    control = CreateLabel(value, tooltip, multiline)
+                    control = CreateLabel(value, tooltip, multiline, minLines)
                 });
             return properties.Count - 1;
         }

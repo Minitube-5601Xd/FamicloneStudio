@@ -1550,7 +1550,7 @@ namespace FamiStudio
                 projectFile = System.IO.Path.GetFileName(project.Filename);
 
             var version = Utils.SplitVersionNumber(Platform.ApplicationVersion, out var betaNumber);
-            var title = $"FamiStudio {version} - {projectFile}";
+            var title = $"FamiStudio: Dream Update ({version}) - {projectFile}";
 
             if (betaNumber > 0)
                 title += $" - BETA {betaNumber} - DEVELOPMENT VERSION DO NOT DISTRIBUTE!";

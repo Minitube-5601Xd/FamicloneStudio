@@ -32,24 +32,34 @@ namespace FamiStudio
             PropertyChanged?.Invoke(this, propIdx, rowIndex, colIndex, value);
         }
 
-        private Grid CreateCheckListBox(string[] values, bool[] selected, string tooltip = null, int numRows = 7)
+        private Grid CreateCheckListBox(string[] values, bool[] selected, string tooltip = null, int numRows = 7, string[] notes = null)
         {
-            var columns = new ColumnDesc[2];
+            var columns = new ColumnDesc[notes != null ? 3 : 2];
             columns[0] = new ColumnDesc("A", 0.0f, ColumnType.CheckBox);
-            columns[1] = new ColumnDesc("B", 1.0f, ColumnType.Label);
+            columns[1] = new ColumnDesc("B", notes != null ? 0.68f : 1.0f, ColumnType.Label);
             columns[1].Ellipsis = true;
 
+            // FamiStudio: Dream Update. A short text next to each value.
+            if (notes != null)
+            {
+                columns[2] = new ColumnDesc("C", 0.32f, ColumnType.Label);
+                columns[2].Ellipsis = true;
+            }
+
             var grid = new Grid(columns, numRows, false);
-            var data = new object[values.Length, 2];
+            var data = new object[values.Length, columns.Length];
 
             for (int i = 0; i < values.Length; i++)
             {
                 data[i, 0] = selected != null ? selected[i] : true;
                 data[i, 1] = values[i];
+                if (notes != null)
+                    data[i, 2] = notes[i];
             }
 
             grid.UpdateData(data);
             grid.ValueChanged += CheckList_ValueChanged;
+            grid.CellClicked += Grid_CellClicked;
             grid.ToolTip = tooltip;
 
             return grid;
@@ -244,14 +254,14 @@ namespace FamiStudio
             return -1;
         }
 
-        public int AddCheckBoxList(string label, string[] values, bool[] selected, string tooltip = null, int numRows = 7, PropertyFlags flags = PropertyFlags.ForceFullWidth)
+        public int AddCheckBoxList(string label, string[] values, bool[] selected, string tooltip = null, int numRows = 7, PropertyFlags flags = PropertyFlags.ForceFullWidth, string[] notes = null)
         {
             properties.Add(
                 new Property()
                 {
                     type = PropertyType.CheckBoxList,
                     label = label != null ? CreateLabel(label, tooltip, flags.HasFlag(PropertyFlags.MultiLineLabel)) : null,
-                    control = CreateCheckListBox(values, selected, tooltip, numRows),
+                    control = CreateCheckListBox(values, selected, tooltip, numRows, notes),
                     flags = flags
                 });
             return properties.Count - 1;
@@ -285,11 +295,40 @@ namespace FamiStudio
 
         public void Build(bool advanced = false)
         {
+            container.RemoveAllControls();
+            LayoutProperties(advanced || advancedPropertyStart < 0 ? properties.Count : advancedPropertyStart);
+            ConditionalSetTextBoxFocus();
+        }
+
+        // FamiStudio: Dream Update. To call after "SetPropertyVisible", if the page was already built.
+        public void UpdateLayout()
+        {
+            foreach (var prop in properties)
+            {
+                if (!prop.visible)
+                {
+                    if (prop.control.HasDialogFocus)
+                        prop.control.ClearDialogFocus();
+
+                    container.RemoveControl(prop.label);
+                    container.RemoveControl(prop.control);
+                    container.RemoveControl(prop.warningIcon);
+                }
+            }
+
+            LayoutProperties(properties.Count);
+            LayoutChanged?.Invoke(this);
+        }
+
+        public void ScrollListToRow(int idx, int rowIdx)
+        {
+            (properties[idx].control as Grid).ScrollToRow(rowIdx);
+        }
+
+        private void LayoutProperties(int propertyCount)
+        {
             var margin = DpiScaling.ScaleForWindow(8);
             var maxLabelWidth = 0;
-            var propertyCount = advanced || advancedPropertyStart < 0 ? properties.Count : advancedPropertyStart;
-
-            container.RemoveAllControls();
 
             for (int i = 0; i < propertyCount; i++)
             {
@@ -368,8 +407,6 @@ namespace FamiStudio
             }
 
             layoutHeight = y;
-
-            ConditionalSetTextBoxFocus();
         }
     }
 }

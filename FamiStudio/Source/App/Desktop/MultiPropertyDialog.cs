@@ -49,6 +49,12 @@ namespace FamiStudio
             AddControl(buttonNo);
         }
 
+        // FamiStudio: Dream Update. For windows that only show something.
+        public void HideCancelButton()
+        {
+            buttonNo.Visible = false;
+        }
+
         public PropertyPage AddPropertyPage(string text, string image, int scroll = -1)
         {
             var tab = new PropertyPageTab();
@@ -68,6 +74,7 @@ namespace FamiStudio
 
             tab.button = AddButton(text, image);
             tab.properties = new PropertyPage(tab.container, width - tabsSizeX - margin * 3 - scrollBarSize);
+            tab.properties.LayoutChanged += Properties_LayoutChanged;
             tab.scrollHeight = scroll;
             tab.container.Move(tabsSizeX + margin * 2, margin + titleBarSizeY, width - tabsSizeX - margin * 3, 100); // Final height not known yet.
             tabs.Add(tab);
@@ -77,10 +84,33 @@ namespace FamiStudio
             return tab.properties;
         }
 
+        // FamiStudio: Dream Update. A page can show more properties while the dialog is open : it gets taller if they don't fit.
+        private void Properties_LayoutChanged(PropertyPage props)
+        {
+            var maxHeight = GetMaxPageHeight();
+
+            if (maxHeight > tabs[0].container.Height)
+            {
+                ResizePages(maxHeight);
+                Move(left, Math.Max(0, Math.Min(top, window.Height - height)));
+            }
+        }
+
+        private int GetMaxPageHeight()
+        {
+            var maxHeight = 0;
+            for (int i = 0; i < tabs.Count; i++)
+            {
+                if (tabs[i].visible)
+                    maxHeight = Math.Max(maxHeight, tabs[i].scrollHeight > 0 ? tabs[i].scrollHeight : tabs[i].properties.LayoutHeight);
+            }
+
+            return Math.Max(maxHeight, Width / 2);
+        }
+
         protected override void OnShowDialog()
         {
             var y = margin + titleBarSizeY;
-            var maxHeight = 0;
             for (int i = 0; i < tabs.Count; i++)
             {
                 var tab = tabs[i];
@@ -89,16 +119,16 @@ namespace FamiStudio
                 {
                     tab.button.Move(margin, y);
                     y += tab.button.Height;
-
-                    if (tabs[i].scrollHeight > 0)
-                        maxHeight = Math.Max(maxHeight, tabs[i].scrollHeight);
-                    else
-                        maxHeight = Math.Max(maxHeight, tabs[i].properties.LayoutHeight);
                 }
             }
 
-            maxHeight = Math.Max(maxHeight, Width / 2);
+            ResizePages(GetMaxPageHeight());
+            SetSelectedTab(0);
+            CenterToWindow();
+        }
 
+        private void ResizePages(int maxHeight)
+        {
             Resize(width, maxHeight + buttonNo.Height + margin * 3 + titleBarSizeY);
 
             for (int i = 0; i < tabs.Count; i++)
@@ -113,11 +143,8 @@ namespace FamiStudio
             }
 
             var buttonY = maxHeight + margin * 2 + titleBarSizeY;
-            buttonYes.Move(Width - buttonYes.Width * 2 - margin * 2, buttonY);
+            buttonYes.Move(buttonNo.Visible ? Width - buttonYes.Width * 2 - margin * 2 : Width - buttonYes.Width - margin, buttonY);
             buttonNo.Move(Width - buttonNo.Width - margin, buttonY);
-
-            SetSelectedTab(0);
-            CenterToWindow();
         }
         
         public PropertyPage GetPropertyPage(int idx)

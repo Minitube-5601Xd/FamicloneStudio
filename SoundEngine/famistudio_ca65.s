@@ -104,7 +104,7 @@
 ; Konami VRC7 (6 FM channels)
 ; FAMISTUDIO_EXP_VRC7          = 1 
 
-; Nintendo MMC5 (2 extra squares, extra DPCM not supported)
+; Nintendo MMC5 (2 extra squares, see FAMISTUDIO_USE_MMC5_PCM below for its 8-bit PCM channel)
 ; FAMISTUDIO_EXP_MMC5          = 1 
 
 ; Sunsoft S5B (2 extra squares, advanced features not supported.)
@@ -235,6 +235,43 @@ FAMISTUDIO_USE_ARPEGGIO          = 1
 
 ; Must be enabled if your project uses the FDS expansion and at least one instrument with FDS Auto-Mod enabled.
 ; FAMISTUDIO_USE_FDS_AUTOMOD  = 1
+
+; FamiStudio PCM Edition : Enables 7-bit PCM playback on the DPCM channel (raw writes to $4011). Requires
+; FAMISTUDIO_USE_DPCM_BANKSWITCHING. PCM samples are not played by famistudio_update: you must call
+; famistudio_pcm_update every frame, right before it. Call it at a constant time in the frame (for example, as soon as
+; the NMI returns), any variation there is audible as jitter. While a PCM sample plays, that routine writes the 
+; samples at the exact DMC rate with a cycle-timed loop and only returns near the end of the frame (it leaves
+; FAMISTUDIO_PCM_RESERVED_CYCLES per frame for everything else, the DAC holds its value during that time), so
+; this is meant for music players and cutscenes, not for gameplay.
+; With FAMISTUDIO_PCM_IDLE_WAIT = 1, famistudio_pcm_update also waits for that long when no PCM sample is playing, so
+; famistudio_update always runs at the same time in the frame and the rhythm of the other channels stays regular.
+; With FAMISTUDIO_PCM_NMI_SYNC = 1, famistudio_pcm_update plays until the next NMI instead and returns right after
+; it, so the pause adapts to the time the NMI and famistudio_update take. Your NMI handler must then set bit 7 of
+; famistudio_pcm_nmi_flag (lda #$80, sta famistudio_pcm_nmi_flag). FAMISTUDIO_PCM_RESERVED_CYCLES is not used.
+; FAMISTUDIO_PCM_WINDOW_HI is the high byte of the address where the PCM banks are mapped (by the same
+; famistudio_dpcm_bank_callback as the DPCM banks).
+; FAMISTUDIO_USE_PCM = 1
+; FAMISTUDIO_PCM_WINDOW_HI = $c0
+; FAMISTUDIO_PCM_RESERVED_CYCLES = 4000
+; FAMISTUDIO_PCM_NMI_SYNC = 1
+; With FAMISTUDIO_PCM_BRIDGES = 1 (not with FAMISTUDIO_PCM_NMI_SYNC), the engine fills those pauses with short regular
+; DPCM samples ("bridges") that play the samples it skips, encoded by FamiStudio for each frame. They are 64-byte slots
+; in banks mapped in the same window, FAMISTUDIO_PCM_BRIDGE_SLOTS is the number of slots per bank (bank size / 64).
+; FAMISTUDIO_PCM_BRIDGES = 1
+; FAMISTUDIO_PCM_BRIDGE_SLOTS = 128
+
+; FamiStudio: Dream Update : Enables the 8-bit PCM channel of the MMC5 ($5011), which becomes the 8th channel of the song
+; data. Requires FAMISTUDIO_EXP_MMC5. It uses the same routine as the 7-bit PCM above (do not define FAMISTUDIO_USE_PCM,
+; the DPCM channel plays regular DPCM) : call famistudio_pcm_update before famistudio_update, every frame. The other PCM
+; settings work the same way, except FAMISTUDIO_PCM_BRIDGES (the DPCM channel is free to play its own samples).
+; FAMISTUDIO_PCM_RESERVED_CYCLES is the time needed when all the channels read new notes in the same frame. When a channel
+; has nothing to read, FAMISTUDIO_PCM_NOTE_CYCLES more cycles are used to play samples in that frame.
+; The PCM banks are only mapped while famistudio_pcm_update runs, so they can share the address of the song data. You must
+; provide 2 functions (they can trash A, X and Y) :
+;   - famistudio_mmc5_pcm_bank_callback : maps bank "a" at FAMISTUDIO_PCM_WINDOW_HI (same numbering as the DPCM banks).
+;   - famistudio_mmc5_pcm_restore_callback : maps back whatever was at that address before.
+; FAMISTUDIO_USE_MMC5_PCM = 1
+; FAMISTUDIO_PCM_NOTE_CYCLES = 650
 
 .endif
 
@@ -475,6 +512,64 @@ FAMISTUDIO_USE_ARPEGGIO          = 1
     .error "DPCM bankswitching only makes sense if DPCM samples are enabled."
 .endif
 
+.ifndef FAMISTUDIO_USE_MMC5_PCM
+    FAMISTUDIO_USE_MMC5_PCM = 0
+.endif
+.if FAMISTUDIO_USE_MMC5_PCM
+    .if FAMISTUDIO_EXP_MMC5 = 0
+        .error "FAMISTUDIO_USE_MMC5_PCM requires FAMISTUDIO_EXP_MMC5."
+    .endif
+    .ifdef FAMISTUDIO_USE_PCM
+        .error "FAMISTUDIO_USE_MMC5_PCM cannot be used with FAMISTUDIO_USE_PCM, the CPU can only stream 1 sample at a time."
+    .endif
+    FAMISTUDIO_USE_PCM = 1 ; Same code, but the samples go to $5011.
+.endif
+
+.ifndef FAMISTUDIO_USE_PCM
+    FAMISTUDIO_USE_PCM = 0
+.endif
+
+.if FAMISTUDIO_USE_PCM
+    .if FAMISTUDIO_USE_DPCM_BANKSWITCHING = 0
+        .error "7-bit PCM requires FAMISTUDIO_USE_DPCM_BANKSWITCHING."
+    .endif
+    .ifndef FAMISTUDIO_PCM_WINDOW_HI
+        .error "7-bit PCM requires FAMISTUDIO_PCM_WINDOW_HI (high byte of the address where PCM banks are mapped)."
+    .endif
+    .ifndef FAMISTUDIO_PCM_RESERVED_CYCLES
+        FAMISTUDIO_PCM_RESERVED_CYCLES = 4000
+    .endif
+.endif
+.ifndef FAMISTUDIO_PCM_NMI_SYNC
+    FAMISTUDIO_PCM_NMI_SYNC = 0
+.endif
+.ifndef FAMISTUDIO_PCM_IDLE_WAIT
+    FAMISTUDIO_PCM_IDLE_WAIT = 0
+.endif
+.if FAMISTUDIO_USE_MMC5_PCM && (FAMISTUDIO_PCM_NMI_SYNC = 0)
+    FAMISTUDIO_PCM_ADAPTIVE = 1 ; The length of the pause depends on the number of channels that read new notes.
+    .ifndef FAMISTUDIO_PCM_NOTE_CYCLES
+        FAMISTUDIO_PCM_NOTE_CYCLES = 650
+    .endif
+.else
+    FAMISTUDIO_PCM_ADAPTIVE = 0 ; The bridges need a constant pause.
+.endif
+.ifndef FAMISTUDIO_PCM_BRIDGES
+    FAMISTUDIO_PCM_BRIDGES = 0
+.endif
+.if FAMISTUDIO_PCM_BRIDGES
+    .if FAMISTUDIO_PCM_NMI_SYNC
+        .error "FAMISTUDIO_PCM_BRIDGES cannot be used with FAMISTUDIO_PCM_NMI_SYNC (the skipped samples must be known in advance)."
+    .endif
+    .if FAMISTUDIO_USE_MMC5_PCM
+        .error "FAMISTUDIO_PCM_BRIDGES cannot be used with FAMISTUDIO_USE_MMC5_PCM."
+    .endif
+    .ifndef FAMISTUDIO_PCM_BRIDGE_SLOTS
+        .error "FAMISTUDIO_PCM_BRIDGES requires FAMISTUDIO_PCM_BRIDGE_SLOTS (bank size / 64)."
+    .endif
+    FAMISTUDIO_PCM_LOOP_BRIDGE_FRAMES = 256 ; Must match PcmBankLayout.LoopBridgeFrames.
+.endif
+
 ; This is the best way i found to test if a C-style macro is defined or not... 
 .if .xmatch(.string(FAMISTUDIO_CA65_ZP_SEGMENT), "FAMISTUDIO_CA65_ZP_SEGMENT")
     .error "You must .define FAMISTUDIO_CA65_ZP_SEGMENT with the name of your zeropage segment."
@@ -528,7 +623,7 @@ FAMISTUDIO_DPCM_PTR = (FAMISTUDIO_DPCM_OFF & $3fff) >> 6
 .if FAMISTUDIO_EXP_MMC5
     FAMISTUDIO_NUM_ENVELOPES        = 3+3+2+3+3+3
     FAMISTUDIO_NUM_PITCH_ENVELOPES  = 5
-    FAMISTUDIO_NUM_CHANNELS         = 7
+    FAMISTUDIO_NUM_CHANNELS         = 7 + FAMISTUDIO_USE_MMC5_PCM
     FAMISTUDIO_NUM_DUTY_CYCLES      = 5   
 .endif
 .if FAMISTUDIO_EXP_N163
@@ -718,6 +813,7 @@ FAMISTUDIO_ENV_NOISE_IDX_OFF     = 3
 .if FAMISTUDIO_EXP_MMC5
     FAMISTUDIO_MMC5_CH0_IDX = 5
     FAMISTUDIO_MMC5_CH1_IDX = 6
+    FAMISTUDIO_MMC5_PCM_CH_IDX = 7 ; Only with FAMISTUDIO_USE_MMC5_PCM.
 .else
     FAMISTUDIO_MMC5_CH0_IDX = -1
     FAMISTUDIO_MMC5_CH1_IDX = -1
@@ -868,6 +964,34 @@ famistudio_phase_reset_n163:      .res 1 ; bit 0...7 = n163
 .endif
 .if FAMISTUDIO_USE_DELTA_COUNTER
 famistudio_dmc_delta_counter:     .res 1
+.endif
+.if FAMISTUDIO_USE_MMC5_PCM && FAMISTUDIO_USE_DELTA_COUNTER
+famistudio_mmc5_delta_counter:    .res 1 ; DAC value to set right before the next sample, 0 = none.
+.endif
+.if FAMISTUDIO_USE_PCM
+famistudio_pcm_active:            .res 1 ; 0 = no PCM sample playing.
+famistudio_pcm_bank:              .res 1 ; Current bank (relative, same numbering as DPCM banks).
+famistudio_pcm_y:                 .res 1 ; Current offset in the 256-byte page.
+famistudio_pcm_loop:              .res 1 ; Bit 6 set = loop.
+famistudio_pcm_start_bank:        .res 1 ; Start of the sample, for looping.
+famistudio_pcm_start_hi:          .res 1
+famistudio_pcm_rate:              .res 1 ; Index in the timing tables : DMC rate (+16 in PAL mode, with the dual NTSC/PAL support).
+famistudio_pcm_frac_acc:          .res 1
+famistudio_pcm_left_lo:           .res 1 ; Samples left to play in this frame.
+famistudio_pcm_left_hi:           .res 1
+famistudio_pcm_skip_lo:           .res 1 ; Samples left to skip in this frame.
+famistudio_pcm_skip_hi:           .res 1
+famistudio_pcm_y_start:           .res 1
+famistudio_pcm_tmp:               .res 1
+.if FAMISTUDIO_PCM_ADAPTIVE
+famistudio_pcm_note_samples:      .res 1 ; Samples that fit in FAMISTUDIO_PCM_NOTE_CYCLES.
+.endif
+.if FAMISTUDIO_PCM_BRIDGES
+famistudio_pcm_bridge_bank:       .res 1 ; Bank of the next bridge, $ff = none.
+famistudio_pcm_bridge_slot:       .res 1 ; Slot of the next bridge in that bank.
+famistudio_pcm_bridge_left_lo:    .res 1 ; Number of bridges left.
+famistudio_pcm_bridge_left_hi:    .res 1
+.endif
 .endif
 .if FAMISTUDIO_EXP_VRC6
 famistudio_vrc6_saw_volume:       .res 1 ; -1 = 1/4, 0 = 1/2, 1 = Full
@@ -1027,6 +1151,15 @@ famistudio_ptr1: .res 2
 .if FAMISTUDIO_EXP_EPSM || FAMISTUDIO_EXP_FDS || FAMISTUDIO_EXP_S5B
 famistudio_ptr2: .res 2
 .endif
+.if FAMISTUDIO_USE_PCM
+famistudio_pcm_ptr:    .res 2 ; Low byte is always zero, the offset in the page is in Y.
+famistudio_pcm_fine:   .res 2 ; Entry point in the fine delay slide (indirect jump vector).
+famistudio_pcm_y_end:  .res 1 ; Y value where the current chunk ends (0 = end of page).
+famistudio_pcm_coarse: .res 1 ; Coarse delay (5 cycles per unit).
+.if FAMISTUDIO_PCM_NMI_SYNC
+famistudio_pcm_nmi_flag: .res 1 ; Bit 7 is set by the NMI handler.
+.endif
+.endif
 
 famistudio_ptr0_lo = famistudio_ptr0+0
 famistudio_ptr0_hi = famistudio_ptr0+1
@@ -1055,6 +1188,16 @@ famistudio_ptr1_hi = famistudio_ptr1+1
 .endif
 .if FAMISTUDIO_USE_DPCM_BANKSWITCHING
 .global famistudio_dpcm_bank_callback
+.endif
+.if FAMISTUDIO_USE_MMC5_PCM
+.global famistudio_mmc5_pcm_bank_callback
+.global famistudio_mmc5_pcm_restore_callback
+.endif
+.if FAMISTUDIO_USE_PCM
+.export famistudio_pcm_update
+.if FAMISTUDIO_PCM_NMI_SYNC
+.exportzp famistudio_pcm_nmi_flag
+.endif
 .endif
 
 .segment .string(FAMISTUDIO_CA65_CODE_SEGMENT)
@@ -1200,6 +1343,7 @@ FAMISTUDIO_MMC5_PL2_SWEEP  = $5005
 FAMISTUDIO_MMC5_PL2_LO     = $5006
 FAMISTUDIO_MMC5_PL2_HI     = $5007
 FAMISTUDIO_MMC5_PCM_MODE   = $5010
+FAMISTUDIO_MMC5_PCM_DATA   = $5011
 FAMISTUDIO_MMC5_SND_CHN    = $5015
 FAMISTUDIO_MMC5_EXRAM_MODE = $5104
 
@@ -1391,6 +1535,10 @@ famistudio_init:
 @init_mmc5:
     lda #$00
     sta FAMISTUDIO_MMC5_PCM_MODE
+.if FAMISTUDIO_USE_MMC5_PCM
+    lda #$80 ; DAC at rest = middle.
+    sta FAMISTUDIO_MMC5_PCM_DATA
+.endif
     lda #$03
     sta FAMISTUDIO_MMC5_SND_CHN
     lda #$80 ; Previous pulse period MSB, to not write it when not changed
@@ -1513,6 +1661,13 @@ ldx #0
     cpx #FAMISTUDIO_NUM_PITCH_ENVELOPES
     bne @set_pitch_envelopes
 
+.if FAMISTUDIO_USE_MMC5_PCM
+    lda #0
+    sta famistudio_pcm_active
+.if FAMISTUDIO_USE_DELTA_COUNTER
+    sta famistudio_mmc5_delta_counter
+.endif
+.endif
     jmp famistudio_sample_stop
 
 ;======================================================================================================================
@@ -1782,6 +1937,9 @@ famistudio_music_pause:
     jsr famistudio_sample_stop
     
     lda #0
+.if FAMISTUDIO_USE_MMC5_PCM
+    sta famistudio_pcm_active
+.endif
     sta famistudio_env_value+FAMISTUDIO_CH0_ENVS+FAMISTUDIO_ENV_VOLUME_OFF
     sta famistudio_env_value+FAMISTUDIO_CH1_ENVS+FAMISTUDIO_ENV_VOLUME_OFF
     sta famistudio_env_value+FAMISTUDIO_CH2_ENVS+FAMISTUDIO_ENV_VOLUME_OFF
@@ -3911,6 +4069,14 @@ famistudio_advance_channel_with_delays:
     lda #0
     sta famistudio_chn_note,x
 
+.if FAMISTUDIO_USE_MMC5_PCM
+    ; Same for the MMC5 PCM, a = 0 here.
+    cpx #FAMISTUDIO_MMC5_PCM_CH_IDX
+    bne @not_mmc5_pcm
+    sta famistudio_pcm_active
+    @not_mmc5_pcm:
+.endif
+
     ; Special case for DPCM, need to stop it manually.
     cpx #4
     bne @done
@@ -5704,7 +5870,11 @@ famistudio_advance_channel:
 .if FAMISTUDIO_CFG_DPCM_SUPPORT
     ; We play/stop DPCM samples immediately.
     cpx #4 
+.if FAMISTUDIO_USE_MMC5_PCM
+    bne @check_mmc5_pcm_channel
+.else
     bne @check_attack
+.endif
         lda famistudio_chn_note+4
         bne @play_sample
         jsr famistudio_sample_stop
@@ -5716,6 +5886,28 @@ famistudio_advance_channel:
             jsr famistudio_music_sample_play
             ldy @tmp_y1
             ldx #4
+            .if FAMISTUDIO_CFG_EQUALIZER 
+                lda #9
+                sta famistudio_chn_note_counter,x
+            .endif
+            bne @done
+.endif
+
+.if FAMISTUDIO_USE_MMC5_PCM
+@check_mmc5_pcm_channel:
+    ; Same thing for the MMC5 PCM samples.
+    cpx #FAMISTUDIO_MMC5_PCM_CH_IDX
+    bne @check_attack
+        lda famistudio_chn_note,x
+        bne @play_mmc5_pcm
+        sta famistudio_pcm_active ; a = 0, the DAC keeps its value.
+        beq @done
+        @play_mmc5_pcm:
+            sbc #12 ; Carry already set, same as above.
+            sty @tmp_y1
+            jsr famistudio_mmc5_pcm_play
+            ldy @tmp_y1
+            ldx #FAMISTUDIO_MMC5_PCM_CH_IDX
             .if FAMISTUDIO_CFG_EQUALIZER 
                 lda #9
                 sta famistudio_chn_note_counter,x
@@ -5944,6 +6136,23 @@ famistudio_advance_channel:
 
 .if FAMISTUDIO_USE_DELTA_COUNTER
 @opcode_dmc_counter:
+.if FAMISTUDIO_USE_MMC5_PCM
+    cpx #FAMISTUDIO_MMC5_PCM_CH_IDX
+    bne @dmc_channel
+    lda (@channel_data_ptr),y
+    iny
+    asl ; Carry = set immediately. The value is 7-bit, like the DMC, the MMC5 DAC has 8 bits.
+    bne @mmc5_not_zero
+        lda #1 ; The MMC5 ignores zeros.
+    @mmc5_not_zero:
+    bcs @mmc5_set_immediately
+        sta famistudio_mmc5_delta_counter
+        jmp @read_byte
+    @mmc5_set_immediately:
+        sta FAMISTUDIO_MMC5_PCM_DATA
+        jmp @read_byte
+@dmc_channel:
+.endif
     lda (@channel_data_ptr),y
     bmi @set_immediately
 @store_for_later:
@@ -6524,6 +6733,10 @@ famistudio_advance_channel:
 
 famistudio_sample_stop:
 
+.if FAMISTUDIO_USE_PCM && (FAMISTUDIO_USE_MMC5_PCM = 0)
+    lda #0
+    sta famistudio_pcm_active
+.endif
     lda #%00001111
     sta FAMISTUDIO_APU_SND_CHN
     rts
@@ -6587,6 +6800,16 @@ sample_play:
     lda #%00001111 ; Stop DPCM
     sta FAMISTUDIO_APU_SND_CHN
 
+.if FAMISTUDIO_USE_PCM && (FAMISTUDIO_USE_MMC5_PCM = 0)
+    lda #0
+    sta famistudio_pcm_active
+    ldy #2
+    lda (@sample_data_ptr),y ; Pitch and loop, bit 7 set = 7-bit PCM sample.
+    bpl @dmc_sample
+    jmp famistudio_pcm_start
+@dmc_sample:
+.endif
+
     ldy #0
     lda (@sample_data_ptr),y ; Sample offset
     sta FAMISTUDIO_APU_DMC_START
@@ -6648,6 +6871,760 @@ famistudio_music_sample_play:
     sta famistudio_dpcm_effect
     txa
     jmp sample_play
+
+.if FAMISTUDIO_USE_MMC5_PCM
+
+;======================================================================================================================
+; FAMISTUDIO_MMC5_PCM_PLAY (internal)
+;
+; FamiStudio: Dream Update : plays a sample on the MMC5 PCM channel. The entries are in the same table as the DPCM ones.
+;
+; [in] a: Sample index.
+;======================================================================================================================
+
+famistudio_mmc5_pcm_play:
+
+    @sample_index = famistudio_r3
+    @sample_data_ptr = famistudio_ptr1
+
+    ; famistudio_dpcm_list + sample number * 5
+    sta @sample_index
+    ldy #0
+    sty @sample_data_ptr+1
+    asl
+    rol @sample_data_ptr+1
+    asl 
+    rol @sample_data_ptr+1 ; Will clear carry
+    adc @sample_index
+    bcc @add_list_ptr
+        inc @sample_data_ptr+1 
+        clc
+    @add_list_ptr:
+    adc famistudio_dpcm_list_lo
+    sta @sample_data_ptr+0
+    lda @sample_data_ptr+1
+    adc famistudio_dpcm_list_hi
+    sta @sample_data_ptr+1
+    ldy #2
+    lda (@sample_data_ptr),y ; Pitch and loop.
+
+    ; Intentionally falling through, famistudio_pcm_start must be next.
+.endif
+
+.if FAMISTUDIO_USE_PCM
+
+;======================================================================================================================
+; FAMISTUDIO_PCM_START (internal)
+;
+; FamiStudio PCM Edition : starts a 7-bit PCM sample. Called by sample_play when bit 7 of the pitch byte is set.
+; PCM sample entries use the same 5 bytes as DPCM ones, with a different meaning:
+;   - page of the start of the sample in the bank window (added to FAMISTUDIO_PCM_WINDOW_HI)
+;   - unused (samples always start at the beginning of a page)
+;   - $80 | loop flag ($40) | rate index (0-15, same rates as the DMC)
+;   - unused
+;   - bank of the start of the sample
+; The sample data is 1 byte per sample (0-127), 255 samples per 256-byte page. The last byte of each page is a 
+; marker: $81 = continue at the next page, $82 = continue at the first page of the next bank, $80 = end of sample. 
+; When a sample ends before the end of a page, the rest of the page is filled with $80.
+;
+; With FAMISTUDIO_USE_MMC5_PCM, samples are 8-bit (1-255, the MMC5 ignores zeros) : there are 254 samples per page, then
+; a zero, then the marker in the last byte. When a sample ends before the end of a page, the rest is filled with zeros.
+;
+; [in] a : pitch/loop byte of the entry.
+; [in] famistudio_ptr1 : pointer to the sample entry.
+;======================================================================================================================
+
+famistudio_pcm_start:
+
+    @sample_data_ptr = famistudio_ptr1
+
+    tax
+    and #$40
+    sta famistudio_pcm_loop
+    txa
+    and #$0f
+.if FAMISTUDIO_DUAL_SUPPORT
+    ldx famistudio_pal_adjust
+    bne @ntsc
+    ora #$10 ; PAL tables are after the NTSC ones.
+    @ntsc:
+.endif
+    sta famistudio_pcm_rate
+    tax
+.if FAMISTUDIO_PCM_ADAPTIVE
+    lda famistudio_pcm_note_table,x
+    sta famistudio_pcm_note_samples
+.endif
+    lda famistudio_pcm_coarse_table,x
+    sta famistudio_pcm_coarse
+    lda famistudio_pcm_fine_lo_table,x
+    sta famistudio_pcm_fine+0
+    lda famistudio_pcm_fine_hi_table,x
+    sta famistudio_pcm_fine+1
+
+    ldy #0
+    sty famistudio_pcm_ptr+0
+    sty famistudio_pcm_y
+    lda (@sample_data_ptr),y ; Page in the bank window
+    clc
+    adc #FAMISTUDIO_PCM_WINDOW_HI
+    sta famistudio_pcm_start_hi
+    sta famistudio_pcm_ptr+1
+    ldy #4
+    lda (@sample_data_ptr),y ; Bank
+    sta famistudio_pcm_start_bank
+    sta famistudio_pcm_bank
+    lda #$80
+    sta famistudio_pcm_frac_acc
+
+.if FAMISTUDIO_PCM_BRIDGES
+    ldy #1
+    lda (@sample_data_ptr),y ; Slot of the first bridge
+    sta famistudio_pcm_bridge_slot
+    ldy #3
+    lda (@sample_data_ptr),y ; Bank of the first bridge, $ff = none
+    sta famistudio_pcm_bridge_bank
+    ldx #$ff ; No limit without looping, there is a bridge for every frame of the sample.
+    stx famistudio_pcm_bridge_left_lo
+    stx famistudio_pcm_bridge_left_hi
+    lda famistudio_pcm_loop
+    beq @bridges_done
+    lda #<FAMISTUDIO_PCM_LOOP_BRIDGE_FRAMES
+    sta famistudio_pcm_bridge_left_lo
+    lda #>FAMISTUDIO_PCM_LOOP_BRIDGE_FRAMES
+    sta famistudio_pcm_bridge_left_hi
+@bridges_done:
+.endif
+
+.if FAMISTUDIO_USE_DELTA_COUNTER
+.if FAMISTUDIO_USE_MMC5_PCM
+    lda famistudio_mmc5_delta_counter
+    beq @no_delta_counter
+    sta FAMISTUDIO_MMC5_PCM_DATA
+    lda #0
+    sta famistudio_mmc5_delta_counter
+    @no_delta_counter:
+.else
+    lda famistudio_dmc_delta_counter
+    bmi @no_delta_counter
+    sta FAMISTUDIO_APU_DMC_RAW
+    lda #$ff
+    sta famistudio_dmc_delta_counter
+    @no_delta_counter:
+.endif
+.endif
+
+    lda #1
+    sta famistudio_pcm_active
+    rts
+
+;======================================================================================================================
+; FAMISTUDIO_PCM_UPDATE (public)
+;
+; FamiStudio PCM Edition : plays one frame worth of 7-bit PCM samples, if a PCM sample is playing. Must be called
+; once per frame, right before famistudio_update, always at the same time in the frame. A sample started by 
+; famistudio_update begins to play in the next frame.
+;
+; The samples are written at the exact DMC rate with a cycle-timed loop. Each frame, the routine plays samples
+; for most of the frame, then skips the ones that would have played during the rest of it (that time is left for 
+; the NMI, famistudio_update, etc.) and returns. The DAC holds its value during that pause, but pitch and timing 
+; stay exact. Returns immediately when no PCM sample is playing.
+;   - By default, it plays for (frame cycles - FAMISTUDIO_PCM_RESERVED_CYCLES) and returns.
+;   - With FAMISTUDIO_PCM_NMI_SYNC, it plays until the next NMI and returns right after it. Your NMI handler must 
+;     set bit 7 of famistudio_pcm_nmi_flag. The pause then adapts to the time the rest of the frame takes.
+;
+; [in] no input params. Trashes A, X and Y.
+;======================================================================================================================
+
+.if FAMISTUDIO_USE_MMC5_PCM
+    FAMISTUDIO_PCM_REG           = FAMISTUDIO_MMC5_PCM_DATA
+    FAMISTUDIO_PCM_PAGE_SAMPLES  = 254
+    FAMISTUDIO_PCM_BANK_CALLBACK = famistudio_mmc5_pcm_bank_callback
+.else
+    FAMISTUDIO_PCM_REG           = FAMISTUDIO_APU_DMC_RAW
+    FAMISTUDIO_PCM_PAGE_SAMPLES  = 255
+    FAMISTUDIO_PCM_BANK_CALLBACK = famistudio_dpcm_bank_callback
+.endif
+
+; Branches if the sample that was just loaded is a marker.
+.macro famistudio_pcm_branch_if_marker dest
+.if FAMISTUDIO_USE_MMC5_PCM
+    beq dest
+.else
+    bmi dest
+.endif
+.endmacro
+
+.macro famistudio_pcm_idle_loops frame_cycles_x2
+    ldy #((frame_cycles_x2 - 2 * FAMISTUDIO_PCM_RESERVED_CYCLES) / (2 * 1284))
+.endmacro
+
+famistudio_pcm_update:
+
+    lda famistudio_pcm_active
+    bne @active
+.if FAMISTUDIO_PCM_IDLE_WAIT
+    ; Nothing to play : wait, so that famistudio_update runs at the same time as when a sample plays.
+.if FAMISTUDIO_DUAL_SUPPORT
+    famistudio_pcm_idle_loops 59561
+    lda famistudio_pal_adjust
+    beq @pal
+    jmp famistudio_pcm_idle_wait
+@pal:
+    famistudio_pcm_idle_loops 66495
+.elseif FAMISTUDIO_CFG_PAL_SUPPORT
+    famistudio_pcm_idle_loops 66495
+.else
+    famistudio_pcm_idle_loops 59561
+.endif
+    jmp famistudio_pcm_idle_wait
+.else
+    rts
+.endif
+
+@active:
+.if FAMISTUDIO_USE_MMC5_PCM
+    jsr famistudio_pcm_play_frame
+    jmp famistudio_mmc5_pcm_restore_callback
+famistudio_pcm_play_frame:
+.endif
+.if FAMISTUDIO_PCM_BRIDGES
+    lda #%00001111 ; Stop the bridge of the previous frame.
+    sta FAMISTUDIO_APU_SND_CHN
+.endif
+    lda famistudio_pcm_bank
+    jsr FAMISTUDIO_PCM_BANK_CALLBACK
+
+    ; Samples for this frame = integer part + carry of the fractional accumulator.
+    ldx famistudio_pcm_rate
+    clc
+    lda famistudio_pcm_frac_acc
+    adc famistudio_pcm_n_frac_table,x
+    sta famistudio_pcm_frac_acc
+    lda famistudio_pcm_n_lo_table,x
+    adc #0
+    sta famistudio_pcm_left_lo
+    lda famistudio_pcm_n_hi_table,x
+    adc #0
+    sta famistudio_pcm_left_hi
+.if FAMISTUDIO_PCM_NMI_SYNC
+    ; Play them until the NMI, the ones that did not have time to play are skipped after it.
+    lda #0
+    sta famistudio_pcm_skip_lo
+    sta famistudio_pcm_skip_hi
+    sta famistudio_pcm_nmi_flag
+.elseif FAMISTUDIO_PCM_ADAPTIVE
+    ; Play "m" of them, plus the ones that fit in the time saved by the channels that will not read notes in the next
+    ; famistudio_update, skip the rest.
+.if FAMISTUDIO_USE_FAMITRACKER_TEMPO
+    lda famistudio_tempo_acc_hi
+    cmp famistudio_song_speed ; Carry clear = no new row in this frame.
+.else
+    sec
+.endif
+    lda #0
+    ldx #(FAMISTUDIO_NUM_CHANNELS - 1)
+    bcs @count_loop
+@no_row_loop:
+    clc
+    adc famistudio_pcm_note_samples
+    dex
+    bpl @no_row_loop
+    bmi @count_done
+@count_loop:
+    ldy famistudio_chn_repeat,x
+    beq @reads_notes
+    clc
+    adc famistudio_pcm_note_samples
+@reads_notes:
+    dex
+    bpl @count_loop
+@count_done:
+    ldy famistudio_pcm_rate
+    clc
+    adc famistudio_pcm_m_lo_table,y
+    tax
+    lda famistudio_pcm_m_hi_table,y
+    adc #0
+    tay ; x/y = samples to play.
+    sec
+    stx famistudio_pcm_tmp
+    lda famistudio_pcm_left_lo
+    sbc famistudio_pcm_tmp
+    sta famistudio_pcm_skip_lo
+    sty famistudio_pcm_tmp
+    lda famistudio_pcm_left_hi
+    sbc famistudio_pcm_tmp
+    sta famistudio_pcm_skip_hi
+    stx famistudio_pcm_left_lo
+    sty famistudio_pcm_left_hi
+.else
+    ; Play "m" of them, skip the rest.
+    sec
+    lda famistudio_pcm_left_lo
+    sbc famistudio_pcm_m_lo_table,x
+    sta famistudio_pcm_skip_lo
+    lda famistudio_pcm_left_hi
+    sbc famistudio_pcm_m_hi_table,x
+    sta famistudio_pcm_skip_hi
+    lda famistudio_pcm_m_lo_table,x
+    sta famistudio_pcm_left_lo
+    lda famistudio_pcm_m_hi_table,x
+    sta famistudio_pcm_left_hi
+.endif
+    ldy famistudio_pcm_y
+
+famistudio_pcm_next_chunk:
+
+    ; A chunk ends when enough samples were played for this frame, or at the marker at the end of the page.
+    sty famistudio_pcm_y_start
+    lda famistudio_pcm_left_hi
+    bne @play_to_marker
+    tya
+    clc
+    adc famistudio_pcm_left_lo
+    bcs @play_to_marker
+    cmp #FAMISTUDIO_PCM_PAGE_SAMPLES
+    bcs @play_to_marker
+    sta famistudio_pcm_y_end
+    jmp famistudio_pcm_sample_loop
+@play_to_marker:
+    lda #0 ; Never reached, the loop ends when it reads the marker at the end of the page.
+    sta famistudio_pcm_y_end
+    jmp famistudio_pcm_sample_loop
+
+; Fine delay : entering at +0, +1, +2, +3 or +4 takes 6, 5, 4, 3 or 2 cycles. Then 3 more for the jump back.
+famistudio_pcm_slide:
+    .byte $c9, $c9, $c9, $c5, $ea
+    jmp famistudio_pcm_fine_return
+
+; Keep the loop within a page, page crossings add cycles to the branches.
+.align 32
+
+; Cycles per sample : 29 (34 with FAMISTUDIO_PCM_NMI_SYNC) + 5 * coarse + fine (2-6) = exactly the DMC period.
+famistudio_pcm_sample_loop:
+    lda (famistudio_pcm_ptr),y    ; 5 (low byte of the pointer is zero, never crosses a page)
+    famistudio_pcm_branch_if_marker famistudio_pcm_marker ; 2
+    sta FAMISTUDIO_PCM_REG        ; 4
+.if FAMISTUDIO_PCM_NMI_SYNC
+    bit famistudio_pcm_nmi_flag   ; 3
+    bmi famistudio_pcm_nmi        ; 2
+.endif
+    ldx famistudio_pcm_coarse     ; 3
+famistudio_pcm_coarse_loop:
+    dex                           ; 2
+    bne famistudio_pcm_coarse_loop; 3 (2 on exit)
+    jmp (famistudio_pcm_fine)     ; 5 + fine + 3
+famistudio_pcm_fine_return:
+    iny                           ; 2
+    cpy famistudio_pcm_y_end      ; 3
+    bne famistudio_pcm_sample_loop; 3
+.assert >famistudio_pcm_sample_loop = >*, error, "7-bit PCM sample loop crosses a page."
+
+    ; Normal exit only happens before the end of the page : all the samples of this frame were played.
+    jmp famistudio_pcm_frame_done
+
+.if FAMISTUDIO_PCM_IDLE_WAIT
+famistudio_pcm_idle_wait: ; 1284 cycles per unit of Y, must not cross a page either.
+    ldx #0
+famistudio_pcm_idle_loop:
+    dex
+    bne famistudio_pcm_idle_loop
+    dey
+    bne famistudio_pcm_idle_loop
+.assert >famistudio_pcm_idle_loop = >*, error, "PCM idle loop crosses a page."
+    rts
+.endif
+
+.if FAMISTUDIO_PCM_NMI_SYNC
+famistudio_pcm_nmi:
+    ; The NMI happened, the samples of this frame that were not played yet are skipped.
+    iny
+    jsr famistudio_pcm_count_played
+    lda famistudio_pcm_left_lo
+    sta famistudio_pcm_skip_lo
+    lda famistudio_pcm_left_hi
+    sta famistudio_pcm_skip_hi
+    jmp famistudio_pcm_skip_samples
+.endif
+
+famistudio_pcm_marker:
+.if FAMISTUDIO_USE_MMC5_PCM
+    jsr famistudio_pcm_count_played
+    ldy #255
+    lda (famistudio_pcm_ptr),y ; The actual marker is always in the last byte of the page.
+    tax
+.else
+    tax
+    jsr famistudio_pcm_count_played
+.endif
+    jsr famistudio_pcm_follow_marker
+    bcs @stopped
+    ; This took the time of a few samples, skip them and resume exactly when the next one is due.
+    sta famistudio_pcm_tmp ; Extra time that it took, in 5-cycle units.
+    ldx famistudio_pcm_rate
+    ldy famistudio_pcm_catch_up_table,x ; Samples to skip.
+    dey
+    lda (famistudio_pcm_ptr),y
+    famistudio_pcm_branch_if_marker @no_catch_up ; The sample is too short.
+    lda famistudio_pcm_left_lo
+    sbc famistudio_pcm_catch_up_table,x ; Carry is clear, this checks (and we add back) 1 more sample.
+    tay
+    lda famistudio_pcm_left_hi
+    sbc #0
+    bcc @no_catch_up ; Not enough samples left in this frame.
+    sta famistudio_pcm_left_hi
+    iny
+    sty famistudio_pcm_left_lo
+    bne @no_carry
+    inc famistudio_pcm_left_hi
+@no_carry:
+    ldy famistudio_pcm_catch_up_table,x
+    lda famistudio_pcm_pad_table,x
+    sec
+    sbc famistudio_pcm_tmp
+    bcc @catch_up_done
+    beq @catch_up_done
+    tax
+@pad_loop:
+    dex
+    bne @pad_loop
+    beq @catch_up_done
+@no_catch_up:
+    ldy #0
+@catch_up_done:
+    lda famistudio_pcm_left_lo
+    ora famistudio_pcm_left_hi
+    beq famistudio_pcm_frame_done
+    jmp famistudio_pcm_next_chunk
+@stopped:
+.if FAMISTUDIO_PCM_IDLE_WAIT
+    ; Wait for the time of the samples left, so famistudio_update does not run too early in this frame.
+    ldy famistudio_pcm_left_lo
+    beq @wait_hi
+@wait_sample: ; About one DMC period.
+    jsr @wait_rts
+    jsr @wait_rts
+    ldx famistudio_pcm_coarse
+@wait_coarse:
+    dex
+    bne @wait_coarse
+    dey
+    bne @wait_sample
+@wait_hi:
+    dec famistudio_pcm_left_hi
+    bpl @wait_sample
+@wait_rts:
+.endif
+    rts
+
+; Subtracts the samples played in this chunk (y - y_start) from the ones left. Preserves X and Y.
+famistudio_pcm_count_played:
+    tya
+    sec
+    sbc famistudio_pcm_y_start
+    sta famistudio_pcm_tmp
+    lda famistudio_pcm_left_lo
+    sec
+    sbc famistudio_pcm_tmp
+    sta famistudio_pcm_left_lo
+    lda famistudio_pcm_left_hi
+    sbc #0
+    sta famistudio_pcm_left_hi
+    rts
+
+famistudio_pcm_frame_done:
+.if FAMISTUDIO_PCM_NMI_SYNC
+    ; All the samples of this frame were played before the NMI (only with a tiny NMI + update time), wait for it.
+    @wait_nmi:
+        bit famistudio_pcm_nmi_flag
+        bpl @wait_nmi
+.endif
+
+; Skips the samples that would have played during the rest of the frame.
+famistudio_pcm_skip_samples:
+    lda famistudio_pcm_skip_lo
+    ora famistudio_pcm_skip_hi
+    beq @done
+    sty famistudio_pcm_y_start
+    lda famistudio_pcm_skip_hi
+    bne @to_page_end
+.if FAMISTUDIO_USE_MMC5_PCM
+    lda #FAMISTUDIO_PCM_PAGE_SAMPLES
+    sec
+    sbc famistudio_pcm_y_start
+.else
+    tya
+    eor #$ff ; Samples left in this page = 255 - y.
+.endif
+    cmp famistudio_pcm_skip_lo
+    bcc @to_page_end
+    beq @to_page_end
+    tya
+    clc
+    adc famistudio_pcm_skip_lo
+    tay
+    lda (famistudio_pcm_ptr),y
+    famistudio_pcm_branch_if_marker @ended_in_page ; Only the padding can be found there.
+    lda #0
+    sta famistudio_pcm_skip_lo
+@done:
+    sty famistudio_pcm_y
+.if FAMISTUDIO_PCM_BRIDGES
+    jmp famistudio_pcm_start_bridge
+.else
+    rts
+.endif
+
+@to_page_end:
+    ldy #255
+    lda (famistudio_pcm_ptr),y
+    cmp #$80
+    beq @ended_in_page
+    tax
+.if FAMISTUDIO_USE_MMC5_PCM
+    lda #FAMISTUDIO_PCM_PAGE_SAMPLES ; skip -= 254 - y_start
+    sec
+    sbc famistudio_pcm_y_start
+.else
+    lda famistudio_pcm_y_start ; skip -= 255 - y_start
+    eor #$ff
+.endif
+    jsr @sub_skip
+    jsr famistudio_pcm_follow_marker ; Next page or next bank, cannot be the end here.
+    jmp famistudio_pcm_skip_samples
+
+@ended_in_page:
+    ; The sample ended somewhere after y_start, find exactly where so loops stay in time.
+    ldy famistudio_pcm_y_start
+@find_end:
+    lda (famistudio_pcm_ptr),y
+    famistudio_pcm_branch_if_marker @found_end
+    iny
+    bne @find_end ; Always taken, there is a marker before the end of the page.
+@found_end:
+    tya
+    sec
+    sbc famistudio_pcm_y_start
+    jsr @sub_skip
+    ldx #$80
+    jsr famistudio_pcm_follow_marker
+    bcc famistudio_pcm_skip_samples
+    rts
+
+@sub_skip:
+    sta famistudio_pcm_tmp
+    lda famistudio_pcm_skip_lo
+    sec
+    sbc famistudio_pcm_tmp
+    sta famistudio_pcm_skip_lo
+    lda famistudio_pcm_skip_hi
+    sbc #0
+    sta famistudio_pcm_skip_hi
+    rts
+
+.if FAMISTUDIO_PCM_BRIDGES
+; Starts the DMC bridge of this frame : a 49-byte DPCM sample that plays the samples skipped in this frame, 
+; while the CPU runs the rest of the frame. famistudio_pcm_update stops it next frame.
+famistudio_pcm_start_bridge:
+    lda famistudio_pcm_bridge_bank
+    cmp #$ff
+    beq @no_bridge
+    lda famistudio_pcm_bridge_left_lo
+    bne @dec_lo
+    lda famistudio_pcm_bridge_left_hi
+    beq @last
+    dec famistudio_pcm_bridge_left_hi
+@dec_lo:
+    dec famistudio_pcm_bridge_left_lo
+    lda famistudio_pcm_bridge_bank
+    jsr famistudio_dpcm_bank_callback
+    lda famistudio_pcm_rate
+    sta FAMISTUDIO_APU_DMC_FREQ
+    lda famistudio_pcm_bridge_slot
+    clc
+    adc #<((FAMISTUDIO_PCM_WINDOW_HI - $c0) * 4)
+    sta FAMISTUDIO_APU_DMC_START
+    lda #3 ; 49 bytes
+    sta FAMISTUDIO_APU_DMC_LEN
+    lda #%00011111
+    sta FAMISTUDIO_APU_SND_CHN
+    ldx famistudio_pcm_bridge_slot
+    inx
+    cpx #FAMISTUDIO_PCM_BRIDGE_SLOTS
+    bne @same_bank
+    ldx #0
+    inc famistudio_pcm_bridge_bank
+@same_bank:
+    stx famistudio_pcm_bridge_slot
+@no_bridge:
+    rts
+@last:
+    lda #$ff
+    sta famistudio_pcm_bridge_bank
+    rts
+.endif
+
+; [in] x : marker. [out] y = 0, a = extra time compared to a "next page" marker (in 5-cycle units) and carry clear, or carry
+; set if the sample stopped.
+famistudio_pcm_follow_marker:
+    cpx #$81
+    bne @not_next_page
+    inc famistudio_pcm_ptr+1
+    lda #0
+    tay
+    clc
+    rts
+@not_next_page:
+    cpx #$82
+    bne @end_of_sample
+    inc famistudio_pcm_bank
+    lda famistudio_pcm_bank
+    jsr FAMISTUDIO_PCM_BANK_CALLBACK
+    lda #FAMISTUDIO_PCM_WINDOW_HI
+    ldy #FAMISTUDIO_PCM_BANK_PAD
+@set_page:
+    sta famistudio_pcm_ptr+1
+    tya
+    ldy #0
+    clc
+    rts
+@end_of_sample:
+    bit famistudio_pcm_loop
+    bvc @stop
+    lda famistudio_pcm_start_bank
+    cmp famistudio_pcm_bank
+    beq @same_bank
+    sta famistudio_pcm_bank
+    jsr FAMISTUDIO_PCM_BANK_CALLBACK
+@same_bank:
+    lda famistudio_pcm_start_hi
+    ldy #FAMISTUDIO_PCM_LOOP_PAD
+    bne @set_page
+@stop:
+    ; The DAC keeps the last value, like the DMC does at the end of a sample.
+    lda #0
+    sta famistudio_pcm_active
+    sec
+    rts
+
+; Timing tables, one entry per DMC rate. 
+;   - n : samples per frame (8.8 fixed point) = 256 * frame cycles / DMC period
+;   - m : samples played per frame = (frame cycles - reserved cycles) / DMC period, the others are skipped.
+;         Not used with FAMISTUDIO_PCM_NMI_SYNC (it plays until the NMI).
+;   - coarse/fine : delays to make the loop take exactly one DMC period.
+;   - catch up/pad : number of samples to skip after a marker, and delay so that the whole thing takes a multiple of the
+;                    DMC period.
+;   - note : number of samples that fit in FAMISTUDIO_PCM_NOTE_CYCLES.
+.if FAMISTUDIO_USE_MMC5_PCM
+    FAMISTUDIO_PCM_MARKER_CYCLES = 210 ; Following a "next page" marker, without the padding.
+.else
+    FAMISTUDIO_PCM_MARKER_CYCLES = 200
+.endif
+    FAMISTUDIO_PCM_BANK_PAD = 9 ; Extra time to change the bank and to loop, in 5-cycle units.
+    FAMISTUDIO_PCM_LOOP_PAD = 4
+.macro famistudio_pcm_table_byte field, frame_cycles_x2, period
+    .local n8, m, r, coarse, fine, catch_up
+    n8     = (frame_cycles_x2 * 128) / period
+.if FAMISTUDIO_PCM_NMI_SYNC
+    m      = 0
+    r      = period - 36
+.else
+    m      = (frame_cycles_x2 - 2 * FAMISTUDIO_PCM_RESERVED_CYCLES) / (2 * period)
+    r      = period - 31
+    .if m < 1
+        .error "FAMISTUDIO_PCM_RESERVED_CYCLES is too high."
+    .endif
+.endif
+    coarse = r / 5
+    fine   = r - coarse * 5 + 2
+    catch_up = (FAMISTUDIO_PCM_MARKER_CYCLES + period - 1) / period
+    .if coarse < 1
+        .error "DMC period too short for the 7-bit PCM loop."
+    .endif
+    .if field = 0
+        .byte <(n8 >> 8)
+    .elseif field = 1
+        .byte >(n8 >> 8)
+    .elseif field = 2
+        .byte <n8
+    .elseif field = 3
+        .byte <m
+    .elseif field = 4
+        .byte >m
+    .elseif field = 5
+        .byte coarse
+    .elseif field = 6
+        .byte <(famistudio_pcm_slide + 6 - fine)
+    .elseif field = 7
+        .byte >(famistudio_pcm_slide + 6 - fine)
+    .elseif field = 8
+        .byte catch_up
+    .elseif field = 10
+        .byte (catch_up * period - FAMISTUDIO_PCM_MARKER_CYCLES + 2) / 5
+    .else
+        .byte FAMISTUDIO_PCM_NOTE_CYCLES / period
+    .endif
+.endmacro
+
+.macro famistudio_pcm_table field
+.if FAMISTUDIO_CFG_NTSC_SUPPORT
+    ; NTSC : 29780.5 cycles per frame.
+    famistudio_pcm_table_byte field, 59561, 428
+    famistudio_pcm_table_byte field, 59561, 380
+    famistudio_pcm_table_byte field, 59561, 340
+    famistudio_pcm_table_byte field, 59561, 320
+    famistudio_pcm_table_byte field, 59561, 286
+    famistudio_pcm_table_byte field, 59561, 254
+    famistudio_pcm_table_byte field, 59561, 226
+    famistudio_pcm_table_byte field, 59561, 214
+    famistudio_pcm_table_byte field, 59561, 190
+    famistudio_pcm_table_byte field, 59561, 160
+    famistudio_pcm_table_byte field, 59561, 142
+    famistudio_pcm_table_byte field, 59561, 128
+    famistudio_pcm_table_byte field, 59561, 106
+    famistudio_pcm_table_byte field, 59561, 84
+    famistudio_pcm_table_byte field, 59561, 72
+    famistudio_pcm_table_byte field, 59561, 54
+.endif
+.if FAMISTUDIO_CFG_PAL_SUPPORT
+    ; PAL : 33247.5 cycles per frame.
+    famistudio_pcm_table_byte field, 66495, 398
+    famistudio_pcm_table_byte field, 66495, 354
+    famistudio_pcm_table_byte field, 66495, 316
+    famistudio_pcm_table_byte field, 66495, 298
+    famistudio_pcm_table_byte field, 66495, 276
+    famistudio_pcm_table_byte field, 66495, 236
+    famistudio_pcm_table_byte field, 66495, 210
+    famistudio_pcm_table_byte field, 66495, 198
+    famistudio_pcm_table_byte field, 66495, 176
+    famistudio_pcm_table_byte field, 66495, 148
+    famistudio_pcm_table_byte field, 66495, 132
+    famistudio_pcm_table_byte field, 66495, 118
+    famistudio_pcm_table_byte field, 66495, 98
+    famistudio_pcm_table_byte field, 66495, 78
+    famistudio_pcm_table_byte field, 66495, 66
+    famistudio_pcm_table_byte field, 66495, 50
+.endif
+.endmacro
+
+famistudio_pcm_n_lo_table:    famistudio_pcm_table 0
+famistudio_pcm_n_hi_table:    famistudio_pcm_table 1
+famistudio_pcm_n_frac_table:  famistudio_pcm_table 2
+.if !FAMISTUDIO_PCM_NMI_SYNC
+famistudio_pcm_m_lo_table:    famistudio_pcm_table 3
+famistudio_pcm_m_hi_table:    famistudio_pcm_table 4
+.endif
+famistudio_pcm_coarse_table:  famistudio_pcm_table 5
+famistudio_pcm_fine_lo_table: famistudio_pcm_table 6
+famistudio_pcm_fine_hi_table: famistudio_pcm_table 7
+famistudio_pcm_catch_up_table: famistudio_pcm_table 8
+famistudio_pcm_pad_table:     famistudio_pcm_table 10
+.if FAMISTUDIO_PCM_ADAPTIVE
+famistudio_pcm_note_table:    famistudio_pcm_table 9
+.endif
+
+.endif
 
 .endif
 
@@ -7111,6 +8088,9 @@ famistudio_channel_to_volume_env:
 .if FAMISTUDIO_EXP_MMC5
     .byte FAMISTUDIO_MMC5_CH0_ENVS+FAMISTUDIO_ENV_VOLUME_OFF
     .byte FAMISTUDIO_MMC5_CH1_ENVS+FAMISTUDIO_ENV_VOLUME_OFF
+.if FAMISTUDIO_USE_MMC5_PCM
+    .byte $ff
+.endif
 .endif
 .if FAMISTUDIO_EXP_N163
     .byte FAMISTUDIO_N163_CH0_ENVS+FAMISTUDIO_ENV_VOLUME_OFF
@@ -7184,6 +8164,9 @@ famistudio_channel_to_arpeggio_env:
 .if FAMISTUDIO_EXP_MMC5
     .byte FAMISTUDIO_MMC5_CH0_ENVS+FAMISTUDIO_ENV_NOTE_OFF
     .byte FAMISTUDIO_MMC5_CH1_ENVS+FAMISTUDIO_ENV_NOTE_OFF
+.if FAMISTUDIO_USE_MMC5_PCM
+    .byte $ff
+.endif
 .endif
 .if FAMISTUDIO_EXP_N163
     .byte FAMISTUDIO_N163_CH0_ENVS+FAMISTUDIO_ENV_NOTE_OFF
@@ -7259,6 +8242,9 @@ famistudio_channel_to_slide:
 .if FAMISTUDIO_EXP_MMC5    
     .byte FAMISTUDIO_MMC5_CH0_PITCH_ENV_IDX
     .byte FAMISTUDIO_MMC5_CH1_PITCH_ENV_IDX
+.if FAMISTUDIO_USE_MMC5_PCM
+    .byte $ff
+.endif
 .endif
 .if FAMISTUDIO_EXP_N163    
     .byte FAMISTUDIO_N163_CH0_PITCH_ENV_IDX
@@ -7334,6 +8320,9 @@ famistudio_channel_to_pitch_env:
 .if FAMISTUDIO_EXP_MMC5    
     .byte FAMISTUDIO_MMC5_CH0_PITCH_ENV_IDX
     .byte FAMISTUDIO_MMC5_CH1_PITCH_ENV_IDX
+.if FAMISTUDIO_USE_MMC5_PCM
+    .byte $ff
+.endif
 .endif
 .if FAMISTUDIO_EXP_N163    
     .byte FAMISTUDIO_N163_CH0_PITCH_ENV_IDX
@@ -7396,6 +8385,9 @@ famistudio_channel_to_dutycycle:
 .if FAMISTUDIO_EXP_MMC5
     .byte FAMISTUDIO_MMC5_CH0_DUTY_IDX
     .byte FAMISTUDIO_MMC5_CH1_DUTY_IDX
+.if FAMISTUDIO_USE_MMC5_PCM
+    .byte $ff
+.endif
 .endif
 
 ; For a given channel, returns the index of the duty cycle envelope.
@@ -7413,6 +8405,9 @@ famistudio_channel_to_duty_env:
 .if FAMISTUDIO_EXP_MMC5
     .byte FAMISTUDIO_MMC5_CH0_ENVS+FAMISTUDIO_ENV_DUTY_OFF
     .byte FAMISTUDIO_MMC5_CH1_ENVS+FAMISTUDIO_ENV_DUTY_OFF
+.if FAMISTUDIO_USE_MMC5_PCM
+    .byte $ff
+.endif
 .endif
 .endif
 

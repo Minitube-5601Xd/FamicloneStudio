@@ -340,7 +340,7 @@ namespace FamiStudio
 
         public void RemoveDpcmNotesWithoutMapping()
         {
-            Debug.Assert(Channel.IsDpcmChannel);
+            Debug.Assert(Channel.IsSampleChannel);
 
             var keys = notes.Keys;
             var vals = notes.Values;

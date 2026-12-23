@@ -44,7 +44,7 @@ namespace FamiStudio
             return defaultValue;
         }
 
-        private int ParseOption(string name, int defaultValue, bool hex = false)
+        private int ParseOption(string name, int defaultValue)
         {
             foreach (var a in args)
             {
@@ -53,16 +53,20 @@ namespace FamiStudio
                     var colonIdx = a.LastIndexOf(':');
                     if (colonIdx >= 0)
                     {
-                        if (hex)
-                            return Convert.ToInt32(a.Substring(colonIdx + 1), 16);
-                        else
-                            return Convert.ToInt32(a.Substring(colonIdx + 1));
+                        return Convert.ToInt32(a.Substring(colonIdx + 1));
                     }
                     break;
                 }
             }
 
             return defaultValue;
+        }
+
+        // FamiStudio: Dream Update : 64 bits, 1 per channel. It was an "int" with 24 channels by default, the other ones were silent.
+        private long ParseChannelMask(string name)
+        {
+            var mask = ParseOption(name, "");
+            return mask == "" ? -1L : Convert.ToInt64(mask, 16);
         }
 
         private int[] ParseOption(string name, int[] defaultValue)
@@ -129,6 +133,7 @@ namespace FamiStudio
             Console.WriteLine($"  fds-export : Export to a FDS disk file (.fds).");
             Console.WriteLine($"  famitracker-txt-export : Export to a FamiTracker text file (*.txt).");
             Console.WriteLine($"  famistudio-txt-export : Export to a FamiStudio text file (*.txt).");
+            Console.WriteLine($"  fms-export : Save as a FamiStudio project (*.fms).");
             Console.WriteLine($"  famistudio-asm-export : Export to FamiStudio sound engine music assembly file(s) (*.s, *.asm).");
             Console.WriteLine($"  famistudio-asm-sfx-export : Export to FamiStudio sound engine sound effect assembly file(s) (*.s, *.asm).");
             Console.WriteLine($"  famitone2-asm-export : Export to FamiTone2 music assembly file(s) (*.s, *.asm).");
@@ -151,7 +156,7 @@ namespace FamiStudio
             Console.WriteLine($"  -wav-export-rate:<rate> : Sample rate of the exported wave : 11025, 22050, 44100 or 48000 (default:44100).");
             Console.WriteLine($"  -wav-export-duration:<duration> : Duration in second, 0 plays song once and stop (default:0).");
             Console.WriteLine($"  -wav-export-loop:<count> : Number of times to play the song (default:1).");
-            Console.WriteLine($"  -wav-export-channels:<mask> : Channel mask in hexadecimal, bit zero in channel 0 and so on (default:ff).");
+            Console.WriteLine($"  -wav-export-channels:<mask> : Channel mask in hexadecimal, bit zero in channel 0 and so on (default:all of them).");
             Console.WriteLine($"  -wav-export-separate-channels : Export each channels to separate file (default:off).");
             Console.WriteLine($"  -wav-export-separate-intro : Export the intro of the song seperately from the looping section (default:off).");
             Console.WriteLine($"");
@@ -160,7 +165,7 @@ namespace FamiStudio
             Console.WriteLine($"  -mp3-export-bitrate:<rate> : Bitrate of the exported mp3 : 96, 112, 128, 160, 192, 224 or 256 (default:192).");
             Console.WriteLine($"  -mp3-export-duration:<duration> : Duration in second, 0 plays song once and stop (default:0).");
             Console.WriteLine($"  -mp3-export-loop:<count> : Number of times to play the song (default:1).");
-            Console.WriteLine($"  -mp3-export-channels:<mask> : Channel mask in hexadecimal, bit zero in channel 0 and so on (default:ff).");
+            Console.WriteLine($"  -mp3-export-channels:<mask> : Channel mask in hexadecimal, bit zero in channel 0 and so on (default:all of them).");
             Console.WriteLine($"  -mp3-export-separate-channels : Export each channels to separate file (default:off).");
             Console.WriteLine($"  -mp3-export-separate-intro : Export the intro of the song seperately from the looping section (default:off).");
             Console.WriteLine($"");
@@ -169,7 +174,7 @@ namespace FamiStudio
             Console.WriteLine($"  -ogg-export-bitrate:<rate> : Bitrate of the exported mp3 : 96, 112, 128, 160, 192, 224 or 256 (default:192).");
             Console.WriteLine($"  -ogg-export-duration:<duration> : Duration in second, 0 plays song once and stop (default:0).");
             Console.WriteLine($"  -ogg-export-loop:<count> : Number of times to play the song (default:1).");
-            Console.WriteLine($"  -ogg-export-channels:<mask> : Channel mask in hexadecimal, bit zero in channel 0 and so on (default:ff).");
+            Console.WriteLine($"  -ogg-export-channels:<mask> : Channel mask in hexadecimal, bit zero in channel 0 and so on (default:all of them).");
             Console.WriteLine($"  -ogg-export-separate-channels : Export each channels to separate file (default:off).");
             Console.WriteLine($"  -ogg-export-separate-intro : Export the intro of the song seperately from the looping section (default:off).");
             Console.WriteLine($"");
@@ -316,7 +321,7 @@ namespace FamiStudio
             var sampleRate = ParseOption($"{extension}-export-rate", 44100);
             var loopCount  = ParseOption($"{extension}-export-loop", 1);
             var duration   = ParseOption($"{extension}-export-duration", 0);
-            var mask       = ParseOption($"{extension}-export-channels", 0xffffff, true);
+            var mask       = ParseChannelMask($"{extension}-export-channels");
             var separate   = HasOption($"{extension}-export-separate-channels");
             var intro      = HasOption($"{extension}-export-separate-intro");
             var bitrate    = ParseOption($"{extension}-export-bitrate", 192);
@@ -463,6 +468,15 @@ namespace FamiStudio
             {
                 new FamitrackerTextFile().Save(project, filename, exportSongIds);
             }
+        }
+
+        // FamiStudio: Dream Update : Saves the loaded project as a FMS, handy to convert text files.
+        private void FmsExport(string filename)
+        {
+            if (!ValidateExtension(filename, ".fms"))
+                return;
+
+            new ProjectFile().Save(project, filename);
         }
 
         private void FamiStudioTextExport(string filename)
@@ -662,6 +676,7 @@ namespace FamiStudio
                         case "fds-export": FdsExport(outputFilename); break;
                         case "famitracker-txt-export": FamiTrackerTextExport(outputFilename); break;
                         case "famistudio-txt-export": FamiStudioTextExport(outputFilename); break;
+                        case "fms-export": FmsExport(outputFilename); break;
                         case "famitone2-asm-export": FamiTone2MusicExport(outputFilename, false); break;
                         case "famitone2-asm-sfx-export": FamiTone2SfxExport(outputFilename, false); break;
                         case "famistudio-asm-export": FamiTone2MusicExport(outputFilename, true); break;

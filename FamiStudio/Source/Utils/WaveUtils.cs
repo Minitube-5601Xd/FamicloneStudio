@@ -269,6 +269,87 @@ namespace FamiStudio
             }
         }
 
+        // Converts a 16-bit sample to a 7-bit DMC DAC value (0-127, 64 = center).
+        static public byte WaveSampleToPcm(int sample)
+        {
+            return (byte)Utils.Clamp((sample + 32768 + 256) >> 9, 0, 127);
+        }
+
+        // Converts a 16-bit sample to an 8-bit DA value (0-255, 128 = center), for the VT02 XOP2.
+        static public byte WaveSampleToPcm8(int sample)
+        {
+            return (byte)Utils.Clamp((sample + 32768 + 128) >> 8, 0, 255);
+        }
+
+        // Converts a wave to PCM at "pcmSampleRate", the source of all the PCM and ADPCM versions of a sample.
+        static public short[] WaveToPcm16(short[] wave, int minSample, int maxSample, float waveSampleRate, float pcmSampleRate)
+        {
+            var waveNumSamples = maxSample - minSample;
+
+            if (wave.Length == 0 || waveNumSamples <= 0)
+                return new short[0];
+
+            var ratio = pcmSampleRate / waveSampleRate;
+            var source = wave;
+
+            // Anti-aliasing when downsampling. Only filter the range we need (plus a margin).
+            if (ratio < 0.95f)
+            {
+                const int Margin = 128;
+
+                var segmentStart = Math.Max(0, minSample - Margin);
+                var segmentEnd   = Math.Min(wave.Length, maxSample + Margin);
+                var segment = new short[segmentEnd - segmentStart];
+                Array.Copy(wave, segmentStart, segment, 0, segment.Length);
+
+                var cutoff = 0.45f * ratio; // Just below the Nyquist frequency of the PCM rate.
+                var transition = Math.Max(0.1f * ratio, 0.005f);
+                LowPassFilter(ref segment, cutoff, transition, 127);
+
+                source = segment;
+                minSample -= segmentStart;
+                maxSample -= segmentStart;
+            }
+
+            var pcmNumSamples = Math.Max(1, (int)Math.Round(waveNumSamples * ratio));
+            var resampledWave = new short[pcmNumSamples];
+            Resample(source, minSample, maxSample, resampledWave);
+
+            return resampledWave;
+        }
+
+        // 8-bit values for the MMC5 DAC (FamiStudio: Dream Update) : writing $00 to $5011 does
+        // nothing on the real chip, so 0 becomes 1.
+        static public byte[] Pcm8ToMmc5(byte[] pcm8)
+        {
+            var mmc5 = new byte[pcm8.Length];
+            for (int i = 0; i < pcm8.Length; i++)
+                mmc5[i] = Math.Max((byte)1, pcm8[i]);
+            return mmc5;
+        }
+
+        // Decodes DMC data to the values the delta counter goes through, one per bit. 64 is the center.
+        static public short[] DpcmToPcm16(byte[] dpcm, int dpcmCounterStart)
+        {
+            var pcm = new short[dpcm.Length * 8];
+            var dpcmCounter = dpcmCounterStart;
+
+            for (int i = 0; i < dpcm.Length; i++)
+            {
+                for (int j = 0; j < 8; j++)
+                {
+                    pcm[i * 8 + j] = (short)((dpcmCounter * 2 - 64) * 512);
+
+                    if ((dpcm[i] & (1 << j)) != 0)
+                        dpcmCounter = Math.Min(dpcmCounter + 1, 63);
+                    else
+                        dpcmCounter = Math.Max(dpcmCounter - 1, 0);
+                }
+            }
+
+            return pcm;
+        }
+
         static public void DpcmToWave(byte[] dpcm, int dpcmCounterStart, out short[] wave)
         {
             wave = new short[dpcm.Length * 8];

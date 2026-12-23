@@ -1,0 +1,69 @@
+MMC5 PCM (and 2A03 7-bit PCM) in NSF and ROM exports : test results
+Every export was run in a cycle-counting NES emulator (nesemu.c) that logs each write to the DAC. compare.py checks them
+against the samples of the song. NSF = one machine, _dual = NTSC+PAL NSF, .nes = ROM. dmc* = 2A03 PCM ($4011), the others = MMC5 PCM ($5011).
+tones = looping sine at the 16 rates, speech = 3 rates, busy = 2nd song of the project with every channel + DPCM playing.
+
+1) Samples (4,506,252 checked)
+  tones_ntsc.nsf           16 notes  203630 samples, 0 wrong; spacing error +0..+180 cycles (exact 100.00%); run timing rms  36.7 us, worst  185.5 us; playing 84.9% of the time; first sample 177..184 us
+  tones_ntsc_dual.nsf      16 notes  203630 samples, 0 wrong; spacing error +0..+179 cycles (exact 100.00%); run timing rms  36.7 us, worst  184.9 us; playing 84.9% of the time; first sample 177..184 us
+  tones_ntsc.nes           16 notes  179799 samples, 0 wrong; spacing error +0..+179 cycles (exact 100.00%); run timing rms  36.7 us, worst  150.3 us; playing 74.9% of the time; first sample 922..931 us
+  tones_pal.nsf            16 notes  247994 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  36.6 us, worst  169.0 us; playing 86.3% of the time; first sample 191..198 us
+  tones_pal_dual.nsf       16 notes  247994 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  36.6 us, worst  168.4 us; playing 86.3% of the time; first sample 191..198 us
+  tones_pal.nes            16 notes  222516 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  36.6 us, worst  169.0 us; playing 77.4% of the time; first sample 993..1002 us
+  speech_ntsc.nsf           3 notes   52455 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  19.7 us, worst  125.7 us; playing 86.1% of the time; first sample 177..184 us
+  speech_ntsc_dual.nsf      3 notes   52455 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  19.7 us, worst  125.2 us; playing 86.1% of the time; first sample 177..184 us
+  speech_ntsc.nes           3 notes   46374 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  20.0 us, worst  105.0 us; playing 76.1% of the time; first sample 922..931 us
+  speech_pal.nsf            3 notes   53211 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  18.1 us, worst  107.1 us; playing 87.4% of the time; first sample 191..198 us
+  speech_pal_dual.nsf       3 notes   53211 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  18.1 us, worst  106.5 us; playing 87.4% of the time; first sample 191..198 us
+  speech_pal.nes            3 notes   47833 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  18.5 us, worst  123.3 us; playing 78.4% of the time; first sample 993..1001 us
+  busy_ntsc.nsf             7 notes  117988 samples, 0 wrong; spacing error +0..+4 cycles (exact 94.10%); run timing rms  43.6 us, worst  287.2 us; playing 83.4% of the time; first sample 158..173 us
+  busy_ntsc_dual.nsf        7 notes  117988 samples, 0 wrong; spacing error +0..+4 cycles (exact 94.10%); run timing rms  44.2 us, worst  286.6 us; playing 83.4% of the time; first sample 158..173 us
+  busy_ntsc.nes             7 notes  103839 samples, 0 wrong; spacing error +0..+4 cycles (exact 94.08%); run timing rms  49.2 us, worst  615.7 us; playing 73.4% of the time; first sample 907..919 us
+  busy_pal.nsf              7 notes  130283 samples, 0 wrong; spacing error +0..+4 cycles (exact 94.94%); run timing rms  45.5 us, worst  218.3 us; playing 84.0% of the time; first sample 170..187 us
+  busy_pal_dual.nsf         7 notes  130283 samples, 0 wrong; spacing error +0..+4 cycles (exact 94.94%); run timing rms  45.3 us, worst  218.3 us; playing 84.0% of the time; first sample 170..187 us
+  busy_pal.nes              7 notes  116587 samples, 0 wrong; spacing error +0..+4 cycles (exact 94.98%); run timing rms  41.9 us, worst  277.3 us; playing 75.3% of the time; first sample 972..984 us
+  busyft_ntsc.nsf           7 notes   99095 samples, 0 wrong; spacing error +0..+4 cycles (exact 93.75%); run timing rms  61.0 us, worst  364.9 us; playing 84.9% of the time; first sample 158..173 us
+  busyft_ntsc_dual.nsf      7 notes   99095 samples, 0 wrong; spacing error +0..+4 cycles (exact 93.75%); run timing rms  66.2 us, worst  381.6 us; playing 84.9% of the time; first sample 158..173 us
+  busyft_ntsc.nes           7 notes   87410 samples, 0 wrong; spacing error +0..+4 cycles (exact 93.74%); run timing rms 124.8 us, worst  663.8 us; playing 74.9% of the time; first sample 902..912 us
+  busyft_pal.nsf            7 notes   98787 samples, 0 wrong; spacing error +0..+4 cycles (exact 93.71%); run timing rms  70.2 us, worst  395.2 us; playing 85.3% of the time; first sample 184..20181 us
+  busyft_pal_dual.nsf       7 notes   98787 samples, 0 wrong; spacing error +0..+4 cycles (exact 93.71%); run timing rms  73.4 us, worst  411.4 us; playing 85.3% of the time; first sample 183..20182 us
+  busyft_pal.nes            7 notes   88597 samples, 0 wrong; spacing error +0..+4 cycles (exact 93.72%); run timing rms 153.8 us, worst  736.8 us; playing 76.5% of the time; first sample 980..20981 us
+  dmctones_ntsc.nsf        16 notes  203050 samples, 0 wrong; spacing error +0..+172 cycles (exact 100.00%); run timing rms  36.2 us, worst  144.2 us; playing 85.7% of the time; first sample 91..97 us
+  dmctones_ntsc_dual.nsf   16 notes  203050 samples, 0 wrong; spacing error +0..+172 cycles (exact 100.00%); run timing rms  36.4 us, worst  150.6 us; playing 85.7% of the time; first sample 89..95 us
+  dmctones_ntsc.nes        16 notes  179225 samples, 0 wrong; spacing error +0..+172 cycles (exact 100.00%); run timing rms  36.9 us, worst  145.3 us; playing 75.7% of the time; first sample 731..738 us
+  dmctones_pal.nsf         16 notes  248230 samples, 0 wrong; spacing error +0..+172 cycles (exact 100.00%); run timing rms  35.8 us, worst  143.1 us; playing 87.0% of the time; first sample 98..105 us
+  dmctones_pal_dual.nsf    16 notes  248230 samples, 0 wrong; spacing error +0..+172 cycles (exact 100.00%); run timing rms  36.1 us, worst  136.5 us; playing 87.0% of the time; first sample 96..103 us
+  dmctones_pal.nes         16 notes  222795 samples, 0 wrong; spacing error +0..+172 cycles (exact 100.00%); run timing rms  36.7 us, worst  160.0 us; playing 78.1% of the time; first sample 787..795 us
+  dmcspeech_ntsc.nsf        3 notes   51745 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  20.9 us, worst  124.6 us; playing 85.3% of the time; first sample 91..97 us
+  dmcspeech_ntsc_dual.nsf   3 notes   51745 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  20.2 us, worst  122.4 us; playing 85.3% of the time; first sample 89..95 us
+  dmcspeech_ntsc.nes        3 notes   45723 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  18.0 us, worst   54.8 us; playing 75.4% of the time; first sample 732..737 us
+  dmcspeech_pal.nsf         3 notes   52654 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  19.8 us, worst  114.3 us; playing 86.9% of the time; first sample 98..105 us
+  dmcspeech_pal_dual.nsf    3 notes   52654 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  18.7 us, worst  107.7 us; playing 86.9% of the time; first sample 96..103 us
+  dmcspeech_pal.nes         3 notes   47310 samples, 0 wrong; spacing error +0..+0 cycles (exact 100.00%); run timing rms  17.6 us, worst   53.5 us; playing 78.1% of the time; first sample 786..794 us
+
+2) Other channels, compared with the regular MMC5 driver (the 12 different frames only use another address for the same DPCM sample)
+  busy_ntsc.nsf      : 781 frames, 8807 register writes of the other channels, 12 frames different; they start 20610..29387 cycles after the start of the frame
+  busy_ntsc_dual.nsf : 781 frames, 8807 register writes of the other channels, 12 frames different; they start 20616..29393 cycles after the start of the frame
+  busy_pal.nsf      : 800 frames, 8921 register writes of the other channels, 12 frames different; they start 24462..32814 cycles after the start of the frame
+  busy_pal_dual.nsf : 800 frames, 8921 register writes of the other channels, 12 frames different; they start 24471..32819 cycles after the start of the frame
+  busyft_ntsc.nsf      : 480 frames, 5657 register writes of the other channels, 12 frames different; they start 20604..29696 cycles after the start of the frame
+  busyft_ntsc_dual.nsf : 480 frames, 5657 register writes of the other channels, 12 frames different; they start 20610..29695 cycles after the start of the frame
+  busyft_pal.nsf      : 500 frames, 5336 register writes of the other channels, 12 frames different; they start 24456..33134 cycles after the start of the frame
+  busyft_pal_dual.nsf : 500 frames, 5336 register writes of the other channels, 12 frames different; they start 24465..33133 cycles after the start of the frame
+
+3) Audio compared with an ideal player that never pauses. The CPU has to stop writing samples for 14 to 26% of every frame to
+   play the rest of the song, the DAC holds its value meanwhile : this is what you hear as a slight 60 Hz buzz (50 Hz in PAL).
+  speech_ntsc.nsf          33.1 kHz: corr 0.884, SNR 6.4 dB | 21.3 kHz: corr 0.855, SNR 5.4 dB | 9.4 kHz: corr 0.810, SNR 4.2 dB
+  speech_ntsc_dual.nsf     33.1 kHz: corr 0.884, SNR 6.4 dB | 21.3 kHz: corr 0.855, SNR 5.4 dB | 9.4 kHz: corr 0.810, SNR 4.2 dB
+  speech_ntsc.nes          33.1 kHz: corr 0.764, SNR 3.2 dB | 21.3 kHz: corr 0.742, SNR 2.7 dB | 9.4 kHz: corr 0.725, SNR 2.7 dB
+  speech_pal.nsf           33.3 kHz: corr 0.885, SNR 6.4 dB | 21.3 kHz: corr 0.879, SNR 6.1 dB | 9.4 kHz: corr 0.831, SNR 4.8 dB
+  speech_pal_dual.nsf      33.3 kHz: corr 0.885, SNR 6.4 dB | 21.3 kHz: corr 0.879, SNR 6.1 dB | 9.4 kHz: corr 0.831, SNR 4.8 dB
+  speech_pal.nes           33.3 kHz: corr 0.810, SNR 4.2 dB | 21.3 kHz: corr 0.767, SNR 3.2 dB | 9.4 kHz: corr 0.715, SNR 2.5 dB
+  dmcspeech_ntsc.nsf       33.1 kHz: corr 0.874, SNR 6.1 dB | 21.3 kHz: corr 0.865, SNR 5.8 dB | 9.4 kHz: corr 0.820, SNR 4.5 dB
+  dmcspeech_ntsc_dual.nsf  33.1 kHz: corr 0.855, SNR 5.4 dB | 21.3 kHz: corr 0.847, SNR 5.1 dB | 9.4 kHz: corr 0.815, SNR 4.3 dB
+  dmcspeech_ntsc.nes       33.1 kHz: corr 0.793, SNR 4.1 dB | 21.3 kHz: corr 0.798, SNR 4.2 dB | 9.4 kHz: corr 0.763, SNR 3.5 dB
+  dmcspeech_pal.nsf        33.3 kHz: corr 0.891, SNR 6.8 dB | 21.3 kHz: corr 0.894, SNR 6.9 dB | 9.4 kHz: corr 0.797, SNR 3.9 dB
+  dmcspeech_pal_dual.nsf   33.3 kHz: corr 0.887, SNR 6.5 dB | 21.3 kHz: corr 0.876, SNR 6.1 dB | 9.4 kHz: corr 0.778, SNR 3.3 dB
+  dmcspeech_pal.nes        33.3 kHz: corr 0.829, SNR 4.9 dB | 21.3 kHz: corr 0.832, SNR 5.0 dB | 9.4 kHz: corr 0.771, SNR 3.7 dB
+
+Not tested on a real console.

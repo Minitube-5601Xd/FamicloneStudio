@@ -1,0 +1,86 @@
+﻿using System;
+
+namespace FamiStudio
+{
+    // FamiStudio: Dream Update : About page. Opened from the right-click menu of the help ("?")
+    // button in the toolbar. Upstream FamiStudio doesn't have one.
+    class AboutDialog
+    {
+        private MultiPropertyDialog dialog;
+
+        #region Localization
+
+        LocalizedString AboutTitle;
+        LocalizedString AboutPage;
+        LocalizedString ChipsPage;
+        LocalizedString ThanksPage;
+        LocalizedString VersionLabel;
+        LocalizedString DescriptionLabel;
+        LocalizedString Pcm7Feature;
+        LocalizedString Vt02Feature;
+        LocalizedString Mmc5PcmFeature;
+        LocalizedString VoiceFeature;
+        LocalizedString Upd7756Feature;
+        LocalizedString Msm6585Feature;
+        LocalizedString Wr550400Feature;
+        LocalizedString Ym2413Feature;
+        LocalizedString Vt369Feature;
+        LocalizedString Vt32Feature;
+        LocalizedString M50805Feature;
+        LocalizedString Adpcm3BitFeature;
+        LocalizedString Cf4DacFeature;
+        LocalizedString Tms5220Feature;
+        LocalizedString AsderFeature;
+        LocalizedString DripGameFeature;
+        LocalizedString FileFormatNote;
+        LocalizedString BasedOnLabel;
+        LocalizedString WebsiteLabel;
+        LocalizedString ThanksLabel;
+
+        #endregion
+
+        public const string ProductName = "FamiStudio: Dream Update";
+        public const string ProductVersion = "1.5.4"; // Of the Dream Update, see CHANGELOG.md. The app keeps the number of the FamiStudio it is based on.
+        public const string UpstreamUrl = "https://famistudio.org";
+
+        private const int PageHeight = 420;
+
+        public AboutDialog(FamiStudioWindow win)
+        {
+            Localization.Localize(this);
+
+            var version = Utils.SplitVersionNumber(Platform.ApplicationVersion, out _);
+
+            // 3 pages, with everything in a single one it was taller than most screens.
+            dialog = new MultiPropertyDialog(win, AboutTitle, 640);
+            dialog.HideCancelButton();
+
+            var about = dialog.AddPropertyPage(AboutPage, "ProjectPropertiesInfo", 0);
+            about.AddLabel(null, ProductName); // 0
+            about.AddLabel(VersionLabel.Colon, ProductVersion); // 1
+            about.AddLabel(null, DescriptionLabel, true); // 2
+            about.AddLabel(null, Pcm7Feature, true); // 3
+            about.AddLabel(null, Mmc5PcmFeature, true); // 4
+            about.AddLabel(null, VoiceFeature, true); // 4
+            about.AddLabel(null, FileFormatNote, true); // 5
+            about.AddLabel(null, BasedOnLabel.Format(version), true); // 6
+            about.AddLinkLabel(null, WebsiteLabel, UpstreamUrl); // 7
+            about.Build();
+
+            // Same order as in the list of expansions.
+            var chips = dialog.AddPropertyPage(ChipsPage, "ProjectPropertiesExpansion", PageHeight);
+            foreach (var feature in new[] { Vt02Feature, Vt32Feature, Vt369Feature, Upd7756Feature, Msm6585Feature, Wr550400Feature, Adpcm3BitFeature, Cf4DacFeature, DripGameFeature, M50805Feature, Tms5220Feature, AsderFeature, Ym2413Feature })
+                chips.AddLabel(null, feature, true);
+            chips.Build();
+
+            var thanks = dialog.AddPropertyPage(ThanksPage, "MenuStar", 0);
+            thanks.AddLabel(null, ThanksLabel, true); // 0
+            thanks.Build();
+        }
+
+        public void ShowDialogAsync()
+        {
+            dialog.ShowDialogAsync((r) => { });
+        }
+    }
+}

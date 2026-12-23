@@ -30,9 +30,36 @@ namespace FamiStudio
         // Version 17 = FamiStudio 4.3.0 (Tuning)
         // Version 18 = FamiStudio 4.4.0 (FDS multi-wave)
         // Version 19 = FamiStudio 4.5.0 (VRC7 release / stop override, groove padding serialization, project export settings)
-        public const int Version = 19;
+        //
+        // FamiStudio: Dream Update :
+        // Version 1019 = Version 19 + 7-bit PCM DPCM mappings. Only used when a project actually uses 7-bit PCM,
+        //                otherwise files are saved as version 19 and stay compatible with the official FamiStudio.
+        //                The big number makes the official FamiStudio cleanly refuse to open it, instead of misreading it.
+        // Version 1020 = Version 1019 + VT02 expansion. Only used when a project actually uses VT02.
+        // Version 1021 = Version 1020 + MMC5 PCM channel, uPD7756C and MSM6585 expansions. Only used when
+        //                a project actually uses one of those. In older versions, the MMC5 PCM channel
+        //                (always the last channel) is not saved.
+        // Version 1022 = Version 1021 + YM2413 and VT369 expansions, VT02 DMA PCM option. Only used when a
+        //                project actually uses one of those.
+        // Version 1023 = Version 1022 + VT32 and M50805 expansions, options of the VT369.
+        // Version 1024 = Version 1023 + 3-bit ADPCM expansion, sound circuit of the M50805.
+        // Version 1025 = Version 1024 + WR550400 / WR550402 expansion, output of the MSM6585.
+        // Version 1026 = Version 1025 + 4-bit DAC (City Fighter IV) and TMS5220 expansions.
+        // Version 1027 = Version 1026 + Asder PC-95 speech and DRIPGAME expansions.
+        public const int OfficialVersion = 19;
+        public const int PcmEditionVersion = 1019;
+        public const int DreamUpdate1Version = 1020;
+        public const int DreamUpdate2Version = 1021;
+        public const int DreamUpdate3Version = 1022;
+        public const int DreamUpdate4Version = 1023;
+        public const int DreamUpdate5Version = 1024;
+        public const int DreamUpdate6Version = 1025;
+        public const int DreamUpdate7Version = 1026;
+        public const int DreamUpdateVersion = 1027;
+        public const int Version = DreamUpdateVersion; // Used for undo/redo, clipboard, etc.
         public const int MaxMappedSampleSize = 0x40000;
         public const int MaxDPCMBanks = 64;
+        public const int MaxChannels = 64; // Channel masks are 64-bit.
         public const int MaxSampleAddress = 255 * 64;
 
         private List<DPCMSample> samples = new List<DPCMSample>();
@@ -48,6 +75,18 @@ namespace FamiStudio
         private int tempoMode = TempoType.FamiStudio;
         private int expansionMask = ExpansionType.NoneMask;
         private int expansionNumN163Channels = 1; // For N163 only.
+        private bool vt02PcmDma = false; // For VT02 only (FamiStudio: Dream Update), see Vt02Apu.cs.
+        private bool vt32Pcm = false;    // For VT32 only (FamiStudio: Dream Update), 8-bit PCM instead of ADPCM, see Vt32Apu.cs.
+        private int vt32Rate  = Vt32Apu.DefaultRate;  // For VT32 only, index in Vt32Apu.Periods.
+        private int vt369Rate = Vt369Apu.DefaultRate; // For VT369 only, index in Vt369Apu.TimerDividers.
+        private int vt369Mix = Vt369Apu.DefaultMix; // For VT369 only, how the sound CPU adds the voices.
+        private bool m50805Circuit = true; // For M50805 only, sound circuit of the cartridge, see M50805Circuit.cs.
+        private int adpcm3BitRate = Adpcm3BitApu.DefaultRate; // For the 3-bit ADPCM only, index in Adpcm3BitApu.Periods.
+        private bool msm6585Filter = false; // For MSM6585 only, output pin with or without the filter of the chip, see Msm6585Apu.cs.
+        private int wr550400Rate = Wr550400Apu.DefaultRate; // For the WR550400 / WR550402 only, index in Wr550400Apu.ClocksHz.
+        private int cf4DacRate = Cf4DacApu.DefaultRate; // For the 4-bit DAC of City Fighter IV only, index in Cf4DacApu.CyclesPerSample.
+        private bool cf4DacFilter = true; // For the 4-bit DAC only, the capacitor of the cartridge.
+        private int dripGameRate = DripGameApu.DefaultRate; // For the DRIPGAME only, how often the CPU fills its buffers.
         private int tuning = 440;
         private bool sortSongs = true;
         private bool sortInstruments = true;
@@ -89,11 +128,62 @@ namespace FamiStudio
         public List<Song> Songs => songs;
         public List<Arpeggio> Arpeggios => arpeggios;
 
+        // FamiStudio: Dream Update : True if any DPCM key is mapped as 7-bit PCM.
+        // FamiStudio: Dream Update : true if at least one DPCM key plays this sample as 7-bit PCM.
+        public bool IsSampleUsedAsPcm(DPCMSample sample)
+        {
+            foreach (var inst in instruments)
+            {
+                if (inst.SamplesMapping == null)
+                    continue;
+
+                foreach (var mapping in inst.SamplesMapping.Values)
+                {
+                    if (mapping != null && mapping.Pcm && mapping.Sample == sample)
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool UsesPcm
+        {
+            get
+            {
+                foreach (var inst in instruments)
+                {
+                    if (inst.SamplesMapping == null)
+                        continue;
+
+                    foreach (var mapping in inst.SamplesMapping.Values)
+                    {
+                        if (mapping != null && mapping.Pcm)
+                            return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
         public bool UsesFamiStudioTempo => tempoMode == TempoType.FamiStudio;
         public bool UsesFamiTrackerTempo => tempoMode == TempoType.FamiTracker;
 
         public int ExpansionAudioMask => expansionMask;
         public int ExpansionNumN163Channels => expansionNumN163Channels;
+        public bool Vt02PcmDma { get => vt02PcmDma; set => vt02PcmDma = value; }
+        public bool Vt32Pcm { get => vt32Pcm; set => vt32Pcm = value; }
+        public int  Vt32Rate { get => vt32Rate; set => vt32Rate = Utils.Clamp(value, 0, Vt32Apu.Periods.Length - 1); }
+        public int  Vt369Mix  { get => vt369Mix;  set => vt369Mix  = Utils.Clamp(value, 0, Vt369Apu.NumMixes - 1); }
+        public int  Vt369Rate { get => vt369Rate; set => vt369Rate = Utils.Clamp(value, 0, Vt369Apu.TimerDividers.Length - 1); }
+        public bool M50805Circuit { get => m50805Circuit; set => m50805Circuit = value; }
+        public int  Adpcm3BitRate { get => adpcm3BitRate; set => adpcm3BitRate = Utils.Clamp(value, 0, Adpcm3BitApu.Periods.Length - 1); }
+        public bool Msm6585Filter { get => msm6585Filter; set => msm6585Filter = value; }
+        public int  Wr550400Rate { get => wr550400Rate; set => wr550400Rate = Utils.Clamp(value, 0, Wr550400Apu.ClocksHz.Length - 1); }
+        public int  Cf4DacRate { get => cf4DacRate; set => cf4DacRate = Utils.Clamp(value, 0, Cf4DacApu.CyclesPerSample.Length - 1); }
+        public bool Cf4DacFilter { get => cf4DacFilter; set => cf4DacFilter = value; }
+        public int  DripGameRate { get => dripGameRate; set => dripGameRate = Utils.Clamp(value, 0, DripGameApu.NumRates - 1); }
         public int N163WaveRAMSize => 128 - 8 * expansionNumN163Channels;
 
         public int Tuning { get => tuning; set => tuning = value; }
@@ -109,6 +199,53 @@ namespace FamiStudio
         public bool UsesMmc5Expansion  => (expansionMask & ExpansionType.Mmc5Mask) != 0;
         public bool UsesS5BExpansion   => (expansionMask & ExpansionType.S5BMask) != 0;
         public bool UsesEPSMExpansion  => (expansionMask & ExpansionType.EPSMMask) != 0;
+        public bool UsesVT02Expansion  => (expansionMask & ExpansionType.VT02Mask) != 0;
+        public bool UsesUpd7756Expansion => (expansionMask & ExpansionType.Upd7756Mask) != 0;
+        public bool UsesMsm6585Expansion => (expansionMask & ExpansionType.Msm6585Mask) != 0;
+        public bool UsesYm2413Expansion => (expansionMask & ExpansionType.Ym2413Mask) != 0;
+        public bool UsesVt369Expansion => (expansionMask & ExpansionType.Vt369Mask) != 0;
+        public bool UsesVt32Expansion => (expansionMask & ExpansionType.Vt32Mask) != 0;
+        public bool UsesM50805Expansion => (expansionMask & ExpansionType.M50805Mask) != 0;
+        public bool UsesAdpcm3BitExpansion => (expansionMask & ExpansionType.Adpcm3BitMask) != 0;
+        public bool UsesWr550400Expansion => (expansionMask & ExpansionType.Wr550400Mask) != 0;
+        public bool UsesCf4DacExpansion => (expansionMask & ExpansionType.Cf4DacMask) != 0;
+        public bool UsesTms5220Expansion => (expansionMask & ExpansionType.Tms5220Mask) != 0;
+        public bool UsesAsderExpansion => (expansionMask & ExpansionType.AsderMask) != 0;
+        public bool UsesDripGameExpansion => (expansionMask & ExpansionType.DripGameMask) != 0;
+
+        // FamiStudio: Dream Update : chips that are only emulated in the app (and in audio / video exports).
+        public bool UsesAppOnlyExpansion => (expansionMask & ExpansionType.AppOnlyMask) != 0;
+
+        // To call before exporting to anything that isn't audio or video.
+        public bool CheckExpansionsForExport(string exportName)
+        {
+            if (!UsesAppOnlyExpansion)
+                return true;
+
+            Log.LogMessage(LogSeverity.Error, $"{exportName} export does not support the {ExpansionType.GetStringForMask(expansionMask & ExpansionType.AppOnlyMask)} expansion. You can still export to WAV, MP3 or video.");
+            return false;
+        }
+
+        // True if any song has notes on the MMC5 PCM channel (FamiStudio: Dream Update).
+        public bool UsesMmc5Pcm
+        {
+            get
+            {
+                if (!UsesMmc5Expansion)
+                    return false;
+
+                foreach (var song in songs)
+                {
+                    foreach (var channel in song.Channels)
+                    {
+                        if (channel.Type == ChannelType.Mmc5Dpcm && channel.Patterns.Exists(p => p.Notes.Count > 0))
+                            return true;
+                    }
+                }
+
+                return false;
+            }
+        }
 
         public bool OutputsStereoAudio => UsesEPSMExpansion;
         public bool HasAnyFolders => folders.Count > 0;
@@ -405,9 +542,8 @@ namespace FamiStudio
         public void TransposeDPCMMapping(int oldNote, int newNote, Instrument instrument)
         {
             foreach (var song in songs)
+            foreach (var channel in song.SampleChannels)
             {
-                var channel = song.Channels[ChannelType.Dpcm];
-
                 foreach (var pattern in channel.Patterns)
                 {
                     bool dirty = false;
@@ -708,7 +844,7 @@ namespace FamiStudio
             {
                 foreach (var channel in song.Channels)
                 {
-                    if (!channel.IsDpcmChannel)
+                    if (!channel.IsSampleChannel)
                     {
                         foreach (var pattern in channel.Patterns)
                         {
@@ -1052,12 +1188,10 @@ namespace FamiStudio
             return channelCount;
         }
 
+        // In channel index order (the MMC5 PCM channel is always last, FamiStudio: Dream Update).
         public int[] GetActiveChannelList()
         {
-            var activeChannels = new List<int>();
-            for (int i = 0; i < ChannelType.Count; i++)
-                if (IsChannelActive(i)) activeChannels.Add(i);
-            return activeChannels.ToArray();
+            return Channel.GetChannelsForExpansionMask(expansionMask, expansionNumN163Channels);
         }
 
         public bool IsChannelActive(int channelType)
@@ -1072,9 +1206,9 @@ namespace FamiStudio
 
             expansions[0] = ExpansionType.None;
 
-            for (int i = ExpansionType.Start; i <= ExpansionType.End; i++)
+            foreach (var i in ExpansionType.DisplayOrder)
             {
-                if (UsesExpansionAudio(i))
+                if (i != ExpansionType.None && UsesExpansionAudio(i))
                     expansions[idx++] = i;
             }
 
@@ -1083,33 +1217,14 @@ namespace FamiStudio
 
         public static bool IsChannelActive(int channelType, int expansionMask, int numN163Channels)
         {
-            if (channelType < ChannelType.ExpansionAudioStart)
+            var exp = ChannelType.GetExpansionTypeForChannelType(channelType);
+
+            if (exp == ExpansionType.None)
                 return true;
+            if ((expansionMask & ExpansionType.GetMaskFromValue(exp)) == 0)
+                return false;
 
-            if (ChannelType.GetExpansionTypeForChannelType(channelType) == ExpansionType.Vrc6)
-                return (expansionMask & ExpansionType.Vrc6Mask) != 0;
-
-            if (ChannelType.GetExpansionTypeForChannelType(channelType) == ExpansionType.Vrc7)
-                return (expansionMask & ExpansionType.Vrc7Mask) != 0;
-
-            if (ChannelType.GetExpansionTypeForChannelType(channelType) == ExpansionType.Fds)
-                return (expansionMask & ExpansionType.FdsMask) != 0;
-
-            if (ChannelType.GetExpansionTypeForChannelType(channelType) == ExpansionType.Mmc5)
-                return (expansionMask & ExpansionType.Mmc5Mask) != 0 && channelType != ChannelType.Mmc5Dpcm;
-
-            if (ChannelType.GetExpansionTypeForChannelType(channelType) == ExpansionType.N163)
-                return (expansionMask & ExpansionType.N163Mask) != 0 && ChannelType.GetExpansionChannelIndexForChannelType(channelType) < numN163Channels;
-
-            if (ChannelType.GetExpansionTypeForChannelType(channelType) == ExpansionType.S5B)
-                return (expansionMask & ExpansionType.S5BMask) != 0;
-
-            if (ChannelType.GetExpansionTypeForChannelType(channelType) == ExpansionType.EPSM)
-                return (expansionMask & ExpansionType.EPSMMask) != 0;
-
-            Debug.Assert(false);
-
-            return false;
+            return exp != ExpansionType.N163 || ChannelType.GetExpansionChannelIndexForChannelType(channelType) < numN163Channels;
         }
 
         public bool NeedsExpansionInstruments
@@ -1683,8 +1798,8 @@ namespace FamiStudio
                                 // Generate a new name that is unique in both projects.
                                 for (int j = 2; ; j++)
                                 {
-                                    var newName = otherInstrument.Name += $" ({j})";
-                                    if (GetInstrument(newName) == null && instruments.FindIndex(k => k.Name == newName) < 0)
+                                    var newName = $"{existingInstrument.Name} ({j})";
+                                    if (GetInstrument(newName) == null && otherProject.GetInstrument(newName) == null)
                                     {
                                         otherInstrument.Name = newName;
                                         break;
@@ -1908,8 +2023,8 @@ namespace FamiStudio
                     }
 
                     foreach (var song in songs)
+                    foreach (var channel in song.SampleChannels)
                     {
-                        var channel = song.Channels[ChannelType.Dpcm];
                         for (int p = 0; p < song.Length; p++)
                         {
                             var pattern = channel.PatternInstances[p];
@@ -2632,6 +2747,77 @@ namespace FamiStudio
                 }
             }
 
+            // At version 1022 (FamiStudio: Dream Update) we added the VT02 DMA PCM option.
+            if (buffer.Version >= Project.DreamUpdate3Version)
+                buffer.Serialize(ref vt02PcmDma);
+
+            // At version 1023 (FamiStudio: Dream Update) we added the VT32 and the VT369 sample rate and mixing.
+            if (buffer.Version >= Project.DreamUpdate4Version)
+            {
+                buffer.Serialize(ref vt32Pcm);
+                buffer.Serialize(ref vt32Rate);
+                buffer.Serialize(ref vt369Rate);
+                buffer.Serialize(ref vt369Mix);
+
+                if (buffer.IsReading)
+                {
+                    Vt369Mix  = vt369Mix;
+                    Vt32Rate  = vt32Rate;
+                    Vt369Rate = vt369Rate;
+                }
+            }
+            else if (buffer.IsReading && UsesVt369Expansion)
+            {
+                vt369Mix = Vt369Apu.Mix16Bits; // The only one at that time, so that old projects sound the same.
+            }
+
+            // At version 1024 (FamiStudio: Dream Update) we added the circuit of the M50805 and the 3-bit ADPCM.
+            if (buffer.Version >= Project.DreamUpdate5Version)
+            {
+                buffer.Serialize(ref m50805Circuit);
+                buffer.Serialize(ref adpcm3BitRate);
+
+                if (buffer.IsReading)
+                    Adpcm3BitRate = adpcm3BitRate;
+            }
+            else if (buffer.IsReading && UsesM50805Expansion)
+            {
+                m50805Circuit = false; // Old projects sound the same.
+            }
+
+            // At version 1025 (FamiStudio: Dream Update) we added the output of the MSM6585 and the WR550400 / WR550402.
+            if (buffer.Version >= Project.DreamUpdate6Version)
+            {
+                buffer.Serialize(ref msm6585Filter);
+                buffer.Serialize(ref wr550400Rate);
+
+                if (buffer.IsReading)
+                    Wr550400Rate = wr550400Rate;
+            }
+            else if (buffer.IsReading && UsesMsm6585Expansion)
+            {
+                msm6585Filter = true; // Old projects sound the same.
+            }
+
+            // At version 1026 (FamiStudio: Dream Update) we added the 4-bit DAC of City Fighter IV and the TMS5220.
+            if (buffer.Version >= Project.DreamUpdate7Version)
+            {
+                buffer.Serialize(ref cf4DacRate);
+                buffer.Serialize(ref cf4DacFilter);
+
+                if (buffer.IsReading)
+                    Cf4DacRate = cf4DacRate;
+            }
+
+            // At version 1027 (FamiStudio: Dream Update) we added the Asder PC-95 and the DRIPGAME.
+            if (buffer.Version >= Project.DreamUpdateVersion)
+            {
+                buffer.Serialize(ref dripGameRate);
+
+                if (buffer.IsReading)
+                    DripGameRate = dripGameRate;
+            }
+
             // DPCM samples
             var legacyMappings = (Dictionary<int, DPCMSampleMapping>)null;
             if (includeSamples)
@@ -3207,9 +3393,26 @@ namespace FamiStudio
         public const int N163  = 5;
         public const int S5B   = 6;
         public const int EPSM  = 7;
+        public const int VT02  = 8; // FamiStudio: Dream Update
+        public const int Upd7756 = 9;  // FamiStudio: Dream Update, NEC uPD7756C (Jaleco)
+        public const int Msm6585 = 10; // FamiStudio: Dream Update, OKI MSM6585 (Rinco Talkman)
+        public const int Ym2413 = 11;  // FamiStudio: Dream Update, Yamaha YM2413 (full OPLL, 9 FM + drums)
+        public const int Vt369 = 12;   // FamiStudio: Dream Update, V.R. Technology VT369 ADPCM
+        public const int Vt32  = 13;   // FamiStudio: Dream Update, V.R. Technology VT32 ADPCM / PCM
+        public const int M50805 = 14;  // FamiStudio: Dream Update, Mitsubishi M50805 speech synthesizer (Bandai)
         public const int Start = 1;
-        public const int End   = 7;
-        public const int Count = 8;
+        public const int Adpcm3Bit = 15; // FamiStudio: Dream Update, 3-bit ADPCM chip of the Taikee TK-8007 consoles (nobody knows its name)
+        public const int Wr550400 = 16;  // FamiStudio: Dream Update, WR550400 / WR550402 voice chips (bootleg of Moe Pro!)
+        public const int Cf4Dac = 17;    // FamiStudio: Dream Update, 4-bit DAC of City Fighter IV
+        public const int Tms5220 = 18;   // FamiStudio: Dream Update, Texas Instruments TMS5220 speech (LPC-PE, educational Famiclones)
+        public const int Asder = 19;     // FamiStudio: Dream Update, speech chip of the Asder / LittleCom PC-95 (nobody knows its name)
+        public const int DripGame = 20;  // FamiStudio: Dream Update, 8-bit PCM of the DRIPGAME mapper (homebrew, by Quietust)
+        public const int End   = 20;
+        public const int Count = 21;
+
+        // The values above are saved in the files, so new expansions are always added at the end. This is the
+        // order used to display them, with the chips of the same family together (FamiStudio: Dream Update).
+        public static readonly int[] DisplayOrder = { None, Vrc6, Vrc7, Fds, Mmc5, N163, S5B, EPSM, VT02, Vt32, Vt369, Upd7756, Msm6585, Wr550400, Adpcm3Bit, Cf4Dac, DripGame, M50805, Tms5220, Asder, Ym2413 };
 
         public const int NoneMask = 0;
         public const int Vrc6Mask = (1 << 0);
@@ -3219,12 +3422,33 @@ namespace FamiStudio
         public const int N163Mask = (1 << 4);
         public const int S5BMask  = (1 << 5);
         public const int EPSMMask = (1 << 6);
+        public const int VT02Mask = (1 << 7);
+        public const int Upd7756Mask = (1 << 8);
+        public const int Msm6585Mask = (1 << 9);
+        public const int Ym2413Mask = (1 << 10);
+        public const int Vt369Mask = (1 << 11);
+        public const int Vt32Mask = (1 << 12);
+        public const int M50805Mask = (1 << 13);
+        public const int Adpcm3BitMask = (1 << 14);
+        public const int Wr550400Mask = (1 << 15);
+        public const int Cf4DacMask = (1 << 16);
+        public const int Tms5220Mask = (1 << 17);
+        public const int AsderMask = (1 << 18);
+        public const int DripGameMask = (1 << 19);
 
-        public const int AllMask  = Vrc6Mask | Vrc7Mask | FdsMask | Mmc5Mask | N163Mask | S5BMask | EPSMMask;
+
+        // Expansions that are emulated in C# by FamiStudio: Dream Update only (no sound engine, NSF, etc.)
+        public const int AppOnlyMask = VT02Mask | Upd7756Mask | Msm6585Mask | Ym2413Mask | Vt369Mask | Vt32Mask | M50805Mask | Adpcm3BitMask | Wr550400Mask | Cf4DacMask | Tms5220Mask | AsderMask | DripGameMask;
+
+        // The ones of the original FamiStudio, and everything.
+        public const int OriginalMask = Vrc6Mask | Vrc7Mask | FdsMask | Mmc5Mask | N163Mask | S5BMask | EPSMMask;
+        public const int AllMask      = OriginalMask | AppOnlyMask;
 
         // Use these to display to user
         public static LocalizedString[] LocalizedNames = new LocalizedString[Count];
         public static LocalizedString[] LocalizedChipNames = new LocalizedString[0];
+        public static LocalizedString[] LocalizedKinds = new LocalizedString[Count]; // What it plays, for the list of expansions.
+        public static LocalizedString[] LocalizedInfos = new LocalizedString[Count]; // A short description, for the same list.
 
         // Use these to save in files, etc.
         public static readonly string[] InternalNames =
@@ -3236,8 +3460,33 @@ namespace FamiStudio
             "MMC5",
             "N163",
             "S5B",
-            "EPSM"
+            "EPSM",
+            "VT02",
+            "UPD7756",
+            "MSM6585",
+            "YM2413",
+            "VT369",
+            "VT32",
+            "M50805",
+            "ADPCM3",
+            "WR550400",
+            "CF4DAC",
+            "TMS5220",
+            "ASDER",
+            "DRIPGAME"
         };
+
+        // Same, but the chips that don't have a real name use something that can be understood. For the UI.
+        public static string GetShortName(int idx)
+        {
+            switch (idx)
+            {
+                case Adpcm3Bit: return "3-bit ADPCM";
+                case Cf4Dac:    return "4-bit DAC";
+                case Asder:     return "PC-95";
+                default:        return InternalNames[idx];
+            }
+        }
 
         // TODO: This is really UI specific, move somewhere else...
         public static readonly string[] Icons =
@@ -3249,7 +3498,20 @@ namespace FamiStudio
             "Instrument",
             "InstrumentNamco",
             "InstrumentSunsoft",
-            "InstrumentEPSM"
+            "InstrumentEPSM",
+            "InstrumentVT02",
+            "InstrumentUPD7756",
+            "InstrumentMSM6585",
+            "InstrumentYM2413",
+            "InstrumentVT369",
+            "InstrumentVT32",
+            "InstrumentM50805",
+            "InstrumentADPCM3",
+            "InstrumentWR550400",
+            "InstrumentCF4DAC",
+            "InstrumentTMS5220",
+            "InstrumentASDER",
+            "InstrumentDRIPGAME"
         };
 
         public static LocalizedString NoneName;
@@ -3264,7 +3526,7 @@ namespace FamiStudio
 
         public static bool NeedsExpansionInstrument(int value)
         {
-            return value == Fds || value == N163 || value == Vrc6 || value == Vrc7 || value == S5B || value == EPSM;
+            return value == Fds || value == N163 || value == Vrc6 || value == Vrc7 || value == S5B || value == EPSM || value == Ym2413;
         }
 
         // Makes sure all the bits set in "sub" are also set in "reference".
@@ -3284,13 +3546,11 @@ namespace FamiStudio
         {
             Debug.Assert(Utils.NumberOfSetBits(mask) <= 1);
 
-            if ((mask & ExpansionType.Vrc6Mask) != 0) return Vrc6;
-            if ((mask & ExpansionType.Vrc7Mask) != 0) return Vrc7;
-            if ((mask & ExpansionType.FdsMask)  != 0) return Fds;
-            if ((mask & ExpansionType.Mmc5Mask) != 0) return Mmc5;
-            if ((mask & ExpansionType.N163Mask) != 0) return N163;
-            if ((mask & ExpansionType.S5BMask)  != 0) return S5B;
-            if ((mask & ExpansionType.EPSMMask) != 0) return EPSM;
+            for (int i = Start; i <= End; i++)
+            {
+                if ((mask & GetMaskFromValue(i)) != 0)
+                    return i;
+            }
 
             return None;
         }
@@ -3331,7 +3591,7 @@ namespace FamiStudio
         {
             var names = new List<string>();
 
-            for (int i = ExpansionType.Start; i <= ExpansionType.End; i++)
+            foreach (var i in DisplayOrder)
             {
                 var bit = GetMaskFromValue(i);
                 if ((bit & mask) != 0)
@@ -3417,7 +3677,20 @@ namespace FamiStudio
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // Mmc5
             new ExpansionMixer(0.0f, -15.0f, 14000),    // N163
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // S5B
-            new ExpansionMixer(0.0f,  -5.0f, 14000)     // EPSM
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // EPSM
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // VT02 (same as 2A03)
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // uPD7756C
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // MSM6585
+            new ExpansionMixer(-6.0f, -15.0f, 14000),   // YM2413 (same as VRC7, but its drums are twice as loud as an FM channel and would clip)
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // VT369
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // VT32
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // M50805
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // 3-bit ADPCM
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // WR550400 / WR550402
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // 4-bit DAC (City Fighter IV)
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // TMS5220
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // Asder PC-95
+            new ExpansionMixer(0.0f,  -5.0f, 14000)     // DRIPGAME
         };
     }
 }

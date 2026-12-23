@@ -8,9 +8,11 @@ namespace FamiStudio
 {
     public static class ClipboardUtils
     {
-        const uint MagicNumberClipboardNotes    = 0x214E4346; // FCN!
+        // FamiStudio: Dream Update : Different magic numbers for notes/patterns since the instruments they
+        // contain can have 7-bit PCM mappings. Prevents corrupted pastes to/from the official FamiStudio.
+        const uint MagicNumberClipboardNotes    = 0x214E5046; // FPN!
         const uint MagicNumberClipboardEnvelope = 0x21454346; // FCE!
-        const uint MagicNumberClipboardPatterns = 0x21504346; // FCP!
+        const uint MagicNumberClipboardPatterns = 0x21505046; // FPP!
 
         readonly static char[] Seperators = new[] { ' ', '\t', '\r', '\n', ',', ';', '\0' };
 

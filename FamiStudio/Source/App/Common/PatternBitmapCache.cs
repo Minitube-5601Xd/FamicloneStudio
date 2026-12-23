@@ -134,7 +134,7 @@ namespace FamiStudio
                     var time1 = musicalNotes[i].Item1;
                     var time2 = (int)Math.Min(time1 + Math.Ceiling(note.Duration * scaleX), i < musicalNotes.Count - 1 ? musicalNotes[i + 1].Item1 : patternCacheSizeX);
 
-                    DrawPatternBitmapNote(project, time1, time2, note, patternCacheSizeX, clampedPatternCacheSizeY, noteSizeY, minNote, maxNote, scaleY, pattern.ChannelType == ChannelType.Dpcm, data);
+                    DrawPatternBitmapNote(project, time1, time2, note, patternCacheSizeX, clampedPatternCacheSizeY, noteSizeY, minNote, maxNote, scaleY, ChannelType.IsSampleChannel(pattern.ChannelType), data);
                 }
             }
 
