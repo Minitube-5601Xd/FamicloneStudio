@@ -1,6 +1,6 @@
 # VT16 and the TV Pump Active
 
-Sources: V.R. Technology's [VT16 data sheet](https://www.vrt.com.tw/old_site/admin/upload/datasheet/VT16%20Data%20Sheet%20RevisionA7_ENG_.pdf) (revision A7, 2007, in this folder), its application note,
+Sources: V.R. Technology's [VT16 data sheet](https://www.vrt.com.tw/old_site/admin/upload/datasheet/VT16%20Data%20Sheet%20RevisionA7_ENG_.pdf) (revision A7, 2007), its application note,
 the same documents of the VT02, the [NESdev page of the VT chips](https://www.nesdev.org/wiki/VTxx), and a recording of a real TV Pump Active.
 
 ## Short answer

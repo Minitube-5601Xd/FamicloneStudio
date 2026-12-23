@@ -22,7 +22,7 @@ A clock that drifts isn't a crystal, so another console can be a bit faster or s
 ## Checked with the NJ033 cartridge, without any emulator (new in 1.5.0)
 
 The complete dump is the good one. The one that was going around (CRC32 191F7D5E) had the code of the sound chip erased, so that it could run in emulators. In [August 2025](https://bootleg.games/BGC_Forum/index.php?topic=3401.0),
-the owner of the cartridge found the original data, and NewRisingSun posted the correct file. It's the one in this folder.
+the owner of the cartridge found the original data, and NewRisingSun posted the correct file.
 
 It has 45 sounds: 41 voices and effects, and 4 pieces of music. We only read them, we didn't run the game. Scripts: `game_samples.py` and `decoder_test.py`, in the same folder.
 

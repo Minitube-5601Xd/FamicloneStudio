@@ -4,7 +4,7 @@ The speech chip of a pirate version of Moero!! Pro Yakyuu, in the place of the N
 
 ## What is sure
 
-- It's a 1-bit delta chip (CVSD). One bit per sample: 1 goes up, 0 goes down. When many bits in a row are equal, the steps grow. Source: the datasheet of UMC, in this folder.
+- It's a 1-bit delta chip (CVSD). One bit per sample: 1 goes up, 0 goes down. When many bits in a row are equal, the steps grow. Source: the datasheet of UMC.
 - The size of the step is analog. The chip has a pin that says "many equal bits", and a capacitor outside of it slowly turns that into a voltage. So its sound depends on the parts of the board.
 - krzysiobal [drew the board](https://forums.nesdev.org/viewtopic.php?start=45&t=762):
 

@@ -28,7 +28,7 @@ Windows, 64 bits: get the ZIP from the [releases page](https://github.com/Minitu
 | 3-bit ADPCM (real name unknown) | Taikee TK-8007 consoles, and a pirate Samurai Spirits |
 | 4-bit DAC | City Fighter IV, a pirate fighting game |
 | Yamaha YM2413 | Family Noraebang, a Korean karaoke cartridge |
-| DRIPGAME | The homebrew game Drip. Quietust designed it |
+| DRIPGAME | The homebrew game Drip. The mapper is by Quietust |
 
 The PCM of the 2A03 and the MMC5 also works in NSF files and NES ROMs. The other chips only play in the app and in WAV, MP3 and video.
 
