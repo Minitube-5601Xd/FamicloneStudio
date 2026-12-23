@@ -2,7 +2,7 @@
 
 The FM chip of Family Noraebang, a Korean karaoke cartridge ([mapper 515](https://www.nesdev.org/wiki/NES_2.0_Mapper_515)). In FamiStudio since 1.3.0.
 
-- `YM2413 data sheet (Yamaha, April 1986).pdf` and `YM2413 application manual (Yamaha).pdf`: the 2 documents of Yamaha. New in 1.5.2.
+Sources: Yamaha's data sheet (April 1986) and application manual.
 
 ## What it was compared with
 

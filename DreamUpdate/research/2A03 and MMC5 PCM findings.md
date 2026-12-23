@@ -18,4 +18,4 @@ Both work the same way: there is a DAC that the program can write directly, and 
 
 ## Not known
 
-It was never played on a real console. If you have a flash cartridge, `demos/PCM Demo/7-bit PCM demo.nes` is ready to try.
+It was never played on a real console. If you have a flash cartridge, you can export a ROM from FamiStudio and try it.

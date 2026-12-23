@@ -2,9 +2,7 @@
 
 LPC-PE is in FamiStudio since 1.5.3, as "TI TMS5220". LPC-D6 isn't yet. These chips don't play samples. They have a model of a mouth, and the game sends its shape 40 or 50 times per second. The Speak & Spell sound.
 
-- `spss011d.pdf`: the design manual of Texas Instruments for the TSP50C0x/1x. It has everything about LPC-D6.
-- `LPC-D6 decoding tables.txt`: the tables, taken from its appendix B.
-- `TMS5220C data manual (Texas Instruments).pdf`: the chip that LPC-PE copies. It's a scan without text.
+Sources, both by Texas Instruments: the design manual of the TSP50C0x/1x (`spss011d.pdf`), which has everything about LPC-D6, and the data manual of the TMS5220C, the chip that LPC-PE copies.
 
 ## Which cartridges
 
@@ -42,9 +40,9 @@ How we know that we read it right. The manual has 6 words as an example. We read
 | Five | 27 | 171 of 172 | Noise (F), then voice |
 | Six | 20 | 84, it's the last one | Noise (S), voice, silence (K), noise (S) |
 
-Reading the bits in the other order gives garbage. The resonances are also the ones of the words: "Five" goes from A to we, and "One" ends in N.
+Reading the bits in the other order gives garbage. The resonances are also the ones of the words: "Five" goes from A to I, and "One" ends in N.
 
-It speaks a bit already: `LPC-D6 example of the manual, One to Six (pulse is a guess).wav`. The speech recognizer of Windows gets "two", "three" and "five", but not "one", "four" and "six".
+We made it say the example of the manual, "one" to "six", with a guessed pulse. The speech recognizer of Windows gets "two", "three" and "five", but not "one", "four" and "six".
 We think that the reason is the pulse: the chip has the shape of its voice in a ROM of 384 bytes, and the manual doesn't print it.
 
 ## LPC-PE

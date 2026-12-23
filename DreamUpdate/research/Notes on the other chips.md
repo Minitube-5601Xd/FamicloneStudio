@@ -8,7 +8,6 @@ The chips with a folder of their own: 2A03 and MMC5 PCM, 3-bit ADPCM, Asder PC-9
 
 [Manual](https://github.com/BrokeStudio/rainbow-net/blob/master/NES/mapper-doc.md). 2 pulses and 1 sawtooth, the same as the VRC6 without its frequency scaling register.
 It can also give the mix to the CPU as 6-bit samples at $4011, for consoles without expansion audio.
-Copy of the manual: `Rainbow mapper manual (Broke Studio).md`.
 
 ## Speech chip of the Asder / LittleCom PC-95
 
@@ -30,6 +29,6 @@ We looked in all of them for sound programs:
 |---|---|
 | NX-85 | VT32 driver and samples |
 | Mini arcade (Thumbs Up, alternative dump) | VT02 PCM driver |
-| 240-in-1 (`rom.bin`, from before) | VT369 sound program |
+| 240-in-1 | VT369 sound program |
 | Arcade Zone Legami | Almost the same as the mini arcade (99%) |
 | CyberArcade, Lexibook, LetsPlay, red console | Consoles of the VT family without sample sound |

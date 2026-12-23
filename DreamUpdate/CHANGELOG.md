@@ -1,41 +1,40 @@
 # FamiStudio: Dream Update - versions
 
-Based on FamiStudio 4.5.5. Second number: new chips. Third number: improvements and fixes.
+Based on FamiStudio 4.5.5. Made throughout December 2026.
 
-## 1.5.4 (23 December 2026)
+The second number goes up with new chips, and the third one with improvements and fixes.
 
-The big final one: the chip that nobody had decoded, one more, voices from text, and new songs.
+## 1.5.4
+
+The big one: 2 new chips, voices from text, and new songs.
 
 ### Chips
 
-- New: the speech chip of the Asder PC-95. We found no emulator that has it. We worked it out from the wires of the real chip while it says "apple", and now FamiStudio turns your samples into its language.
+- New: the speech chip of the Asder PC-95. We found no emulator that has it. It was worked out from the wires of a real chip while it says "apple", and now FamiStudio turns your samples into its language.
   Its decoder is much better than the one of 1.5.3: 23.5 dB from the real chip, instead of 12.6. In our tests it is as clear as the TMS5220, or a bit more.
 - New: DRIPGAME, 2 channels of 8-bit PCM, each one with its own rate and volume. Quietust designed it for a homebrew game.
 - The "CF4 DAC" is now the 4-bit DAC (City Fighter IV).
-- We went through the code of all our chips again and found no mistakes in their sound. 20,000 random mixes of chips: all of them the same as in 1.5.3.
+- The code of every chip was checked again. Nothing changed in their sound.
 - Research: the "unknown" speech chip CSM04048N is a custom chip of Texas Instruments, a relative of the LPC-D6. It's in the notes, not in the app.
-- UM5100: we have its datasheet and the drawing of its board now. It isn't in the app, because 3 things that decide how it sounds aren't written anywhere. `research` explains it.
+- The UM5100 isn't in the app. There is a datasheet and a drawing of its board, but 3 things that decide how it sounds aren't written anywhere. The notes explain it.
 
 ### App
 
-- Make a voice from text. Click the + of the samples, write something, pick a voice of Windows, and it becomes a sample. Perfect for the speech chips. Only on Windows.
+- Make a voice from text. Click the + of the samples, write something, pick a voice of Windows, and it becomes a sample. It goes well with the speech chips. Only on Windows.
 - Click a chip in Project properties to read what it is, where it was used and how to use it. The N163 channels only show with the N163.
 - WAV files can last 8 seconds. It was 2.
 - Loading a project with many samples is faster, and undo uses less memory.
 - "About" has the new chips and more thanks.
 - Fixed: exporting from the command line lost every channel after number 24. It's a bug of the original FamiStudio, but there it was hard to notice.
 - Fixed: importing songs from another project could give strange names to repeated instruments, like "Bass (2) (3)". Also from the original.
-- Fixed: the Linux, Mac and Android versions couldn't be built since our first chip, because their lists of files were old. Linux and Mac compile now, but we never ran them. Android isn't checked.
+- Fixed: the Linux, Mac and Android versions couldn't be built since the first new chip. Linux and Mac compile now, but nobody has run them. Android isn't checked.
 
-### Songs
+### Songs and documents
 
 - New demos: Daisy Bell (sung by the speech chips), Soft Focus (shoegaze) and Paper Boats (slow alt rock). They are in `demos`.
+- There is a [guide](GUIDE.md) for the new chips.
 
-### Documents
-
-- New: `GUIDE.md`.
-
-## 1.5.3 (23 December 2026)
+## 1.5.3
 
 Two new chips, and an unknown one solved on paper.
 
@@ -53,9 +52,9 @@ Two new chips, and an unknown one solved on paper.
 
 ### Research
 
-- The speech chip of the Asder PC-95 is decoded, from krzysiobal's captures. We found nobody who knew what it was. It isn't in the app yet: `research`.
+- The speech chip of the Asder PC-95 is decoded, from krzysiobal's captures. It isn't in the app yet.
 
-## 1.5.2 (22 December 2026)
+## 1.5.2
 
 No new chips. Research, corrections that come from the manuals of the makers, and ideas that Bleu had in his TODO.
 
@@ -77,23 +76,23 @@ No new chips. Research, corrections that come from the manuals of the makers, an
 
 ### Research
 
-- One folder for each chip in `Chip research`, with the manuals of NEC, OKI, Yamaha and Texas Instruments, and new notes for 7 of them.
+- New notes for 7 chips, with the manuals of NEC, OKI, Yamaha and Texas Instruments.
 
-## 1.5.1 (22 December 2026)
+## 1.5.1
 
-One new chip, solved from nothing, and corrections that came from real recordings.
+One new chip, and corrections that came from recordings of real cartridges and consoles.
 
 - New: WR550400 / WR550402, the voice chips of a pirate cartridge of Moero!! Pro Yakyuu. We found no emulator that has them.
-  we worked out their format and decoder from krzysiobal's captures of the real chips, and all 16 voices come out exact.
-- uPD7756C and uPD7755C: corrected. The emulator that we followed adds a tiny pause every 256 codes. The real chip doesn't, in 5 recordings of cartridges. The treble is cleaner now.
+  Their format comes from krzysiobal's captures of the real chips, and all 16 voices end exactly where they should.
+- uPD7756C and uPD7755C: the emulator that we followed adds a tiny pause every 256 codes. The real chip doesn't, in 5 recordings of cartridges. The treble is cleaner now.
 - MSM6585: without the filter, like the Rinco Talkman. You can turn it back on in Project properties. Older projects keep it.
 - VT369: right speeds in PAL. A real PAL console showed that the samples play 0.9% slower there. PAL projects do the same now, with the same pitch as before.
 - The list of expansions has a scroll bar, like the classic FamiStudio, and the window is much smaller. The options of each chip only show when the chip is ticked.
 - M50805: a second recording of a real cartridge confirms the circuit of 1.5.0. VT32: its speed, confirmed again.
 
-## 1.5.0 (22 December 2026)
+## 1.5.0
 
-One new chip, one big accuracy improvement, and a lot of measuring.
+One new chip, and a lot of measuring.
 
 - New: 3-bit ADPCM (Taikee TK-8007). Nobody knows the name of this chip. Its decoder is proved with the sounds of a real cartridge (NJ033),
   and a recording of a console showed that the documents have the wrong clock.
@@ -102,11 +101,9 @@ One new chip, one big accuracy improvement, and a lot of measuring.
 - VT369: its 2 speeds, found in recordings of real consoles. Nothing had to change.
 - VT32 and uPD7756C: checked again with dumps and with a real cartridge. Nothing had to change.
 - An option that Bleu left unfinished now works: exporting separate channels without the triangle inside the DPCM file.
-- New documents: `UNFINISHED - what Bleu started and never finished.md`, and new findings for each chip.
-- The first half of the WR550402, a speech chip.
-- Tests: 4 new ones, and the tool that takes pictures of the app doesn't show a window anymore.
+- New notes for each chip, and 4 new tests.
 
-## 1.4.1 (22 December 2026)
+## 1.4.1
 
 Research and accuracy, no new chips.
 
@@ -114,9 +111,9 @@ Research and accuracy, no new chips.
   Your projects keep their notes, pitch and loudness.
 - Project properties and the Registers tab show the 2 speeds of the VT32.
 - The About page shows the version of the Dream Update.
-- New documents: list of all the NES sound chips, VT02, VT1682, 3-bit ADPCM and other chips. All the files are in folders.
+- New documents: a list of all the NES sound chips, and notes for the VT02, the VT1682, the 3-bit ADPCM and others.
 
-## 1.4.0 (22 December 2026)
+## 1.4.0
 
 - New: VT32 and M50805.
 - VT369: 4 speeds, 3 ways of mixing, decoder confirmed with a real ROM.

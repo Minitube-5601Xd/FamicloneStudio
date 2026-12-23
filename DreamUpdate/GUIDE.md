@@ -41,7 +41,7 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 
 - Use one voice, clean, without music, echo or other sounds. They don't understand drums or chords.
 - They keep the pitch of the voice, so they can sing: see the demo "Daisy Bell".
-- Asder PC-95: the clearest one in our tests, but it is almost a tie. A long sample can take 2 or 3 seconds to convert. Its voice starts 43 ms after the note, like the real chip.
+- Asder PC-95: the clearest one in our tests, by very little. A long sample can take 2 or 3 seconds to convert. Its voice starts 43 ms after the note, like the real chip.
 - TMS5220: relative of the Speak & Spell. The classic robot.
 - M50805: the roughest one. In Project properties you can pick the sound of its cartridge, louder and distorted, or the chip alone.
 
@@ -61,4 +61,4 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 | Soft Focus | Shoegaze | VT369, MSM6585, VT32, YM2413 |
 | Paper Boats | Slow alt rock, 6/8 | Asder PC-95, VT02, 3-bit ADPCM, WR550400 |
 
-They are in `demos`, as projects and MP3. The instruments and the lyrics were made for them, except Daisy Bell, that is public domain. The voices were made with the voices of Windows, and then sung by the chips.
+They are in `demos`, as projects and MP3. The instruments and the lyrics were made for them, except Daisy Bell, which is public domain. The singing starts as a voice of Windows, and then the chips sing it.

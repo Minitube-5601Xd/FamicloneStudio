@@ -2,8 +2,10 @@
 
 The voice chips of Jaleco's cartridges (mappers 18, 72, 86 and 92). In FamiStudio since 1.2.0.
 
-- `uPD7755-7756 users manual (NEC, March 1985).pdf`: NEC's own manual, from [bitsavers](https://www.bitsavers.org/components/nec/). New in 1.5.2.
-- `jaleco d7756.wav`: a real cartridge, recorded by lidnariq for the [NESdev forum](https://forums.nesdev.org/viewtopic.php?t=16129), without compression.
+Sources:
+
+- NEC's own manual (March 1985), from [bitsavers](https://www.bitsavers.org/components/nec/).
+- A real cartridge, recorded by lidnariq for the [NESdev forum](https://forums.nesdev.org/viewtopic.php?t=16129), without compression.
 
 ## What the manual says, against FamiStudio
 

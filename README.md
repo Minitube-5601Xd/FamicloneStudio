@@ -1,8 +1,8 @@
 # FamiStudio: Dream Update
 
-An unofficial fork of [FamiStudio](https://github.com/BleuBleu/FamiStudio), the NES music editor by BleuBleu, with the sound chips that the original doesn't have. Most of them come from forgotten Famicom cartridges, famiclones and plug & play consoles.
+I always wanted to use 7-bit PCM in [FamiStudio](https://github.com/BleuBleu/FamiStudio), the NES music editor by BleuBleu. That was the first version of this fork. Then I kept going, and now it has 13 sound chips that the original doesn't, most of them from forgotten Famicom cartridges, famiclones and plug & play consoles.
 
-For the normal FamiStudio, go to [famistudio.org](https://famistudio.org/). Please don't send problems of this version to its author.
+This is unofficial. For the normal FamiStudio, go to [famistudio.org](https://famistudio.org/), and please don't send problems of this version to its author.
 
 ![The Dream Update](DreamUpdate/screenshot.png)
 
@@ -32,39 +32,42 @@ Windows 64 bits: get the ZIP from the [releases page](https://github.com/Minitub
 
 The PCM of the 2A03 and the MMC5 also works in NSF files and NES ROMs. The other chips only play in the app and in WAV, MP3 and video.
 
-Also: make a voice from text (Windows), a description of every chip, WAV samples of up to 8 seconds, and some fixes.
+You can also make a voice from text (only on Windows), click any chip to read what it is, and load samples of up to 8 seconds. Some bugs are fixed too.
 
 - [How to use the new chips](DreamUpdate/GUIDE.md)
-- [Every NES sound chip we know of, and its status](DreamUpdate/CHIPS.md)
-- [How accurate each one is, and how we know](DreamUpdate/ACCURACY.md)
+- [Every NES sound chip I know of, and its status](DreamUpdate/CHIPS.md)
+- [How accurate each one is](DreamUpdate/ACCURACY.md)
 - [Research notes, one per chip](DreamUpdate/research)
 - [Versions](DreamUpdate/CHANGELOG.md)
 - [Demo songs](DreamUpdate/demos)
 
 ## How accurate is it?
 
-The goal was to be faithful to the hardware, not only to other emulators. For several of these chips there was no good documentation, or the documentation was wrong, so we worked from ROM dumps, captures of the pins, board drawings and recordings of real units. All of those were made and shared by other people (see the credits).
+I just wanted it to be accurate, to the real hardware and not only to other emulators. Some of these chips have no good documentation, so the work started from ROM dumps, captures of the pins, board drawings and recordings of real units. I didn't make any of those. Other people did and shared them, and they are in the credits.
 
-### Chips that we found no decoder for
+### Chips I found no decoder for
 
-- Asder PC-95. It was an unknown chip under a black blob. We worked out its whole format from a capture of its wires while it says "apple": it's a CELP decoder, like the ones in 90s telephones. Played from the bits alone, our version is 0.998 alike the output of the real chip (23.5 dB).
-- WR550400 and WR550402. It was known that their data looked like ADPCM, but IMA didn't fit. It's OKI ADPCM with a 12-bit output that starts at 0. With our rules, all 16 voices end at exactly the right number, and they explain 97% to 99.6% of the recordings of the chips. We also worked out how their ROMs are organized.
-- Mitsubishi M50805. We found no complete description of how it makes sound. Starting from Sean Riddle's die photos and recordings, we made a model of it: correlation of 0.991 to 0.999 over 8 phrases, and half of the samples are exactly equal. The circuit of the cartridge is simulated too, with its filters and distortion.
+- Asder PC-95. A chip under a black blob that nobody seemed to know. krzysiobal recorded its wires while it says "apple", and that was enough to get the whole format. It's a CELP decoder, like the ones in 90s telephones. From the bits alone, the result is 0.998 alike the output of the real chip (23.5 dB).
+- WR550400 and WR550402. People knew that their data looked like ADPCM, but IMA didn't fit. It's OKI ADPCM, with a 12-bit output that starts at 0. With those rules, all 16 voices end at exactly the right number, and they explain 97% to 99.6% of the recordings of the chips.
+- Mitsubishi M50805. I found no complete description of how it makes sound, so this one is a model built on Sean Riddle's die photos and recordings. Correlation of 0.991 to 0.999 over 8 phrases, and half of the samples are exactly equal. The filters and the distortion of the cartridge are simulated too.
 
-### Things that the emulators or documents had wrong
+### Things that the emulators out there might have had wrong
 
-- uPD7756C: MAME stops the chip for a moment every 256 codes. The real one doesn't, and removing that makes the treble cleaner. It also starts 2.1 ms after the signal, like NEC's manual says, and not 0.5.
-- VT32: the emulators we checked play both channels at 16,124 Hz. Three real consoles play the first one at 16,727 Hz and the second one at 15,980. The program of a fourth one shows why: each channel has its own speed register.
-- 3-bit ADPCM: the documents say that its clock is 4.09 MHz. In the recording of a real console it's about 3.985. The sounds of a real cartridge also prove the decoder: 25 of 41 end at exactly 0, and changing any number of its table by just 1 leaves 12 or less.
-- YM2413: we started from emu2413 and changed 5 details to get closer to Nuked-OPLL, which was made from photos of the silicon. The 15 instruments now have a correlation of 0.992 or more.
-- City Fighter IV: the picture of its sound on the NESdev wiki comes from a rebuilt cartridge. We used the 4 resistors of the original, so its 16 levels are uneven like the real ones. The speed, 3,605 Hz, was measured in 2 Famicoms.
+- uPD7756C. MAME stops the chip for a moment every 256 codes. In 5 recordings of real cartridges that doesn't happen, and without the pause the treble is cleaner. It also starts 2.1 ms after the signal, like NEC's manual says, and not 0.5.
+- VT32. The emulators I checked play both channels at 16,124 Hz. Three real consoles play the first one at 16,727 Hz and the second one at 15,980. The program of a fourth console shows why: each channel has its own speed register.
+- 3-bit ADPCM. The documents say 4.09 MHz for its clock. In the recording of a real console it's about 3.985.
+- YM2413. This one started from emu2413, with 5 details changed to get closer to Nuked-OPLL, which comes from photos of the silicon. The 15 instruments have a correlation of 0.992 or more.
+- City Fighter IV. The picture of its sound on the NESdev wiki is from a rebuilt cartridge. Here it uses the 4 resistors of the original one, so the 16 levels are uneven like the real ones. The speed, 3,605 Hz, was measured in 2 Famicoms.
+
+I could be wrong about some of these too. If you know better, please tell me.
 
 ### The rest
 
 | Chip | Compared with | Result |
 |---|---|---|
-| VT369 | 24 seconds of real ADPCM from the dump of a console | Our rules fit better than the 14 others we tried. The mixing of 2 real programs: 480,000 steps, 0 different |
+| VT369 | 24 seconds of real ADPCM from the dump of a console | These rules fit better than the other 14 that were tried. The mixing of 2 real programs: 480,000 steps, 0 different |
 | VT369 in PAL | A recording of a PAL console | 13,857.8 Hz in the console, 13,855.1 on paper |
+| 3-bit ADPCM | The sounds of a real cartridge | 25 of 41 end at exactly 0. Change any number of the table by 1, and it's 12 or less |
 | MSM6585 | A recording of a real Rinco Talkman, and OKI's databook | Speed within 0.5%. No filter by default, like the Talkman. The optional one is within 0.8 dB of OKI's graph |
 | TMS5220 | The code of MAME | 1,328,400 samples, 0 different |
 | 2A03 and MMC5 PCM, in NSF and ROM | The original samples | 4,506,252 samples, 0 wrong. The CPU has to pause them a bit in every frame, and that adds a buzz |
@@ -72,23 +75,21 @@ The goal was to be faithful to the hardware, not only to other emulators. For se
 | DRIPGAME | The document of its designer | 8 of 8 rates right, volumes exact |
 | Normal FamiStudio projects | The original FamiStudio | 282 exported files, 0 different |
 
-For the speech chips there are converters that turn your own samples into what each chip understands. As a test, the speech recognizer of Windows got 56 of 60 spoken digits through the Asder PC-95, 55 through the TMS5220 and 54 through the M50805.
+The speech chips can say your own samples. To test that, 60 spoken digits went through each one, and then through the speech recognizer of Windows. It got 56 with the Asder PC-95, 55 with the TMS5220 and 54 with the M50805.
 
-### What we don't know
+### What I don't know
 
-- Nothing was played on a real console. The comparisons use data and recordings, and many of those are compressed videos.
-- The Asder PC-95 is proved with a single word, because it's the only one that was captured.
-- The ADPCM mode of the VT32 is the least certain part. It comes from a single emulator.
-- The loudness of several chips next to the 2A03 is unknown.
+- How it sounds on a real console. I haven't tried any of this on one. The comparisons use data and recordings, and many of those are compressed videos.
+- If the Asder PC-95 is right in other words. Only "apple" was ever captured.
+- If the ADPCM mode of the VT32 is right. It comes from a single emulator, so it's the part I trust the least.
+- How loud several of these chips are next to the 2A03.
 
 If you have the hardware and something sounds wrong, please open an issue. A recording by cable would help a lot.
 
-The numbers, the methods and the mistakes that we made on the way are in [ACCURACY.md](DreamUpdate/ACCURACY.md) and in the [research notes](DreamUpdate/research). The [tests](DreamUpdate/tests) are there too.
-
 ## Good to know
 
-- Projects that use new features can't be opened by the original FamiStudio.
-- It's tested on Windows. The Linux and Mac versions compile, but nobody has run them. The Android version isn't checked.
+- Projects that use the new chips can't be opened by the original FamiStudio.
+- I've only used it on Windows. The Linux and Mac versions compile, but nobody has run them, and the Android one isn't checked.
 
 ## Build it
 
@@ -102,9 +103,9 @@ Then open `FamiStudio/bin/Release/net8.0/FamiStudio.exe`.
 
 ## Credits
 
-- FamiStudio: BleuBleu and its contributors.
-- Dream Update: idea, research and direction by [Minitube-5601Xd](https://github.com/Minitube-5601Xd). Programming by Claude.
-- The people who made this possible: krzysiobal, NewRisingSun, lidnariq, Sean Riddle, Quietust, the NESdev community, MAME, emu2413, Nuked-OPLL, Furbtendulator and YukiNES.
+- FamiStudio is by BleuBleu and its contributors.
+- The idea, the research and the direction of the Dream Update are mine ([Minitube-5601Xd](https://github.com/Minitube-5601Xd)). The programming is by Claude, and so is a good part of the analysis.
+- None of this would exist without krzysiobal, NewRisingSun, lidnariq, Sean Riddle, Quietust, the NESdev community, MAME, emu2413, Nuked-OPLL, Furbtendulator and YukiNES. Thank you!
 
 License: MIT, like the original. Some parts come from MAME and emu2413, see [the licenses](DreamUpdate/THIRD-PARTY-LICENSES.md).
 

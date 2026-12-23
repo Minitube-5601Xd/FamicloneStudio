@@ -7,7 +7,7 @@ This is a behavioural model, recovered by comparing against Sean Riddle's digita
 ## What works like a TMS5220-type LPC chip
 
 - 200 samples per frame at 10 kHz, 8 reflection coefficients (K1-K8), energy and pitch per frame, voiced / unvoiced.
-- The decoding ROM (energy, pitch, K tables) was read from the die photo: `m50805_decoding_rom.txt`.
+- The decoding ROM (energy, pitch, K tables) was read from the die photo.
 - Parameters move towards the next frame in 8 steps of 25 samples, with shifts 3,3,3,2,2,2,1,0 (same idea as TI's chips).
   Between voiced and unvoiced, or coming out of silence, they wait and jump at the last step.
 
@@ -27,8 +27,7 @@ This is a behavioural model, recovered by comparing against Sean Riddle's digita
 
 ## How close it gets
 
-SNR 17.5 to 26.4 dB, correlation 0.991 to 0.999 over the 8 phrases (`model vs real chip/results.txt`). 51% of the samples are exactly the same, 79% within 1 step. By ear, compare `soundN_real.wav`
-and `soundN_model.wav`. It is not bit-exact: the rounding inside the multiplier is still a best fit.
+SNR 17.5 to 26.4 dB, correlation 0.991 to 0.999 over the 8 phrases. 51% of the samples are exactly the same, 79% within 1 step. It is not bit-exact: the rounding inside the multiplier is still a best fit.
 
 The tables read from the photo of the chip are right: the 191 values that the 8 phrases use agree with the recordings.
 
@@ -75,11 +74,6 @@ the energy and 8 filter values, always picked among the ones that the chip has.
 - On Bandai's own recordings it finds voiced / unvoiced right 97.8% of the time, with a median pitch error of 0.00 semitones, and needs 1,931 bits per second (Bandai: 1,459).
 - The Registers tab shows if your phrases fit in the ROM of the chip (7,680 bits, about 4 seconds of speech).
 - Spoken digits understood by the speech recognizer of Windows: 60 of 60 in the originals, 54 of 60 through the chip (`tests/M50805 voice test`).
-
-## Try it
-
-`python scripts/m50805_model.py` (plain Python 3, nothing to install) rebuilds the 8 phrases, compares them and writes the WAVs.
-The other files in `scripts` are the experiments that led to it, kept as notes. They don't run on their own.
 
 The [NESdev wiki](https://www.nesdev.org/wiki/CNROM) now has an official format for the ROM of this chip in NES files (mapper 3, submapper 3): 312 bytes of decoding ROM, 960 bytes
 of speech and the start of the 8 phrases. The same sizes as here. It says nothing new about the synthesizer.

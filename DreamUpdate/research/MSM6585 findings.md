@@ -2,8 +2,7 @@
 
 The voice chip of the Rinco Talkman ([mapper 594](https://www.nesdev.org/wiki/NES_2.0_Mapper_594)). In FamiStudio since 1.2.0.
 
-- `MSM6585 data sheet (OKI databook, 1994, pages 48 to 57).pdf`: the 10 useful pages of OKI's [databook of 1994](https://www.bitsavers.org/components/oki/_dataBooks/1994_OKI_Voice_Synthesis_ICs.pdf). New in 1.5.2.
-- `AOUT filter, read from the graph of OKI.txt`: its filter, in numbers. We read them from the printed graph, 616 points.
+Sources: pages 48 to 57 of OKI's [databook of 1994](https://www.bitsavers.org/components/oki/_dataBooks/1994_OKI_Voice_Synthesis_ICs.pdf). The filter was read from its printed graph, 616 points.
 
 ## The 2 outputs
 

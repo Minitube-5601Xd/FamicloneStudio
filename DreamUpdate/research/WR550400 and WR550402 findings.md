@@ -2,8 +2,7 @@
 
 2 voice chips in a pirate cartridge of Moero!! Pro Yakyuu Saikyou-hen, with 8 fixed voices each. We found no document or emulator that explains how they work inside.
 
-All the evidence comes from krzysiobal, who captured the pins of both chips and recorded their sound, and shared it in [this forum post](https://forums.nesdev.org/viewtopic.php?t=17478).
-His files are in `Moe Pro! Saikyou-hen Baseball - bootleg with ex audio`. In the same thread, lidnariq tried the data as IMA ADPCM and saw that it was similar but not right.
+All the evidence comes from krzysiobal, who captured the pins of both chips and recorded their sound, and shared it in [this forum post](https://forums.nesdev.org/viewtopic.php?t=17478). In the same thread, lidnariq tried the data as IMA ADPCM and saw that it was similar but not right.
 
 ## The decoder
 

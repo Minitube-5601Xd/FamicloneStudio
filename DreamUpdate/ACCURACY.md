@@ -1,6 +1,6 @@
 # FamiStudio: Dream Update - how faithful is each chip?
 
-23 December 2026. Nothing was tested on a real console. Each result says what it was compared with, and that is as far as the claim goes.
+For the Dream Update 1.5.4. Nothing was tested on a real console. Each result says what it was compared with, and that is as far as the claim goes.
 What does come from real hardware is data and recordings that other people made: Asder PC-95, M50805, 3-bit ADPCM, WR550400, 4-bit DAC (City Fighter IV), VT32, VT369, MSM6585 and uPD7756C. Most are YouTube videos, so they are compressed, and there is only one or a few
 consoles of each. When something matches an emulator, we say "emulator", because that doesn't prove it matches the chip.
 The status of every NES chip, also the ones that are not in FamiStudio: `CHIPS.md`.
@@ -167,19 +167,15 @@ Tests: `App tests`, mode `adpcm3`, and `tests/3-bit ADPCM vs a real console`. No
 
 ## Did we break anything?
 
-- Exported the 43 projects that come with FamiStudio using the original version and this one (repeated with 1.5.4): NSF, ROM, WAV, assembly, text
-  and register dumps. 282 files (each kind counted), 0 different. The 10 reference files of FamiStudio's own unit tests match too.
-- In 1.5.4, an older song and the 8 older demos give exactly the same sound as in 1.5.3, before we lowered their melodies. 20,000 random mixes of chips too.
+- The 43 projects that come with FamiStudio were exported with the original version and with this one: NSF, ROM, WAV, assembly, text
+  and register dumps. 282 files, 0 different. The 10 reference files of FamiStudio's own unit tests match too.
+- The last versions were also compared with the one before, with older songs and, in 1.5.4, with 20,000 random mixes of chips. Only the chips that were corrected on purpose sound different.
 - Fixed in 1.5.4: from the command line, the channels after number 24 were silent. The original FamiStudio does it too. Now it's the same as the app, and there is a test for it.
-- In 1.5.3, an older song and the 7 older demos give exactly the same sound as in 1.5.2, and the converter of the M50805 exactly the same bytes.
-- In 1.5.2, 6 of the 7 demos give exactly the same WAV as in 1.5.1. The other one has the uPD7756C and the MSM6585, which changed on purpose. We exported it again.
-- An older song in 1.4.1 against 1.4.0: every channel is identical except the 2 of the VT32, which keep the same loudness and are 0.997 alike.
-- The demos of the 2A03 PCM, VT02, YM2413 and the MMC5 / uPD7756C / MSM6585 give exactly the same WAV as 1.4.0.
 - The 259 sound engine binaries of the original FamiStudio are byte-identical. The PCM ones are 20 new files.
 
 ## Not tested
 
 - Real hardware.
-- Linux and macOS: they compile without errors, but we never ran them. Android: not even compiled.
+- Linux and macOS: they compile without errors, but nobody has run them. Android: not even compiled.
 - The mobile interface.
 - The demos were mixed by measuring their volumes and tuning, not by ear.

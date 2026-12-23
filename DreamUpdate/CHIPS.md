@@ -1,6 +1,6 @@
 # Every NES / Famicom sound chip we could find, and its status
 
-23 December 2026, FamiStudio: Dream Update 1.5.4. Each chip has its folder in `Chip research`. Checked against the [NESdev list of games with expansion audio](https://www.nesdev.org/wiki/List_of_games_with_expansion_audio),
+For the Dream Update 1.5.4. The notes of each chip are in [research](research). Checked against the [NESdev list of games with expansion audio](https://www.nesdev.org/wiki/List_of_games_with_expansion_audio),
 the wiki's "Expansion audio" category and searches for ADPCM, speech and sound chips. A chip that nobody has documented can still be missing.
 
 Accuracy means how close it is, or could be, to the real chip:
@@ -94,7 +94,7 @@ Mappers 125, 303, 305, 306, 307, 309, 347, 353, 535, 538 and 539.
 
 | Claim | What we found |
 |---|---|
-| WR550400 / WR550402 exist | True, and now they are in FamiStudio |
+| WR550400 / WR550402 exist | True, and they are in the Dream Update |
 | The DGUN-2572 is a VT389 | One forum post says so. MAME puts it with the VT369 |
 | HT2880 is a NES sound chip | No. It was in the light gun of a clone console |
 | UM5100 in a pirate baseball game | True (section 4) |
@@ -109,6 +109,6 @@ Mappers 125, 303, 305, 306, 307, 309, 347, 353, 535, 538 and 539.
 - We said that there wasn't enough information about the LPC-D6. A manual of Texas Instruments had all of it.
 - We said that the 3-bit ADPCM chip runs at 4.09 MHz, like the documents. A real console says 3.985 MHz.
 - We said that the M50805 sounds like its recordings. That is the chip. Through its cartridge it sounds duller, louder and a bit distorted.
-- We said that no Famicom cartridge used a TMS5220 or a UM5100. That was wrong: see sections 3 and 4.
+- We said that no Famicom cartridge used a TMS5220 or a UM5100. That was wrong: see sections 2 and 4.
 - We said that the uPD7756C was faithful because it matched MAME. MAME has a small mistake, and FamiStudio had it too until 1.5.1.
 - We said that both channels of the VT32 play at 16,124 Hz. The real consoles say 16,727 and 15,980 Hz.
