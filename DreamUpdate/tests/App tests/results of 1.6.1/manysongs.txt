@@ -1,0 +1,15 @@
+##### manysongs
+  nothing said : g.wav (261 Hz)
+  song 2 : g.wav (392 Hz)
+  0, 3 and 4 : g_Title.wav (261 Hz), g_a_b_ c.wav (495 Hz), g_title (2).wav (589 Hz)
+  all : g_Boss_ (2).wav (392 Hz), g_Boss_.wav (330 Hz), g_Title.wav (261 Hz), g_a_b_ c.wav (495 Hz), g_title (2).wav (589 Hz)
+  one that doesn't exist : 
+    Warning: Wave file is stereo and has been downmixed to mono.
+    Warning: Wave file is stereo and has been downmixed to mono.
+    Warning: Wave file is stereo and has been downmixed to mono.
+    Warning: Wave file is stereo and has been downmixed to mono.
+    Warning: Wave file is stereo and has been downmixed to mono.
+  all, stereo : g_Boss_ (2).wav (stereo, right / left 1,00), g_Boss_.wav (stereo, right / left 0,50), g_Title.wav (stereo, right / left 0,00), g_a_b_ c.wav (stereo, right / left 2,00), g_title (2).wav (stereo, right / left 105130416,00)
+  ogg : g_Boss_ (2).ogg, g_Boss_.ogg
+  the panning is saved : 0 25 50 75 100
+      (4405 ms)

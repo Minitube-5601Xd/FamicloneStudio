@@ -1,6 +1,6 @@
 # FamicloneStudio - how faithful is each chip?
 
-For FamicloneStudio 1.6.0. Nothing was tested on a real console. Each result says what it was compared with, and that is as far as the claim goes.
+For FamicloneStudio 1.6.1. Nothing was tested on a real console. Each result says what it was compared with, and that is as far as the claim goes.
 What does come from real hardware is data and recordings that other people made: Asder PC-95, LPC-D6, M50805, 3-bit ADPCM, WR550400, 4-bit DAC (City Fighter IV), VT32, VT369, MSM6585 and uPD7756C. Most are YouTube videos, so they are compressed, and there is only one or a few
 consoles of each. When something matches an emulator, we say "emulator", because that doesn't prove it matches the chip.
 The status of every NES chip, also the ones that are not in FamiStudio: `CHIPS.md`.
@@ -9,37 +9,39 @@ The status of every NES chip, also the ones that are not in FamiStudio: `CHIPS.m
 
 | Chip | Compared with | Result | Verdict |
 |---|---|---|---|
-| YM2413 (full chip) | Nuked-OPLL, an emulator made from photos of the silicon | 15 instruments: correlation 0.992-0.9998, loudness within 0.03-0.15 dB on average | Faithful |
-| MMC5 PCM in NSF / ROM | The song's own samples, by running the exports in a cycle-counting NES emulator | 0 wrong samples of 4,506,252 (with the 2A03 PCM) | Right notes, but a limit you can hear (see below) |
+| YM2413 (full chip) | Nuked-OPLL, an emulator made from photos of the silicon | Identical, sample by sample: instruments, channels, drums and a whole song | Exact |
+| MMC5 PCM in NSF / ROM | The song's own samples, by running the exports in a cycle-counting NES emulator | 0 wrong samples of 4,506,252 (with the 2A03 PCM) | Faithful. Like in a real game, the CPU leaves a soft buzz (see below) |
 | VT02 DMA PCM mode | Datasheet for the registers, YukiNES and the NESdev wiki for the speed | 439.999 Hz for a 440 Hz sine | Faithful to the documents |
 | WR550400 / WR550402 | The data and the sound of the real chips, by krzysiobal | 16 of 16 voices end at exactly the right number. 97% to 99.6% of the recordings explained | Faithful. Loudness: unknown |
 | uPD7756C / 7755C (corrected) | 5 recordings of real cartridges for the speed, the timing and the filter. NEC's manual for the start. MAME for the decoder | Speed within 0.3%, clock without pauses, like the real one | Faithful, and better than MAME in the timing |
 | MSM6585 (corrected) | A recording of a Rinco Talkman for the speed and the filter. Documents for the decoder | Speed within 0.5%. No filter, like the Talkman. The optional filter: within 0.8 dB of OKI's graph | Faithful to the documents |
 | VT369 ADPCM | Real music and the real sound program of a 240-in-1 console, the program of Zuma, Furbtendulator, and recordings of MiWi and Reactor consoles | Decoder confirmed with 194,400 real samples. Mixing: 480,000 ticks, 0 different. Both speeds found in real consoles, and a third one in a PAL console | Faithful to the dump. The decoder was never compared with the sound of a console |
 | VT32 (ADPCM corrected) | The sound programs of 2 real consoles, recordings of 3 others, and 1,896 ADPCM samples from the ROM of a Lexibook | Speeds within 0.01% on the cleanest recording. 1,862 of the 1,896 samples end in silence, like they should (with the rules of the emulators, 1,480 at most) | Faithful, and better than the emulators. Its ADPCM was checked with data, not with a recording |
-| M50805 (Bandai) | Recordings of the real chip (Sean Riddle) | Correlation 0.991-0.999, SNR 17.5-26.4 dB, half of the samples exactly equal, 4 of 5 within 1 step of the DAC | Very close: only the rounding is missing |
-| M50805, circuit of the cartridge | 2 recordings of real cartridges | 0.88 alike in the first one, on average (chip alone: 0.66). 0.84 in the second (chip alone: 0.70) | Much closer than before, not perfect. Its loudness is measured |
+| M50805 (Bandai) | Recordings of the real chip (Sean Riddle) | Correlation 0.991-0.999, SNR 17.5-26.4 dB, half of the samples exactly equal, 4 of 5 within 1 step of the DAC. The official data sheet agrees with the model | Faithful to the ear. Only the last bit of its multiplier is unknown |
+| M50805, circuit of the cartridge | 2 recordings of real cartridges | 0.88 alike in the first one, on average (chip alone: 0.66). 0.84 in the second (chip alone: 0.70) | Close to the cartridge. Its loudness is measured |
 | 3-bit ADPCM | The sounds of the NJ033 cartridge, a recording of a real console, and Furbtendulator's rules | 25 of 41 sounds end at exactly 0; with any number of the table changed by 1, 12 or less. Clock measured | Decoder and speed: faithful. Loudness: unknown |
 | 4-bit DAC (City Fighter IV) | The drawing of the board, and a video of a real cartridge in 2 Famicoms | Speed: 3,605 Hz, between the 3,599 and 3,612 of the 2 consoles. Levels and filter within 0.03 dB of the calculation | Faithful. The capacitor is measured, but not exact |
 | TMS5220 (LPC-PE) | The code of MAME | 1,328,400 samples, 0 different | As faithful as MAME. Not compared with a real cartridge |
 | Asder PC-95 (its name is unknown) | The wires of the real chip while it says "apple", and the whole ROM of the cartridge | 23.5 dB from the real chip, running alone from the bits. 1,074 words of the ROM, 27,730 frames, 0 wrong | Very close. Loudness: unknown |
 | TSP50C04, or LPC-D6 (new) | The program printed in the manual of Texas Instruments, the ROM of a Subor V, and captures of a real SB-97 | 1,272 messages, the same as in a second version written apart. 0.94 to 0.99 alike to the 4 captures | Very close for the voice. Its noise is another one. Loudness: unknown |
-| UM5100 (new) | Its voice ROM against a recording of the original game, and a second decoder written apart | 8 of 16 voices found, all at 20,260 to 20,288 bits per second. 4 equal bits: 95% sure. 0.00014 from the second decoder | The least proven one. There is no recording of the cartridge |
+| UM5100 (new) | Its voice ROM against a recording of the original game, and a second decoder written apart | 8 of 16 voices found, all at 20,260 to 20,288 bits per second. 4 equal bits: 95% sure. 0.00014 from the second decoder | Faithful to its data sheet and its ROM. Nobody has recorded the cartridge yet |
 | DRIPGAME | The document of its designer | 8 of 8 rates right, volumes exact | Faithful to the document. Loudness: unknown |
 
 ## YM2413 (OPLL): 9 FM channels, 15 original instruments, 5 drums
 
 Folder: `tests/YM2413 vs Nuked-OPLL`.
 
-- Instruments: worst correlation of the 15 is 0.992. Average loudness error 0.03 to 0.15 dB.
-- Bass drum 0.9998, tom 0.9999.
-- Snare 0.50, cymbal 0.64, hi-hat 0.60. These look bad, but these drums are made of noise and the two noise
-  generators start at a different point, so the waves can't line up. What you hear (the spectrum) is within 0.4 to 1.9 dB.
+- Every sample is the same number as in Nuked-OPLL: the 15 instruments, the 9 channels, custom patches, the 5 drums and a
+  whole song with drums. In the 17 seconds of the demo song, 1 sample of 857,163 is different.
+- The drums too. Before 1.6.1 they looked bad (0.50 to 0.64) because their noise was inverted and started at another point.
+  The noise isn't really random: it's a counter, and with the same start it gives the same hiss.
+- The other big difference was the instruments. The core we started from, emu2413, has a set
+  [made by ear on purpose](https://github.com/digital-sound-antiques/emu2413/issues/16). 10 of the 15 were a bit different. Now they are the ones of the chip.
 - Tuning: worst note 4.4 cents off. That comes from the chip's own pitch steps.
-- We started from the emu2413 core and fixed 5 places where it differs from the silicon. Custom patches were up to 4 dB off before.
-- Where it does not match: tests that write random garbage to all the registers thousands of times per second
-  (correlation 0.4-0.7, loudness about 1-2 dB off), worse if they also write $0F, Yamaha's undocumented factory test
-  register (5-8 dB off). FamiStudio never does either.
+- Where it can still differ: random writes to all the registers, thousands per second. The envelopes are still the same, but some
+  changes arrive 1 sample before or after. No song does that.
+- The test: `exact comparison/results.txt`, in the same folder. `results.txt` is the old one.
+- The cartridge has a clone (K-663A), and nobody has photos of that one.
 
 ## MMC5 PCM (and 2A03 7-bit PCM) in NSF and ROM exports
 
@@ -49,10 +51,12 @@ Folder: `tests/MMC5 PCM in NSF and ROM` (`results.txt`).
   0 wrong samples of 4,506,252. The other channels play exactly the same as before.
 - Timing was the problem. Our first version moved the samples by up to 4.8 ms per frame. Now it is 0.02-0.15 ms on
   average (0.74 ms worst). The 2A03 7-bit PCM exports got the same fix, so they sound better too.
-- The limit: the CPU has to stop sending samples for 13-27% of every frame to play the rest of the song. That adds a
+- The buzz is from the NES, not from the export: the CPU has to stop sending samples for 13-27% of every frame to play the rest of the song. That adds a
   buzz at 60 Hz (50 Hz in PAL). Against a player that never stops, the correlation of speech is 0.78-0.89 in NSF and 0.72-0.83 in ROM.
   Inside FamiStudio (and in WAV / MP3) there is no such pause. Any real NES program doing this has the same problem.
 - It works when MMC5 is the only expansion. With more expansions, FamiStudio warns you and the PCM channel is silent.
+- In a real Famicom, everything from the MMC5 comes out upside down next to the 2A03 ([rainwarrior's tests](https://forums.nesdev.org/viewtopic.php?t=8639)). You can't hear that, except if the same sample plays on
+  both PCM channels at once: on the console they would almost cancel out. FamicloneStudio adds them, like FamiStudio does with the MMC5 squares.
 
 ## VT02 DMA PCM mode ($4030 bit 4)
 
@@ -120,6 +124,7 @@ Notes: `research/M50805 findings.md`.
 - It's in FamiStudio now, and it speaks with your samples. It turns a voice into pitch, energy and mouth shapes, like Bandai did with special equipment.
 - The chip: 8 phrases rebuilt from the bits of the game and compared with the real recordings. 51% of the samples are exactly the same, 79% within 1 step of its
   7-bit DAC. The code in FamiStudio gives the same 48,741 samples as our model.
+- The official data sheet (Mitsubishi, 1987) turned up for 1.6.1, and it says the same as the recordings: a filter of 8 stages and 12 bits, 10,000 samples per second, and the same steps between frames.
 - The circuit of the cartridge, new in 1.5.0: filters, distortion and loudness, simulated from the schematic. The version in the app and the complete simulation are 0.999 alike.
   In FamiStudio, 1 volt of voice is 2.43 times the triangle. In the recording of the cartridge, 2.5.
 - The converter: the speech recognizer of Windows understood 60 of 60 spoken digits in the originals, and 54 of 60 through the chip.

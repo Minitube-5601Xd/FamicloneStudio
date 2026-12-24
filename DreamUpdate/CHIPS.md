@@ -1,6 +1,6 @@
 # Every NES / Famicom sound chip we could find, and its status
 
-For FamicloneStudio 1.6.0. The notes of each chip are in [research](research). Checked against the [NESdev list of games with expansion audio](https://www.nesdev.org/wiki/List_of_games_with_expansion_audio),
+For FamicloneStudio 1.6.1. The notes of each chip are in [research](research). Checked against the [NESdev list of games with expansion audio](https://www.nesdev.org/wiki/List_of_games_with_expansion_audio),
 the wiki's "Expansion audio" category and searches for ADPCM, speech and sound chips. A chip that nobody has documented can still be missing.
 
 Accuracy means how close it is, or could be, to the real chip:
@@ -28,15 +28,15 @@ FamiStudio's author did these. We didn't re-check their accuracy, only that Fami
 
 | Chip | Where it was used | Accuracy | What is missing |
 |---|---|---|---|
-| 2A03 7-bit PCM ($4011) | Many games | B | Nothing in the app. In NSF and ROM, the CPU has to pause the sound a bit every frame |
+| 2A03 7-bit PCM ($4011) | Many games | B | Only a recording of a real console. The NSF and ROM exports play every sample right (0 wrong of 4,506,252), with the small pauses that the CPU of any real game needs |
 | MMC5 8-bit PCM ($5011) | Shin 4-Nin Uchi Mahjong | B | Same as above |
-| Yamaha YM2413 / K-663A | Family Noraebang (Korean karaoke) | A | The noise of the drums can't line up, but the sound does |
+| Yamaha YM2413 / K-663A | Family Noraebang (Korean karaoke) | A+ | Nothing in the YM2413: identical to the reference, drums included. The K-663A is a clone that nobody has photographed |
 | V.R. Technology VT02 (and VT03, VT09, VT16, VT18) | Plug & play consoles. VT16: TV Pump Active | B, and its PCM mode matches a real program | A recording of a console |
 | V.R. Technology VT32 | FC Pocket, RS-20, NX-85, some Lexibook consoles | A for PCM, A- for ADPCM (new: checked with 1,896 samples of a Lexibook) | A recording of a console that plays ADPCM |
 | V.R. Technology VT369 | 240-in-1 mini arcades, Zuma | A for the decoder and mixing, with a dump. 3 of its speeds, found in recordings of real consoles | A clean recording of a console whose dump we have |
 | NEC uPD7756C and uPD7755C | Jaleco: Moero!! games, Terao no Dosukoi Oozumou | A- for the speed and the timing, with 5 cartridges. B for the decoder. Start time from NEC's manual | The decoder follows the emulator MAME |
 | OKI MSM6585 | Rinco Talkman | B for the decoder. Speed and lack of filter, with a real one. Its other output, with OKI's own graph | The decoder follows official documents and emulators |
-| Mitsubishi M50805 | Family Trainer 3: Aerobics Studio | A- the chip (0.99), B+ the circuit of its cartridge (0.88, and 0.84 in a second recording) | The exact rounding inside its multiplier |
+| Mitsubishi M50805 | Family Trainer 3: Aerobics Studio | A- the chip (0.99), B+ the circuit of its cartridge (0.88, and 0.84 in a second recording) | The last bit of its multiplier. The official data sheet confirms the rest |
 | 3-bit ADPCM chip (its name is unknown) | Taikee TK-8007 consoles ([mapper 419](https://www.nesdev.org/wiki/NES_2.0_Mapper_419)), Shin Samurai Spirits NJ033 (mapper 163) | A. Decoder proved with the data of a game, speed measured in a real console | Its loudness, and its name |
 | WR550400 and WR550402 | A pirate cartridge of Moero!! Pro Yakyuu | A. Decoder and format proved with the data and the sound of the real chips | Its loudness, and who made it |
 | 4-bit DAC (City Fighter IV) | City Fighter IV ([mapper 266](https://www.nesdev.org/wiki/NES_2.0_Mapper_266)) | A-. Levels from the board, speed measured in 2 real Famicoms | The exact value of its capacitor. It's between 0.22 and 0.47 uF |
@@ -94,7 +94,7 @@ Mappers 125, 303, 305, 306, 307, 309, 347, 353, 535, 538 and 539.
 
 | Claim | What we found |
 |---|---|
-| WR550400 / WR550402 exist | True, and they are in the Dream Update |
+| WR550400 / WR550402 exist | True, and they are in FamicloneStudio |
 | The DGUN-2572 is a VT389 | One forum post says so. MAME puts it with the VT369 |
 | HT2880 is a NES sound chip | No. It was in the light gun of a clone console |
 | UM5100 in a pirate baseball game | True (section 2) |

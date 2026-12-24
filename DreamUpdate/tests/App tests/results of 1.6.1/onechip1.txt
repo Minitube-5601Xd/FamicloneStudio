@@ -1,0 +1,10 @@
+##### onechip1
+  4-bit DAC (City Fighter IV) and TMS5220 demo : 7 channels alone, 0 different (max 0)
+0,98 s with all the chips, 0,11 s now ms)
+  New chips demo : 10 channels alone, 0 different (max 0)
+2,38 s with all the chips, 0,18 s now ms)
+  Rust and Lightning : 10 channels alone, 0 different (max 0)
+1,12 s with all the chips, 0,17 s now ms)
+  VT32, VT369 and M50805 demo : 12 channels alone, 0 different (max 0)
+7,11 s with all the chips, 0,29 s now ms)
+      (12799 ms)

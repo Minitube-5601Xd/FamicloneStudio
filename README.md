@@ -60,14 +60,14 @@ I just wanted it to be accurate, to the real hardware and not only to other emul
 - Asder PC-95. A chip under a black blob that nobody seemed to know. krzysiobal recorded its wires while it says "apple", and that was enough to get the whole format. It's a CELP decoder, like the ones in 90s telephones. From the bits alone, the result is 0.998 alike the output of the real chip (23.5 dB). Later I could check the format with the whole cartridge: 1,074 words, 0 wrong.
 - LPC-D6. The format was in a manual of Texas Instruments, and the shape of its voice was hidden there in the listing of an example program. It's 0.94 to 0.99 alike the captures of a real SB-97, also by krzysiobal.
 - WR550400 and WR550402. People knew that their data looked like ADPCM, but IMA didn't fit. It's OKI ADPCM, with a 12-bit output that starts at 0. With those rules, all 16 voices end at exactly the right number, and they explain 97% to 99.6% of the recordings of the chips.
-- Mitsubishi M50805. I found no complete description of how it makes sound, so this one is a model built on Sean Riddle's die photos and recordings. Correlation of 0.991 to 0.999 over 8 phrases, and half of the samples are exactly equal. The filters and the distortion of the cartridge are simulated too.
+- Mitsubishi M50805. This one is a model built on Sean Riddle's die photos and recordings, and Mitsubishi's data sheet of 1987 agrees with it. Correlation of 0.991 to 0.999 over 8 phrases, and half of the samples are exactly equal. The filters and the distortion of the cartridge are simulated too.
 
 ### Things that the emulators out there might have had wrong
 
 - uPD7756C. MAME stops the chip for a moment every 256 codes. In 5 recordings of real cartridges that doesn't happen, and without the pause the treble is cleaner. It also starts 2.1 ms after the signal, like NEC's manual says, and not 0.5.
 - VT32. The emulators I checked play both channels at 16,124 Hz. Three real consoles play the first one at 16,727 Hz and the second one at 15,980. The program of a fourth console shows why: each channel has its own speed register. Its ADPCM was different too: the table has 57 steps and not 89. With the 1,896 samples of a Lexibook console, 1,862 end in silence like they should. With the rules of the emulators, 1,480 at most.
 - 3-bit ADPCM. The documents say 4.09 MHz for its clock. In the recording of a real console it's about 3.985.
-- YM2413. This one started from emu2413, with 5 details changed to get closer to Nuked-OPLL, which comes from photos of the silicon. The 15 instruments have a correlation of 0.992 or more.
+- YM2413. It gives the same numbers as Nuked-OPLL, sample by sample, drums included. Nuked-OPLL comes from photos of the silicon. The code started from emu2413.
 - City Fighter IV. The picture of its sound on the NESdev wiki is from a rebuilt cartridge. Here it uses the 4 resistors of the original one, so the 16 levels are uneven like the real ones. The speed, 3,605 Hz, was measured in 2 Famicoms.
 
 I could be wrong about some of these too. If you know better, please tell me.
@@ -81,9 +81,9 @@ I could be wrong about some of these too. If you know better, please tell me.
 | 3-bit ADPCM | The sounds of a real cartridge | 25 of 41 end at exactly 0. Change any number of the table by 1, and it's 12 or less |
 | MSM6585 | A recording of a real Rinco Talkman, and OKI's databook | Speed within 0.5%. No filter by default, like the Talkman. The optional one is within 0.8 dB of OKI's graph |
 | TMS5220 | The code of MAME | 1,328,400 samples, 0 different |
-| 2A03 and MMC5 PCM, in NSF and ROM | The original samples | 4,506,252 samples, 0 wrong. The CPU has to pause them a bit in every frame, and that adds a buzz |
+| 2A03 and MMC5 PCM, in NSF and ROM | The original samples | 4,506,252 samples, 0 wrong. Like in a real game, the CPU pauses them a bit in every frame, and that leaves a soft buzz |
 | VT02 | Its data sheet, and other emulators for the speed | A 440 Hz note plays at 439.999 Hz |
-| UM5100 | Its voice ROM, against a recording of the original game | 8 of its 16 voices found, all at the same speed. Nobody has recorded the cartridge, so it's the least proven one |
+| UM5100 | Its voice ROM, against a recording of the original game | 8 of its 16 voices found, all at the same speed. Nobody has recorded the cartridge yet |
 | DRIPGAME | The document of its designer | 8 of 8 rates right, volumes exact |
 | Normal FamiStudio projects | The original FamiStudio | 282 exported files, 0 different |
 

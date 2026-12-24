@@ -1,0 +1,17 @@
+##### vt32
+  step table : 57 steps, 7 to 1552, ratio 1,1001
+  speech 10 kHz     : | 8325 Hz ADPCM 21,5 dB PCM 44,1 dB | 11117 Hz ADPCM 22,1 dB PCM 44,3 dB | 16727 Hz ADPCM 24,1 dB PCM 44,3 dB | 21056 Hz ADPCM 25,0 dB PCM 44,3 dB
+  sine 440 Hz       : | 8325 Hz ADPCM 29,9 dB PCM 49,1 dB | 11117 Hz ADPCM 31,9 dB PCM 49,1 dB | 16727 Hz ADPCM 36,4 dB PCM 49,1 dB | 21056 Hz ADPCM 39,6 dB PCM 49,1 dB
+  sine 3 kHz        : | 8325 Hz ADPCM 17,5 dB PCM 48,8 dB | 11117 Hz ADPCM 21,6 dB PCM 48,6 dB | 16727 Hz ADPCM 22,0 dB PCM 48,8 dB | 21056 Hz ADPCM 23,2 dB PCM 48,6 dB
+  quiet sine -30 dB : | 8325 Hz ADPCM 32,3 dB PCM 19,3 dB | 11117 Hz ADPCM 34,9 dB PCM 19,3 dB | 16727 Hz ADPCM 35,1 dB PCM 19,3 dB | 21056 Hz ADPCM 37,0 dB PCM 19,3 dB
+  loud clicks       : | 8325 Hz ADPCM 19,2 dB PCM 54,9 dB | 11117 Hz ADPCM 21,7 dB PCM 55,2 dB | 16727 Hz ADPCM 21,5 dB PCM 55,3 dB | 21056 Hz ADPCM 24,8 dB PCM 55,7 dB
+  chip against the same rules, written apart : 60 random runs, 1158830 values compared, 0 runs with a difference
+  NTSC 215 / 223 cycles (8325 / 8026 Hz) : ADPCM -0,09 / -0,02 cents, loop 6986, stopped 0,0; PCM -0,10 / -0,02 cents, loop 7007, stopped 0,0;
+  NTSC 161 / 161 cycles (11117 / 11117 Hz) : ADPCM -0,06 / -0,06 cents, loop 7015, stopped 0,0; PCM -0,06 / -0,06 cents, loop 7018, stopped 0,0;
+  NTSC 107 / 112 cycles (16727 / 15980 Hz) : ADPCM -0,01 / +0,02 cents, loop 7009, stopped 0,0; PCM -0,01 / +0,02 cents, loop 7020, stopped 0,0;
+  NTSC  85 /  85 cycles (21056 / 21056 Hz) : ADPCM +0,02 / +0,02 cents, loop 7016, stopped 0,0; PCM +0,02 / +0,02 cents, loop 7018, stopped 0,0;
+  PAL  215 / 223 cycles (7733 / 7456 Hz) : ADPCM -0,02 / +0,08 cents, loop 6961, stopped 0,0; PCM -0,02 / +0,09 cents, loop 6995, stopped 0,0;
+  PAL  161 / 161 cycles (10327 / 10327 Hz) : ADPCM +0,03 / +0,03 cents, loop 6989, stopped 0,0; PCM +0,03 / +0,03 cents, loop 6999, stopped 0,0;
+  PAL  107 / 112 cycles (15538 / 14845 Hz) : ADPCM -0,02 / +0,05 cents, loop 7006, stopped 0,0; PCM -0,02 / +0,05 cents, loop 7008, stopped 0,0;
+  PAL   85 /  85 cycles (19560 / 19560 Hz) : ADPCM +0,04 / +0,04 cents, loop 7000, stopped 0,0; PCM +0,04 / +0,04 cents, loop 7005, stopped 0,0;
+      (15637 ms)

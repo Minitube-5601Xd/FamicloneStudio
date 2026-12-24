@@ -25,6 +25,7 @@ Solved, and in FamiStudio since 1.5.4. See `Asder PC-95 research`.
   - The jumps between steps have all sizes, so it isn't a coarse DAC of 4 or 5 bits. The bottom of the wave is cut flat, maybe by a transistor of the board.
   - About 12 sounds are repeated in the video, and there are some more that we only found once.
   - Not known: the name of the chip, and how it stores the sounds (PCM or ADPCM). That needs a dump, so it isn't in the app.
+  - The scripts are in `tests/Air Blaster effects chip`.
 
 ## Dumps that were checked
 

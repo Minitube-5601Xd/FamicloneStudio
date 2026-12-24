@@ -5,9 +5,9 @@ The results, explained: [ACCURACY.md](../ACCURACY.md).
 | Folder | What it does |
 |---|---|
 | `App tests` | Runs the code of the real app: tuning, drums, encoders, every new chip, saving and loading, registers, channel limits. Also makes the demos and takes pictures of the UI |
-| `App tests/results of 1.6.0` and `1.5.4` | What every test wrote with each version |
+| `App tests/results of 1.6.1`, `1.6.0` and `1.5.4` | What every test wrote with each version |
 | `App tests/n163 channels.nsf` | 3 songs with 4, 1 and 8 channels of the N163, to test the NSF import. `mkn163.py` makes it |
-| `YM2413 vs Nuked-OPLL` | Plays the same register writes on FamiStudio and on Nuked-OPLL and compares the sound |
+| `YM2413 vs Nuked-OPLL` | Plays the same register writes on FamiStudio and on Nuked-OPLL and compares the sound. `exact comparison` is the one of 1.6.1: sample by sample, 0 different |
 | `VT369 vs a real ROM` | Checks the VT369 decoder with the music and the sound program of the 240-in-1 dump: `python -I check.py` |
 | `VT32 vs a real console` | Measures the speed of the VT32 in recordings of real consoles, and reads the sound program of the NX-85. `results.txt` has the numbers. `adpcm_rules.py` finds the rules of its ADPCM with the samples of a Lexibook |
 | `VT369 vs real consoles` | Speed and filter of the samples in recordings of MiWi and Reactor consoles. `results.txt` has the numbers |
@@ -49,7 +49,7 @@ Build FamiStudio (Release) first. The comparisons need Python 3 with numpy, and 
 - The functions of the piano roll of 1.5.2: `dotnet bin/AppTests.dll ui152 <song.fms>`, and `uivideo <song.fms> <ffmpeg.exe>` makes 6 square videos. No window is shown, and your clipboard and settings are not touched
 - MMC5 PCM: `dotnet bin/AppTests.dll mmc5eng`, then `bash run.sh "<full path>/nesemu.exe" python` in `MMC5 PCM in NSF and ROM`
 - YM2413: `gen.py` writes the sequences in the current folder (use `App tests/out/opll`), `dotnet bin/AppTests.dll opllseq` plays them on
-  FamiStudio, `nk.exe <name>.txt <length> <name>.nk` on Nuked-OPLL, and `ana.py .fs .nk` compares them
+  FamiStudio, `nk.exe <name>.txt <length> <name>.nk` on Nuked-OPLL, and `ana.py .fs .nk` compares them. `exact comparison` is the new test, sample by sample
 
 - Regression: `bash run.sh <original> <new> <results folder> python` in `Regression vs original FamiStudio`. The first lines of the script say how to get the original.
 - VT32: the scripts need numpy and WAV files of 48 kHz, mono. The videos are listed in `research/VT32 findings.md`.

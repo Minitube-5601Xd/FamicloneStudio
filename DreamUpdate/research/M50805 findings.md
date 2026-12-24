@@ -1,6 +1,6 @@
 # Mitsubishi M50805: what we found
 
-The speech chip of Bandai's aerobics game. No complete public documentation of its synthesizer exists that we could find.
+The speech chip of Bandai's aerobics game. There is an official data sheet (see below), but it doesn't explain the arithmetic.
 This is a behavioural model, recovered by comparing against Sean Riddle's digital recordings of the chip's DAC
 ([seanriddle.com/m50805.html](https://seanriddle.com/m50805.html)). His page, his decoded frames and his die photos are the base of all this.
 
@@ -19,23 +19,39 @@ This is a behavioural model, recovered by comparing against Sean Riddle's digita
 | Pitch period | Table value + 1 samples | High |
 | When values update | Not all at once: K1 changes 28 samples after the frame starts, K2 at 30... K8 at 42, pitch and energy at 38, then every 25 | High |
 | Noise | 13-bit LFSR, x^13 + x^4 + x^3 + x + 1. The same phase fits every phrase, so it seems to restart with each one | High |
-| Voiced excitation | One pulse of energy x 16, about 12 the rest of the time | Medium |
-| Unvoiced excitation | + or - energy x 30 | Medium |
-| Multiplier | `(((k*x) >> 4) + 4) >> 3`, and -2 when the b values update | Medium: best fit, not proven |
-| Output | `trunc((e - 8) / 32)` | Medium |
+| Voiced excitation | One pulse of energy x 4 (in eighths of a step), 0 the rest of the time | High |
+| Unvoiced excitation | Energy x 4 or energy x -12, chosen by the noise | High |
+| Multiplier | The low bits are dropped: `(k*x) >> 7`, in a filter of 12 bits | High, except the last bit |
+| Output | The low 3 bits are dropped | High |
 | Energy table | Code 0 is 0 (sure), 2 is 0 (weak), 8 to 30 known within 1-2 units | Codes 1 and 3-7 never appear in the recordings: unknown |
 
 ## How close it gets
 
-SNR 17.5 to 26.4 dB, correlation 0.991 to 0.999 over the 8 phrases. 51% of the samples are exactly the same, 79% within 1 step.
+SNR 17.5 to 26.4 dB, correlation 0.991 to 0.999 over the 8 phrases. 51% of the samples are exactly the same, 79% within 1 step. The pitch, the noise, the timing and the tables are right: the 191 values that the 8 phrases use agree with the recordings.
 
-The pitch, the noise, the timing and the tables are right. What is missing is how the chip rounds inside its multiplier:
-the errors are of 1 or 2 steps, and mostly in the quiet parts.
+What is missing is the last bit of the multiplier, and it can't be heard. How much is it? We changed about 1 of every 128 results of the first multiplication by the smallest possible step, and only 60% of the samples stayed the same.
+So a model that is right 99% of the time can give 60%, and this one gives 51% against the real chip. Each tiny difference stays in the filter for a while and moves the next samples.
 
-The tables read from the photo of the chip are right: the 191 values that the 8 phrases use agree with the recordings.
+## The official data sheet (new in 1.6.1)
 
-Published by Mitsubishi (Hibino, 1984): 10 kHz, a filter with 14 bits and 2 multipliers, and a circuit that rounds up only for tones. That fits what we see, but not
-where exactly each bit is dropped.
+Mitsubishi printed it in 1987: [General Purpose ICs data book](https://bitsavers.trailing-edge.com/components/mitsubishi/_dataBooks/1987_General_Purpose_ICs.pdf), pages 10-120 to 10-134 (739 to 753 of the PDF). It confirms what came out of the recordings:
+
+| The data sheet says | What the recordings said before |
+|---|---|
+| Lattice filter of 8 stages and 12 bits | 8 K values, and a filter in eighths of a step of the DAC. The model reaches 239 steps, and 12 bits reach 256 |
+| Output by pulses, +-6 bits, every 100 us, the shortest one of 1.56 us | +-63 levels, 10 kHz |
+| K, pitch and energy interpolated every 2.5 ms | 8 steps of 25 samples |
+| Parameter ROM of 960 x 8, decoding ROM of 312 x 8 | The same sizes in the die photo |
+| Up to 8 words, about 5 seconds of speech | 8 phrases |
+
+The filter with 14 bits and 10 stages that we mentioned before (Hibino, 1984) is the one of its bigger brother, the M50800.
+
+What we learned about the rounding, with 5 phrases that start from silence, where everything is known (1,240 samples):
+
+- Both multiplications just drop the low bits. We moved 9 constants around that, one by one, and all of them are best at exactly 0.
+- With 1 more bit in the adder, the noise is exactly energy x 4, times 1 or -3, without any correction. It's the most natural model, and it matches 84% of those samples.
+- With this rounding, 72 corrections of the smallest step are enough to follow the 1,240 samples exactly. The wrong ones need 98 to 140, or can't follow them at all.
+- More than 20 million combinations of multipliers were tried and none gives 100%. The best ones aren't closer to the whole recordings than the model of the app, so the app didn't change.
 
 ## The sound of the cartridge (new in 1.5.0)
 

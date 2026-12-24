@@ -7,7 +7,10 @@ Sources: Yamaha's data sheet (April 1986) and application manual.
 ## What it was compared with
 
 Nuked-OPLL, an emulator made from photos of the silicon. The numbers are in `ACCURACY.md` and in `tests/YM2413 vs Nuked-OPLL`:
-the 15 instruments are 0.992 to 0.9998 alike, and the loudness is within 0.03 to 0.15 dB.
+since 1.6.1 both give the same numbers, sample by sample, with the drums included. Until then it was 0.992 to 0.9998.
+
+The 15 instruments are now the ones read from photos of the chip ([siliconpr0n](https://siliconpr0n.org/archive/doku.php?id=vendor:yamaha:opl2)). emu2413 keeps a set
+made by ear because its author isn't sure that the original can be shared everywhere. It's 120 numbers, and other emulators already include them, but it's good to know.
 
 It's very close to the VRC7: the same family, with other instruments, 9 channels instead of 6, and drums.
 

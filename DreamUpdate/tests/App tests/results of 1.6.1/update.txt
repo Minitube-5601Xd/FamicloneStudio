@@ -1,0 +1,5 @@
+##### update
+  the listener of the sound cards of Windows starts and stops
+  Windows voices : 3 (Microsoft Helena Desktop - Spanish (Spain), Microsoft Zira Desktop - English (United States), Microsoft Hazel Desktop - English (Great Britain))
+  "hello there" : 0,54 s
+      (302 ms)

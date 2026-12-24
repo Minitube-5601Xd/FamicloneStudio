@@ -1,6 +1,6 @@
 # How to use the new chips
 
-For FamicloneStudio 1.6.0.
+For FamicloneStudio 1.6.1.
 
 ## Turn on a chip
 
@@ -58,6 +58,7 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 ## Good to know
 
 - Most of the new chips only play in the app and in WAV, MP3 and videos. The 2A03 7-bit PCM and the MMC5 PCM also play in NSF files and NES ROMs, if the MMC5 is the only expansion.
+- Don't play the same sample on the 2A03 PCM and the MMC5 PCM at the same time. In a real Famicom they would almost cancel out.
 - In a ROM or an NSF, PCM has a slight buzz. The processor has to stop sending samples in every frame to play the rest of the song.
 - If something is too loud or too quiet, use the mixer: the icon with 3 sliders next to the name of the project. For some chips nobody knows the real loudness.
 - Projects with new chips only open in FamicloneStudio (before, Dream Update), and in this version or a newer one.

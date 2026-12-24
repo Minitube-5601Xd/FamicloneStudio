@@ -1,0 +1,36 @@
+##### m50805
+  C# against the Python model : 48741 of 48741 samples identical (8 phrases, 7112 bits)
+  converter on the real recordings : 4,9 s in 843 ms, 1931 bits/s (Bandai's ROM 1459), voiced / unvoiced right 97,8%, pitch error median 0,00 semitones, over 1 semitone 10,8%, spectrum 5,4 dB (shape 3,4 dB)
+  demo-bailar.wav : 1,6 s in 65 ms, 1751 bits, 80% voiced, pitch 157 Hz, spectrum 6,9 dB (shape 3,7), RMS 6,2 -> 14,4, clipped 1,92%, constant part 10,3
+  demo-dream.wav : 2,0 s in 71 ms, 2273 bits, 51% voiced, pitch 204 Hz, spectrum 5,7 dB (shape 3,6), RMS 9,2 -> 14,1, clipped 1,74%, constant part 8,0
+  demo-famistudio.wav : 2,0 s in 86 ms, 2472 bits, 68% voiced, pitch 191 Hz, spectrum 5,5 dB (shape 3,6), RMS 8,5 -> 13,0, clipped 1,32%, constant part 10,8
+  demo5-fight.wav : 1,3 s in 38 ms, 1135 bits, 37% voiced, pitch 153 Hz, spectrum 10,1 dB (shape 4,2), RMS 3,4 -> 11,2, clipped 1,98%, constant part 2,7
+  demo5-robot.wav : 6,2 s in 311 ms, 8650 bits, 57% voiced, pitch 183 Hz, spectrum 3,9 dB (shape 3,0), RMS 7,2 -> 9,8, clipped 0,88%, constant part 8,2
+  demo5-round.wav : 1,7 s in 64 ms, 1852 bits, 80% voiced, pitch 185 Hz, spectrum 5,1 dB (shape 3,4), RMS 6,7 -> 11,5, clipped 1,58%, constant part 14,6
+  demo5-version.wav : 3,8 s in 168 ms, 5271 bits, 58% voiced, pitch 194 Hz, spectrum 5,0 dB (shape 3,1), RMS 7,1 -> 11,3, clipped 0,97%, constant part 10,8
+  demo5-win.wav : 1,3 s in 43 ms, 1112 bits, 81% voiced, pitch 176 Hz, spectrum 4,4 dB (shape 3,6), RMS 8,3 -> 14,1, clipped 1,69%, constant part 13,8
+  demo6-0.wav : 0,6 s in 42 ms, 1474 bits, 88% voiced, pitch 186 Hz, spectrum 4,1 dB (shape 3,5), RMS 10,6 -> 11,7, clipped 0,66%, constant part 10,9
+  demo6-1.wav : 0,8 s in 58 ms, 1790 bits, 64% voiced, pitch 182 Hz, spectrum 4,4 dB (shape 3,4), RMS 7,6 -> 8,9, clipped 0,73%, constant part 9,3
+  demo6-2.wav : 0,8 s in 42 ms, 1677 bits, 56% voiced, pitch 190 Hz, spectrum 6,3 dB (shape 4,0), RMS 7,0 -> 10,7, clipped 0,90%, constant part 7,9
+  demo6-3.wav : 2,3 s in 128 ms, 3469 bits, 44% voiced, pitch 204 Hz, spectrum 6,1 dB (shape 3,6), RMS 6,6 -> 9,9, clipped 0,80%, constant part 6,1
+  demo6-4.wav : 0,9 s in 83 ms, 2109 bits, 91% voiced, pitch 183 Hz, spectrum 4,0 dB (shape 3,1), RMS 8,6 -> 10,1, clipped 0,64%, constant part 14,0
+  demo7-0.wav : 0,2 s in 17 ms, 452 bits, 82% voiced, pitch 159 Hz, spectrum 6,5 dB (shape 3,3), RMS 8,1 -> 12,3, clipped 1,18%, constant part 7,9
+  demo7-1.wav : 0,4 s in 23 ms, 816 bits, 56% voiced, pitch 155 Hz, spectrum 6,9 dB (shape 3,7), RMS 7,4 -> 10,4, clipped 0,97%, constant part 4,5
+  demo7-2.wav : 0,3 s in 27 ms, 504 bits, 77% voiced, pitch 149 Hz, spectrum 4,7 dB (shape 3,2), RMS 11,9 -> 13,5, clipped 1,00%, constant part 9,3
+  demo7-3.wav : 0,4 s in 29 ms, 816 bits, 61% voiced, pitch 156 Hz, spectrum 7,2 dB (shape 3,6), RMS 6,2 -> 9,5, clipped 1,00%, constant part 3,4
+  demo7-4.wav : 1,6 s in 219 ms, 3379 bits, 87% voiced, pitch 190 Hz, spectrum 5,6 dB (shape 3,5), RMS 9,1 -> 13,6, clipped 1,06%, constant part 11,8
+  demo7-5.wav : 0,7 s in 80 ms, 1486 bits, 85% voiced, pitch 193 Hz, spectrum 6,2 dB (shape 3,9), RMS 10,0 -> 14,2, clipped 0,80%, constant part 8,7
+  demo7-6.wav : 1,3 s in 119 ms, 2070 bits, 56% voiced, pitch 186 Hz, spectrum 5,4 dB (shape 3,3), RMS 6,5 -> 9,3, clipped 0,89%, constant part 8,1
+  demo7-7.wav : 1,0 s in 112 ms, 2231 bits, 71% voiced, pitch 199 Hz, spectrum 3,7 dB (shape 3,4), RMS 9,7 -> 9,6, clipped 0,57%, constant part 10,4
+  voice0-0.wav : 3,6 s in 159 ms, 3328 bits, 34% voiced, pitch 173 Hz, spectrum 5,3 dB (shape 3,6), RMS 5,0 -> 8,6, clipped 1,25%, constant part 6,8
+  voice0-1.wav : 3,3 s in 307 ms, 3793 bits, 53% voiced, pitch 143 Hz, spectrum 6,6 dB (shape 3,5), RMS 5,3 -> 10,8, clipped 1,11%, constant part 9,6
+  voice1-0.wav : 3,5 s in 178 ms, 3682 bits, 45% voiced, pitch 177 Hz, spectrum 6,6 dB (shape 4,0), RMS 6,2 -> 10,5, clipped 1,11%, constant part 11,7
+  voice1-1.wav : 5,1 s in 319 ms, 6275 bits, 42% voiced, pitch 181 Hz, spectrum 6,8 dB (shape 3,7), RMS 6,2 -> 10,4, clipped 1,17%, constant part 8,5
+  voice2-0.wav : 3,0 s in 132 ms, 3382 bits, 50% voiced, pitch 174 Hz, spectrum 6,1 dB (shape 3,7), RMS 6,1 -> 10,9, clipped 1,31%, constant part 13,0
+  voice2-1.wav : 5,9 s in 486 ms, 7201 bits, 42% voiced, pitch 198 Hz, spectrum 5,6 dB (shape 3,5), RMS 7,0 -> 11,0, clipped 1,14%, constant part 8,0
+  in a song : correlation 0,9684 with the synthesizer, 0,5 ms after the start of the song, peak 22524
+    frame 10: 1 9 101 3653 3653 -34 1 50 24 -109 107 0 100 0 27 0 23
+    frame 30: 1 25 101 3653 3653 -6 0 1 0 -70 101 0 16 -48 51 0 44
+    frame 50: 1 42 101 3653 3653 2 1 5 42 -112 98 -41 49 -55 41 29 31
+  silence: nothing;  1 sample: 1 frames, 52 bits, 0% voiced, RMS 1,9 -> 12,1;  empty: nothing;  noise: 151 frames, 6682 bits, 0% voiced, RMS 22,2 -> 30,0;  sine 200 Hz: 51 frames, 722 bits, 100% voiced, RMS 40,1 -> 31,6;  sine 60 Hz: 51 frames, 687 bits, 100% voiced, RMS 40,1 -> 40,7;  sine 1.2 kHz: 51 frames, 722 bits, 96% voiced, RMS 40,1 -> 33,2;
+      (7825 ms)

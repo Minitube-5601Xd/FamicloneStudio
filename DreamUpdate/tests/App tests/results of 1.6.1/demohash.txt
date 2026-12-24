@@ -1,0 +1,19 @@
+##### demohash
+  3-bit ADPCM and M50805 demo.fms : version 1024, C8F48EDBE05F38AE
+  4-bit DAC (City Fighter IV) and TMS5220 demo.fms : version 1026, 1DCC552748BEFF6D
+  Alarm for Tapeworms (ADPCM Edit).fms : version 1023, 31F00C653A0DC255
+  Candy Circuit.fms : version 1021, 12180AE154E391DF
+  Daisy Bell.fms : version 1027, 63B34ADC5C0A08AE
+  LPC-D6 demo.fms : version 1028, 441930D142A684A1
+  New chips demo.fms : version 1021, 8723979C1B961D48
+  Paper Boats.fms : version 1027, 9C8F8A3C144D3816
+  7-bit PCM demo.fms : version 1019, A94E414F92270EFF
+  7-bit PCM demo.fms : version 1019, 8699FAEAF6FB4350
+  Rust and Lightning.fms : version 1027, 9C0EEACF5E6C8031
+  Soft Focus.fms : version 1025, E0C01D6CE8CE7F96
+  UM5100 demo.fms : version 1028, 1125EA703EA81506
+  VT02 demo.fms : version 1020, 629BFF55FC1F8B5F
+  VT32, VT369 and M50805 demo.fms : version 1024, 3360C28143E98E8B
+  WR550400 demo.fms : version 1025, EAEE8041ACC11726
+  YM2413 demo.fms : version 1022, 4F33F576EF8F920A
+      (130823 ms)

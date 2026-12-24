@@ -1,0 +1,37 @@
+##### stereo1
+  4-bit DAC (City Fighter IV) and TMS5220 demo (7 channels)
+    4 positions, app against export : 352219 samples, max difference 1, 77,4 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 1, 77,2 dB below
+    more than 8 positions : 6 different, peak 19594
+    from the middle : 88054 samples, peak 30461
+    from the middle, accurate : 88055 samples, peak 26517
+  LPC-D6 demo (6 channels)
+    4 positions, app against export : 352219 samples, max difference 327, 44,6 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 6 different, peak 26332
+    from the middle : 88054 samples, peak 11617
+    from the middle, accurate : 88055 samples, peak 11388
+  7-bit PCM demo (5 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 4 different, peak 18766
+    from the middle : 88054 samples, peak 10635
+    from the middle, accurate : 88055 samples, peak 10635
+  Soft Focus (26 channels)
+    4 positions, app against export : 352219 samples, max difference 2, 73,9 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 1, 74,1 dB below
+    more than 8 positions : 23 different, peak 8374
+    from the middle : 88054 samples, peak 30893
+    from the middle, accurate : 88055 samples, peak 26054
+  VT32, VT369 and M50805 demo (12 channels)
+    4 positions, app against export : 352219 samples, max difference 1, 83,5 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 1, 84,0 dB below
+    more than 8 positions : 12 different, peak 27609
+    from the middle : 88054 samples, peak 32768
+    from the middle, accurate : 88055 samples, peak 32768
+      (246331 ms)

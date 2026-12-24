@@ -1,0 +1,15 @@
+##### um
+  the 16 sounds of the cartridge : decoded, loudest point 0,908 of 1
+  20276 bits per second : 3 voices, SNR 12,5 dB (9,0 to 14,7), 2538 bytes per second, 0,22 s of work per second of voice
+  9897 bits per second : 3 voices, SNR 9,7 dB (8,2 to 11,0), 1239 bytes per second, 0,10 s of work per second of voice
+  silence : loudest point 0,0000. A sample that is too long : 32768 bytes
+  speeds of the 16 notes of the DPCM : 0000000000001111
+  NTSC : note from 0,532 to 1,531 s, sound from 0,533 to 1,532 s, 400,00 Hz (400), Delta (UM5100), peak 14304, muted 23
+  PAL  : note from 0,640 to 1,840 s, sound from 0,641 to 1,849 s, 401,31 Hz (400, the sample is made for the NTSC speed), Delta (UM5100), peak 14321, muted 23
+  loop of 0.1 s : it still sounds after 1.5 s True
+  registers : Address $051A, State Playing, Rate 20276 Hz, Direction Up, Step 06,2%
+  all the chips : 59 channels, version 1028, same text True True, same sound True, the text has the chip True
+  each chip alone, saved and loaded : 0 problems.  19, VRC6 19, VRC7 19, FDS 19, MMC5 19, N163 19, S5B 19, EPSM 19, VT02 1020, UPD7756 1021, MSM6585 1025, YM2413 1022, VT369 1023, VT32 1023, M50805 1024, ADPCM3 1024, WR550400 1025, CF4DAC 1026, TMS5220 1026, ASDER 1027, DRIPGAME 1027, UM5100 1028, TSP50C04 1028
+      (16064 ms)
+##### <project>/Chip research/UM5100 research/ROM3.BIN
+      (0 ms)

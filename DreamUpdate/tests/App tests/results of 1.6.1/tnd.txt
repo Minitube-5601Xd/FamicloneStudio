@@ -1,0 +1,7 @@
+##### tnd
+  x_Square1.wav    difference with the default : option 1 0,00, option 2 0,00 RMS ; triangle (220 Hz) in this file : 3,6 -> option 2 3,6
+  x_Square2.wav    difference with the default : option 1 0,00, option 2 0,00 RMS ; triangle (220 Hz) in this file : 0,0 -> option 2 0,0
+  x_Triangle.wav   difference with the default : option 1 0,00, option 2 0,00 RMS ; triangle (220 Hz) in this file : 5513,0 -> option 2 5513,0
+  x_Noise.wav      difference with the default : option 1 0,00, option 2 0,00 RMS ; triangle (220 Hz) in this file : 0,3 -> option 2 0,3
+  x_DPCM.wav       difference with the default : option 1 0,00, option 2 972,27 RMS ; triangle (220 Hz) in this file : 1211,8 -> option 2 14,2
+      (434 ms)

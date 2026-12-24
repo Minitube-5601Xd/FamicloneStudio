@@ -1,0 +1,8 @@
+##### drums
+  Bass drum  peaks at volume 15/10/5/15 : 19901 3582 827 20280  (-14,9 dB, -27,6 dB; the chip : 3 dB per step = -15, -30)
+  Snare      peaks at volume 15/10/5/15 : 24280 4257 981 24221  (-15,1 dB, -27,9 dB; the chip : 3 dB per step = -15, -30)
+  Tom        peaks at volume 15/10/5/15 : 19628 3698 904 19622  (-14,5 dB, -26,7 dB; the chip : 3 dB per step = -15, -30)
+  Cymbal     peaks at volume 15/10/5/15 : 23419 4183 929 23383  (-15,0 dB, -28,0 dB; the chip : 3 dB per step = -15, -30)
+  Hi-hat     peaks at volume 15/10/5/15 : 22939 4247 960 21158  (-14,6 dB, -27,6 dB; the chip : 3 dB per step = -15, -30)
+  regs after first bass drum : $0E=30 $16-18=20,50,C0 $26-28=05,05,01  (Yamaha : 20,50,C0 / 05,05,01)
+      (1123 ms)

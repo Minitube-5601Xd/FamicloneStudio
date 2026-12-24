@@ -1,0 +1,37 @@
+##### stereo2
+  Candy Circuit (8 channels)
+    4 positions, app against export : 352219 samples, max difference 1, 74,9 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 1, 68,5 dB below
+    more than 8 positions : 8 different, peak 9106
+    from the middle : 88054 samples, peak 19788
+    from the middle, accurate : 88055 samples, peak 20731
+  New chips demo (10 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 10 different, peak 20648
+    from the middle : 88054 samples, peak 30784
+    from the middle, accurate : 88055 samples, peak 30780
+  7-bit PCM demo (5 channels)
+    4 positions, app against export : 352219 samples, max difference 1, 73,6 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 5 different, peak 18766
+    from the middle : 88054 samples, peak 10634
+    from the middle, accurate : 88055 samples, peak 10634
+  UM5100 demo (6 channels)
+    4 positions, app against export : 352219 samples, max difference 485, 38,4 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 5 different, peak 25837
+    from the middle : 88054 samples, peak 18402
+    from the middle, accurate : 88055 samples, peak 18422
+  WR550400 demo (6 channels)
+    4 positions, app against export : 352219 samples, max difference 1153, 55,4 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 6 different, peak 21155
+    from the middle : 88054 samples, peak 21567
+    from the middle, accurate : 88055 samples, peak 20599
+      (18677 ms)
