@@ -36,7 +36,7 @@ The number is the one of its issue in the [GitHub of FamiStudio](https://github.
 ### Faster and smaller
 
 - Exporting the channels apart, in stereo or as a video is up to 17 times faster in songs with many chips. The sound is exactly the same.
-- The download is a third smaller: 48 MB, instead of 75. It doesn't include the parts of .NET that the app never uses.
+- The download is smaller: 58 MB with the demo songs, instead of 75. It doesn't include the parts of .NET that the app never uses.
 - Almost 900 lines of repeated or unused code are gone.
 
 ### Fixed
