@@ -44,7 +44,7 @@ namespace FamiStudio
         public const string ProductName = "FamicloneStudio"; // "FamiStudio: Dream Update" until the version 1.5.4.
         public const string ProductVersion = "1.6.1"; // See CHANGELOG.md. The app keeps the number of the FamiStudio it is based on.
         public const string UpstreamUrl = "https://famistudio.org";
-        public const string ChangelogUrl = "https://github.com/Minitube-5601Xd/FamiStudio-Dream-Update/blob/master/DreamUpdate/CHANGELOG.md";
+        public const string ChangelogUrl = "https://github.com/Minitube-5601Xd/FamicloneStudio/blob/master/DreamUpdate/CHANGELOG.md";
 
         private const int PageHeight = 420;
 

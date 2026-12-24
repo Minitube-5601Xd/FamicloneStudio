@@ -1337,7 +1337,7 @@ namespace FamiStudio
 
     #if !FAMISTUDIO_MOBILE
         // FamicloneStudio : looks at the releases of this version, and not at the ones of the original FamiStudio.
-        private const string LatestReleaseUrl = "https://api.github.com/repos/Minitube-5601Xd/FamiStudio-Dream-Update/releases/latest";
+        private const string LatestReleaseUrl = "https://api.github.com/repos/Minitube-5601Xd/FamicloneStudio/releases/latest";
 
         // The tags end with the version, like "dream-1.5.4". The release must have a file for this system.
         private static bool IsNewRelease(string json, string currentVersion, string platform, out string version, out string url)

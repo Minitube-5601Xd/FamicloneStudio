@@ -48,10 +48,8 @@ namespace FamiStudio
             clipboardFormat = RegisterClipboardFormat("FamiStudio");
             doubleClickTime = GetDoubleClickTime() / 1000.0f;
 
-#if !DEBUG
-            if (IsPortableMode)
-                AssociateExtension(".fms", Path.ChangeExtension(Assembly.GetExecutingAssembly().Location, ".exe"), "FamiStudio Project", "FamiStudio Project");
-#endif
+            // FamicloneStudio : the original takes the .fms files in portable mode. This is a different app, so they
+            // stay with the FamiStudio that is installed.
 
             return true;
         }

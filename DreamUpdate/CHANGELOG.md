@@ -13,6 +13,7 @@ The YM2413 is now identical to the real chip's best emulator, drums included.
 - The YM2413 gives the same numbers as Nuked-OPLL, an emulator made from photos of the chip, sample by sample. The noise of the drums and the start and end of the notes are corrected.
 - 10 of its 15 instruments change a little. The old ones were made by ear, by the author of the emulator that this one started from. The new ones are the ones of the chip.
 - If you copied one of those instruments to a custom one in an old project, that copy doesn't change.
+- The portable version doesn't change which program opens your .fms files anymore. Before, like the original one, it took them from your installed FamiStudio, just by opening it.
 - Research: the official data sheet of the M50805 turned up, in a Mitsubishi book from 1987. It says the same as what we had worked out from the recordings: 8 stages, 12 bits, 10,000 samples per second. The app sounds the same.
 
 ## 1.6.0

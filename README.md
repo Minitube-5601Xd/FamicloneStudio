@@ -10,7 +10,7 @@ This is an unofficial FamiStudio fork. For the normal FamiStudio, go to [famistu
 
 ## Download
 
-Windows 64 bits: get the ZIP from the [releases page](https://github.com/Minitube-5601Xd/FamiStudio-Dream-Update/releases/latest), unzip it and open `FamiStudio.exe`. It's portable, so it doesn't touch your normal FamiStudio.
+Windows 64 bits: get the ZIP from the [releases page](https://github.com/Minitube-5601Xd/FamicloneStudio/releases/latest), unzip it and open `FamiStudio.exe`. It's portable, so it doesn't touch your normal FamiStudio.
 
 ## What's new
 
