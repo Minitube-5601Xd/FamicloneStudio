@@ -33,6 +33,8 @@ We compared `ROM3.BIN` with a recording of the original game, `JQAy6_ZLE3c`.
 
 1. 4 equal bits, or 3. 95% is a lot, but it isn't 100%. This measures the machine that made the data, and it's normal that the chip works the same way.
 2. The speed of the real cartridge. Nobody measured its clock. The fast one in the app (20,276) is the one that makes the voices sound right. The slow one (9,897) is a calculation from the resistors.
+   It can be measured without a recording: pin 19 (CLK DRV) gives a square wave at the sampling rate while the chip speaks, says the data sheet of the VP-1000A, and a multimeter with Hz reads it
+   ([citylan's page of the chip](https://www.citylan.it/index.php/Um5100) has the pinout and the same trick). It has to read about 20,300 in the voices, and about 9,900 in the slow ones.
 3. The smallest step. In the app it's 0. Any value up to 3% gives the same result in our tests, so we can't tell.
 4. How loud it is next to the NES channels.
 

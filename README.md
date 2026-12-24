@@ -92,7 +92,7 @@ The speech chips can say your own samples. To test that, 60 spoken digits went t
 ### What I don't know
 
 - How it sounds on a real console. I haven't tried any of this on one. The comparisons use data and recordings, and many of those are compressed videos.
-- If the UM5100 sounds like its cartridge. There is no recording of it.
+- If the UM5100 sounds like its cartridge. There is no recording of it. With the cartridge and a multimeter you could check its speed: pin 19 should read about 20,300 Hz while it speaks.
 - How the ADPCM of the VT32 sounds in a console. It was checked with data, not with a recording.
 - How loud several of these chips are next to the 2A03.
 
