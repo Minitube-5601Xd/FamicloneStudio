@@ -596,6 +596,7 @@ namespace FamiStudio
         private ChannelState[] channelStates;
         private bool preserveDpcmPadding;
         private bool importDmcValues;
+        private bool replacedSamples;
         private readonly List<int> sampleIdsInitialSet = [];
         private readonly int[] DPCMOctaveOrder = new [] { 4, 5, 3, 6, 2, 7, 1, 0 };
 
@@ -1014,13 +1015,11 @@ namespace FamiStudio
                         note.Instrument = dpcmInst;
                         note.HasAttack = newDelta != 0;
 
-                        if (state.dmc != dmc)
-                        {
-                            // Only set the delta counter if it doesn't already match the initial value, or if there is no attack.
-                            if (!note.HasAttack || !importDmcValues || (note.HasAttack && dmc / 2 != sample.DmcInitialValueDiv2))
-                                note.DeltaCounter = (byte)dmc;
-                            state.dmc = dmc;
-                        }
+                        // With an attack, the sample goes back to its initial value : only set the delta counter if it's not that one.
+                        if (note.HasAttack && importDmcValues ? dmc / 2 != sample.DmcInitialValueDiv2 : state.dmc != dmc)
+                            note.DeltaCounter = (byte)dmc;
+
+                        state.dmc = dmc;
                             
                         hasNote = true;
                         state.state = ChannelState.Triggered;
@@ -1480,6 +1479,12 @@ namespace FamiStudio
 
         public Project Load(string filename, int songIndex, int duration, int patternLength, int startFrame, bool removeIntroSilence, bool reverseDpcm, bool preserveDpcmPad, bool importDmcVal, int tuning = 440)
         {
+            return Load(filename, new[] { songIndex }, new[] { duration }, patternLength, startFrame, removeIntroSilence, reverseDpcm, preserveDpcmPad, importDmcVal, tuning);
+        }
+
+        // Imports several songs in the same project, they share the instruments and the samples that are equal.
+        public Project Load(string filename, int[] songIndices, int[] durations, int patternLength, int startFrame, bool removeIntroSilence, bool reverseDpcm, bool preserveDpcmPad, bool importDmcVal, int tuning = 440)
+        {
             nsf = NotSoFatso.NsfOpen(filename);
 
             if (nsf == IntPtr.Zero)
@@ -1490,14 +1495,17 @@ namespace FamiStudio
 
             var trackCount = NotSoFatso.NsfGetTrackCount(nsf);
 
-            if (songIndex < 0 || songIndex > trackCount)
+            if (songIndices.Length == 0 || songIndices.Any(i => i < 0 || i >= trackCount))
+            {
+                NotSoFatso.NsfClose(nsf);
                 return null;
+            }
 
             preserveDpcmPadding = preserveDpcmPad;
             importDmcValues = importDmcVal;
 
             var palSource = (NotSoFatso.NsfIsPal(nsf) & 1) == 1;
-            var numFrames = (int)MathF.Round(duration * (palSource ? 50.006982f : 60.098814f));
+            var numFrames = durations.Select(d => (int)MathF.Round(d * (palSource ? 50.006982f : 60.098814f))).ToArray();
             var clockSpeed = NotSoFatso.NsfGetClockSpeed(nsf);
 
             // Clock speed sanity check.
@@ -1527,13 +1535,83 @@ namespace FamiStudio
                 return null;
             }
 
-            var numN163Channels = (expansionMask & ExpansionType.N163Mask) != 0 ? GetNumNamcoChannels(filename, songIndex, numFrames) : 1;
-            project.SetExpansionAudioMask(expansionMask, numN163Channels);
+            NotSoFatso.NsfClose(nsf);
 
-            var songName = Utils.PtrToStringAnsi(NotSoFatso.NsfGetTrackName(nsf, songIndex));
+            var numN163Channels = songIndices.Select((s, i) => (expansionMask & ExpansionType.N163Mask) != 0 ? GetNumNamcoChannels(filename, s, numFrames[i]) : 1).ToArray();
+            var songs = new Song[songIndices.Length];
 
-            song = project.CreateSong(string.IsNullOrEmpty(songName) ? $"Song {songIndex + 1}" : songName);
+            if (numN163Channels.Distinct().Count() > 1)
+                Log.LogMessage(LogSeverity.Warning, $"The songs use a different number of N163 channels. All of them will have {numN163Channels.Max()}, the ones that used fewer will sound a bit different.");
+
+            // The songs with fewer N163 channels go first : a song can get empty channels later, but never lose the ones it has.
+            foreach (var i in Enumerable.Range(0, songs.Length).OrderBy(i => numN163Channels[i]))
+            {
+                project.SetExpansionAudioMask(expansionMask, numN163Channels[i]);
+                songs[i] = LoadSong(filename, songIndices[i], numFrames[i], patternLength, startFrame, removeIntroSilence);
+            }
+
+            if (songs.All(s => s == null))
+                return null;
+
+            // Same order as in the NSF.
+            if (songs.Length > 1)
+            {
+                project.AutoSortSongs = false;
+
+                var previousSong = (Song)null;
+                foreach (var s in songs.Where(s => s != null))
+                {
+                    project.MoveSong(s, previousSong);
+                    previousSong = s;
+                }
+            }
+
+            project.DeleteUnusedInstruments();
+
+            if (project.Samples.Count > 0)
+            {
+                var samples = project.Samples;
+
+                // Clean up if any samples were replaced. keep names sequential.
+                if (replacedSamples)
+                {
+                    project.UnmapUnusedSamples();
+                    project.DeleteUnmappedSamples();
+
+                    for (int i = 0; i < samples.Count; i++)
+                        project.RenameSample(samples[i], $"Sample {i + 1}");
+                }
+
+                if (reverseDpcm)
+                {
+                    foreach (var sample in samples)
+                    {
+                        sample.ReverseBits = true;
+                        sample.Process();
+                    }
+                }
+            }
+
+            return project;
+        }
+
+        private Song LoadSong(string filename, int songIndex, int numFrames, int patternLength, int startFrame, bool removeIntroSilence)
+        {
+            nsf = NotSoFatso.NsfOpen(filename);
+
+            var baseName = Utils.PtrToStringAnsi(NotSoFatso.NsfGetTrackName(nsf, songIndex));
+            if (string.IsNullOrEmpty(baseName))
+                baseName = $"Song {songIndex + 1}";
+
+            var songName = baseName;
+            for (int i = 2; !project.IsSongNameUnique(songName); i++)
+                songName = $"{baseName} ({i})";
+
+            song = project.CreateSong(songName);
             channelStates = new ChannelState[song.Channels.Length];
+
+            var oldInstruments = project.Instruments.ToArray();
+            var oldSamples = project.Samples.ToArray();
 
             NotSoFatso.NsfSetTrack(nsf, songIndex);
 
@@ -1567,6 +1645,7 @@ namespace FamiStudio
                     {
                         Log.LogMessage(LogSeverity.Error, "NSF did not call PLAY after 1000 frames, aborting.");
                         NotSoFatso.NsfClose(nsf);
+                        project.DeleteSong(song);
                         return null;
                     }
                 }
@@ -1581,9 +1660,11 @@ namespace FamiStudio
                 }
                 else
                 {
-                    // Reset everything until we find our first note.
-                    project.DeleteAllInstruments();
-                    project.DeleteAllSamples();
+                    // Reset everything until we find our first note, except what the other songs use.
+                    foreach (var inst in project.Instruments.Except(oldInstruments).ToArray())
+                        project.DeleteInstrument(inst);
+                    foreach (var sample in project.Samples.Except(oldSamples).ToArray())
+                        project.DeleteSample(sample);
                     for (int c = 0; c < song.Channels.Length; c++)
                         channelStates[c] = new ChannelState();
                 }
@@ -1621,55 +1702,40 @@ namespace FamiStudio
             song.DeleteEmptyPatterns();
             song.UpdatePatternStartNotes();
             song.InvalidateCumulativePatternCache();
-            project.DeleteUnusedInstruments();
 
-            if (project.Samples.Count > 0)
+            ReplaceTruncatedSamples(oldSamples);
+
+            return song;
+        }
+
+        // For some imports, truncated versions of the same samples are imported.
+        // Only keep the longer versions instead of having duplicates. Another song may really want the short one.
+        private void ReplaceTruncatedSamples(DPCMSample[] otherSongsSamples)
+        {
+            var samples = project.Samples;
+
+            for (int i = 0; i < samples.Count; i++)
             {
-                // For some imports, truncated versions of the same samples are imported.
-                // Only keep the longer versions instead of having duplicates.
-                var samples = project.Samples;
-                var replace = false;
-
-                for (int i = 0; i < samples.Count; i++)
+                for (int j = i + 1; j < samples.Count; j++)
                 {
-                    for (int j = i + 1; j < samples.Count; j++)
+                    var a = samples[i];
+                    var b = samples[j];
+
+                    if (otherSongsSamples.Contains(a) || otherSongsSamples.Contains(b))
+                        continue;
+
+                    var min = Math.Min(a.ProcessedData.Length, b.ProcessedData.Length);
+
+                    if (a.ProcessedData.AsSpan(0, min).SequenceEqual(b.ProcessedData.AsSpan(0, min)))
                     {
-                        var a = samples[i];
-                        var b = samples[j];
-                        var min = Math.Min(a.ProcessedData.Length, b.ProcessedData.Length);
+                        var trunc = a.ProcessedData.Length < b.ProcessedData.Length ? a : b;
+                        var full  = trunc == a ? b : a;
 
-                        if (a.ProcessedData.AsSpan(0, min).SequenceEqual(b.ProcessedData.AsSpan(0, min)))
-                        {
-                            var trunc = a.ProcessedData.Length < b.ProcessedData.Length ? a : b;
-                            var full  = trunc == a ? b : a;
-
-                            project.ReplaceSampleInAllMappings(trunc, full);
-                            replace = true;
-                        }
-                    }
-                }
-
-                // Clean up if any samples were replaced above. keep names sequential.
-                if (replace)
-                {
-                    project.UnmapUnusedSamples();
-                    project.DeleteUnmappedSamples();
-
-                    for (int i = 0; i < samples.Count; i++)
-                        project.RenameSample(samples[i], $"Sample {i + 1}");
-                }
-
-                if (reverseDpcm)
-                {
-                    foreach (var sample in samples)
-                    {
-                        sample.ReverseBits = true;
-                        sample.Process();
+                        project.ReplaceSampleInAllMappings(trunc, full);
+                        replacedSamples = true;
                     }
                 }
             }
-
-            return project;
         }
     }
 }

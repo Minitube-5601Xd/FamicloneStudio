@@ -70,9 +70,7 @@ namespace FamiStudio
         public byte[]   ProcessedData       { get => processedData;       set => processedData   = value; }
         public byte[]   ProcessedPcmData    => processedPcmData;
         public byte[]   ProcessedPcm8Data   => processedPcm8Data;
-        public short[]  ProcessedPcm16Data  => processedPcm16Data;
         public byte[]   ProcessedMmc5Data   => processedMmc5Data;
-        public float    ProcessedPcmDuration => processedPcmData.Length / ProcessedSampleRate;
         public int      SampleRate          { get => sampleRate;          set => sampleRate      = value; }
         public int      PreviewRate         { get => previewRate;         set => previewRate     = value; }
         public bool     ReverseBits         { get => reverseBits;         set => reverseBits     = value; }
@@ -479,6 +477,19 @@ namespace FamiStudio
         {
             var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
             return GetAdpcmData(0xc00 | (rateIdx << 12) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodePcm8(pcm, rate, (float)DripGameApu.GetSampleRate(DripGameApu.GetPeriod(pitch, pal, rateIdx), pal)));
+        }
+
+        public byte[] GetUm5100Data(int pitch, bool pal, out int rateCode)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            rateCode = AdpcmEncoder.GetUm5100RateCode(rate);
+            return GetAdpcmData(0xd00 | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeUm5100(pcm, rate, out _));
+        }
+
+        public byte[] GetTsp50C04Data(int pitch, bool pal)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0xe00 | (pal ? 0x10 : 0) | pitch, pcm => Tsp50C04Encoder.Encode(pcm, rate));
         }
 
         public void ChangeId(int newId)

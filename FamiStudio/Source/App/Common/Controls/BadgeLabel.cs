@@ -12,12 +12,6 @@ namespace FamiStudio
             color = Theme.YellowColor;
         }
 
-        public Color FillColor
-        {
-            get { return fillColor; }
-            set { fillColor = value; MarkDirty(); }
-        }
-
         public static int GetWidth(Font font, string text)
         {
             return font.MeasureString(text, false) + DpiScaling.ScaleForWindow(8);

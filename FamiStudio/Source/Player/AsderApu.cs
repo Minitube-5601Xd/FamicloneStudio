@@ -20,10 +20,15 @@ namespace FamiStudio
     // - The products are truncated, so the chip works with integers. The offset that this leaves is in the capture.
     // - The output is a pair of PWM pins, 5 times faster than the voice, with a FIR filter of 15 taps in between.
     //
-    // Running alone from the bits, this is 23.5 dB from the real chip. Not known : the volumes 14 and 15 of the pulses
-    // (that word doesn't use them, and AsderEncoder doesn't either), what is on the board after the pins, and the loudness.
+    // Running alone from the bits, this is 23.5 dB from the real chip. Then it was checked with the whole ROM of the cartridge : its
+    // 1074 words (27730 frames) are all in this format, without a single wrong frame, and 4 more words match a recording
+    // of the console. The program of the game has a bug : it replaces the lowest bit of the places of the pulses of the subframe 2 with a
+    // bit of the step of the period. So the ROM isn't exactly what the chip gets.
+    //
+    // Not known : the volumes 14 and 15 of the pulses (the ROM uses them 306 times of 110920, but not in the word of the
+    // capture. AsderEncoder never does), what is on the board after the pins, and the loudness.
     // ------------------------------------------------------------------------------------
-    public class AsderSynth
+    public class AsderSynth : ISpeechSynth
     {
         public const int NumLsp          = 10;
         public const int NumSubframes    = 4;
@@ -388,7 +393,7 @@ namespace FamiStudio
         public static int GetRomSize(ushort[] words) => words.Length / WordsPerFrame * BytesPerFrame;
     }
 
-    public class AsderApu : ManagedExpansionApu
+    public class AsderApu : SpeechApu<AsderSynth>
     {
         // Playing, frame, number of frames, output, period in 1/3 of a sample, volume of the period, volume of the pulses, bytes, then the 10 frequencies.
         public const int NumStateValues = 8 + AsderSynth.NumLsp;
@@ -398,25 +403,11 @@ namespace FamiStudio
 
         private const double OutputScale = DmcFullScaleLevel / (AsderSynth.MaxOutput * 2.0); // Same swing as the 2A03 DMC going from 0 to 127.
 
-        private const int EventStart = 0x100000;
-        private const int EventStop  = 0x100001;
-
-        private AsderSynth synth; // null when idle.
-        private bool   loop;
-        private bool   enabled = true;
-        private double output;
         private int    numBytes;
-        private double nextTick;
-        private readonly double cyclesPerTick;
 
-        public AsderApu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz)
+        public AsderApu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz, AsderSynth.PwmRateHz)
         {
-            cyclesPerTick = cpuClockRate / AsderSynth.PwmRateHz;
-            Reset();
         }
-
-        public override int NumChannels => 1;
-        public override bool IsRegister(int addr) => false; // The game moves 2 wires, at $4C04 to $4C07.
 
         // Register viewer.
         public void GetState(int[] state)
@@ -436,69 +427,30 @@ namespace FamiStudio
                 state[8 + i] = synth != null ? (int)Math.Round(AsderSynth.LspTable[i][synth.Current.Lsp[i]] * AsderSynth.SampleRateHz / AsderSynth.LspRate) : 0;
         }
 
-        public void StartPhrase(int time, ushort[] words, bool loop)
-        {
-            PostEvent(time, EventStart, loop ? 1 : 0, words);
-        }
-
-        public void Stop(int time)
-        {
-            PostEvent(time, EventStop, 0, null);
-        }
+        protected override double Level => output * OutputScale;
 
         protected override void ResetChip()
         {
-            synth = null;
-            output = 0.0;
+            base.ResetChip();
             numBytes = 0;
         }
 
-        protected override void ApplyEvent(int time, int addr, int data, object obj)
+        protected override AsderSynth CreateSynth(object phrase)
         {
-            synth = null;
-            output = 0.0;
+            var words = (ushort[])phrase;
+            if (words.Length < AsderSynth.WordsPerFrame)
+                return null;
 
-            if (addr == EventStart && obj is ushort[] words && words.Length >= AsderSynth.WordsPerFrame)
-            {
-                synth = new AsderSynth(words);
-                numBytes = AsderSynth.GetRomSize(words);
-                loop = data != 0;
-                nextTick = time + StartDelay * cpuClockRate;
-            }
+            numBytes = AsderSynth.GetRomSize(words);
+            return new AsderSynth(words);
         }
 
-        protected override void RunUntil(int time)
+        protected override void StartSample(int time, object phrase, int param)
         {
-            while (synth != null && nextTick <= time)
-            {
-                if (synth.Done)
-                {
-                    if (loop)
-                        synth.Restart();
-                    else
-                        synth = null;
-                }
-
-                output = synth != null ? synth.Clock() : 0.0;
-                SetOutput((int)nextTick, CurrentLevel);
-                nextTick += cyclesPerTick;
-            }
+            base.StartSample(time, phrase, param);
+            nextTick += StartDelay * cpuClockRate;
         }
 
-        protected override void EndFrameChip(int frameCycles)
-        {
-            nextTick -= frameCycles;
-        }
-
-        protected override double CurrentLevel => enabled ? output * OutputScale : 0.0;
-
-        public override void EnableChannel(int idx, bool enable)
-        {
-            if (enabled != enable)
-            {
-                enabled = enable;
-                ChangeLevelSilently();
-            }
-        }
+        protected override double ClockSynth() => synth.Clock();
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Security;
 
 namespace FamiStudio
@@ -17,13 +18,19 @@ namespace FamiStudio
         private const int FlagStopPrevious  = 2;        // SVSFPurgeBeforeSpeak
         private const int FlagXml           = 8;        // SVSFIsXML
 
-        private static dynamic listenVoice;
+        private static object listenVoice;
 
-        private static dynamic Create(string progId)
+        private static object Create(string progId)
         {
             var type = Type.GetTypeFromProgID(progId);
             return type != null ? Activator.CreateInstance(type) : null;
         }
+
+        // Not with "dynamic" : it crashes when .NET is published without the parts that aren't used.
+        private static object Invoke(object o, BindingFlags kind, string name, params object[] args) => o.GetType().InvokeMember(name, kind, null, o, args);
+        private static object Call(object o, string name, params object[] args) => Invoke(o, BindingFlags.InvokeMethod, name, args);
+        private static object Get(object o, string name) => Invoke(o, BindingFlags.GetProperty, name);
+        private static void Set(object o, string name, object value) => Invoke(o, BindingFlags.SetProperty, name, value);
 
         // SAPI has a speed setting, but the pitch only exists as a tag in the text.
         private static string GetXml(string text, int pitch)
@@ -31,12 +38,12 @@ namespace FamiStudio
             return $"<pitch absmiddle=\"{Utils.Clamp(pitch, -MaxPitch, MaxPitch)}\"/>{SecurityElement.Escape(text)}";
         }
 
-        private static void Setup(dynamic voice, int voiceIdx, int speed)
+        private static void Setup(object voice, int voiceIdx, int speed)
         {
-            var voices = voice.GetVoices();
-            if (voiceIdx >= 0 && voiceIdx < voices.Count)
-                voice.Voice = voices.Item(voiceIdx);
-            voice.Rate = Utils.Clamp(speed, -MaxSpeed, MaxSpeed);
+            var voices = Call(voice, "GetVoices");
+            if (voiceIdx >= 0 && voiceIdx < (int)Get(voices, "Count"))
+                Invoke(voice, BindingFlags.PutRefDispProperty, "Voice", Call(voices, "Item", voiceIdx));
+            Set(voice, "Rate", Utils.Clamp(speed, -MaxSpeed, MaxSpeed));
         }
 
         public static string[] GetVoiceNames()
@@ -47,10 +54,10 @@ namespace FamiStudio
                 if (voice == null)
                     return new string[0];
 
-                var voices = voice.GetVoices();
-                var names = new string[voices.Count];
+                var voices = Call(voice, "GetVoices");
+                var names = new string[(int)Get(voices, "Count")];
                 for (int i = 0; i < names.Length; i++)
-                    names[i] = voices.Item(i).GetDescription();
+                    names[i] = (string)Call(Call(voices, "Item", i), "GetDescription");
                 return names;
             }
             catch
@@ -66,13 +73,13 @@ namespace FamiStudio
             {
                 var voice  = Create("SAPI.SpVoice");
                 var stream = Create("SAPI.SpMemoryStream");
-                stream.Format.Type = FormatPcm22kHz16BitMono;
-                voice.AllowAudioOutputFormatChangesOnNextSet = false;
-                voice.AudioOutputStream = stream;
+                Set(Get(stream, "Format"), "Type", FormatPcm22kHz16BitMono);
+                Set(voice, "AllowAudioOutputFormatChangesOnNextSet", false);
+                Invoke(voice, BindingFlags.PutRefDispProperty, "AudioOutputStream", stream);
                 Setup(voice, voiceIdx, speed);
-                voice.Speak(GetXml(text, pitch), FlagXml);
+                Call(voice, "Speak", GetXml(text, pitch), FlagXml);
 
-                var bytes = (byte[])stream.GetData();
+                var bytes = (byte[])Call(stream, "GetData");
                 var wave = new short[bytes.Length / 2];
                 Buffer.BlockCopy(bytes, 0, wave, 0, wave.Length * 2);
                 return TrimAndNormalize(wave);
@@ -91,14 +98,14 @@ namespace FamiStudio
             {
                 listenVoice ??= Create("SAPI.SpVoice");
                 Setup(listenVoice, voiceIdx, speed);
-                listenVoice.Speak(GetXml(text, pitch), FlagXml | FlagAsync | FlagStopPrevious);
+                Call(listenVoice, "Speak", GetXml(text, pitch), FlagXml | FlagAsync | FlagStopPrevious);
             }
             catch { }
         }
 
         public static void StopListening()
         {
-            try { listenVoice?.Speak("", FlagAsync | FlagStopPrevious); } catch { }
+            try { if (listenVoice != null) Call(listenVoice, "Speak", "", FlagAsync | FlagStopPrevious); } catch { }
         }
     #else
         public static string[] GetVoiceNames() => new string[0];

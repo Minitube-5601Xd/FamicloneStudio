@@ -1,0 +1,19 @@
+##### saveinst
+  3-bit ADPCM and M50805 demo : 6 of 6 instruments the same; the project didn't change: True; biggest file 127 KB
+  4-bit DAC (City Fighter IV) and TMS5220 demo : 6 of 6 instruments the same; the project didn't change: True; biggest file 321 KB
+  Candy Circuit : 12 of 12 instruments the same; the project didn't change: True; biggest file 114 KB
+  Daisy Bell : 10 of 10 instruments the same; the project didn't change: True; biggest file 820 KB
+  LPC-D6 demo : 6 of 6 instruments the same; the project didn't change: True; biggest file 208 KB
+  New chips demo : 1 of 1 instruments the same; the project didn't change: True; biggest file 78 KB
+  Paper Boats : 12 of 12 instruments the same; the project didn't change: True; biggest file 675 KB
+  7-bit PCM demo : 3 of 3 instruments the same; the project didn't change: True; biggest file 599 KB
+  7-bit PCM demo : 3 of 3 instruments the same; the project didn't change: True; biggest file 599 KB
+  Rust and Lightning : 9 of 9 instruments the same; the project didn't change: True; biggest file 850 KB
+  Soft Focus : 10 of 10 instruments the same; the project didn't change: True; biggest file 2201 KB
+  UM5100 demo : 6 of 6 instruments the same; the project didn't change: True; biggest file 190 KB
+  VT02 demo : 7 of 7 instruments the same; the project didn't change: True; biggest file 8 KB
+  VT32, VT369 and M50805 demo : 6 of 6 instruments the same; the project didn't change: True; biggest file 609 KB
+  WR550400 demo : 6 of 6 instruments the same; the project didn't change: True; biggest file 167 KB
+  YM2413 demo : 7 of 7 instruments the same; the project didn't change: True; biggest file 0 KB
+  110 of 110
+      (8444 ms)

@@ -1,0 +1,6 @@
+##### vt369enc
+  speech 10 kHz     : 23676 bytes, 5,67 s in 4688 ms, SNR 27,3 dB (8-bit PCM 44,1), modes 341/114/74/418, $FF headers 0, last 0
+  sine 440 Hz       : 4201 bytes, 1,00 s in 958 ms, SNR 41,2 dB (8-bit PCM 49,1), modes 0/1/167/0, $FF headers 0, last 0
+  sine 2 kHz        : 4201 bytes, 1,00 s in 1018 ms, SNR 30,1 dB (8-bit PCM 49,0), modes 37/30/74/27, $FF headers 0, last 0
+  quiet sine -30 dB : 4201 bytes, 1,00 s in 754 ms, SNR 19,3 dB (8-bit PCM 19,3), modes 168/0/0/0, $FF headers 0, last 0
+      (7602 ms)

@@ -25,7 +25,7 @@ namespace FamiStudio
     // about half of the samples, and at most 1 step away for 79% of them (signal to noise ratio from
     // 17 to 26 dB). The only part that isn't known is how the multiplier of the filter rounds.
     // ------------------------------------------------------------------------------------
-    public class M50805Synth
+    public class M50805Synth : ISpeechSynth
     {
         public const int SampleRateHz = 10000;
         public const int NumK         = 8;
@@ -269,7 +269,7 @@ namespace FamiStudio
         }
     }
 
-    public class M50805Apu : ManagedExpansionApu
+    public class M50805Apu : SpeechApu<M50805Synth>
     {
         // Playing, frame, frame count, bits of the phrase, bits of the project, output, voiced, then the energy, the pitch and K1 to K8.
         public const int NumStateValues = 7 + M50805Synth.FrameValues;
@@ -282,27 +282,13 @@ namespace FamiStudio
         // the same as here, and each volt of the voice is 0.25.
         private const double CircuitScale = 0.25;
 
-        private const int EventStart = 0x100000;
-        private const int EventStop  = 0x100001;
-
-        private M50805Synth synth; // null when idle.
-        private bool loop;
-        private bool enabled = true;
-        private int  output;
         private int  numBits;
-        private double nextTick;
-        private double cyclesPerTick;
         private M50805Circuit circuit; // null for the output of the chip alone.
         private int  circuitStep;
 
-        public M50805Apu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz)
+        public M50805Apu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz, M50805Synth.SampleRateHz)
         {
-            cyclesPerTick = cpuClockRate / M50805Synth.SampleRateHz;
-            Reset();
         }
-
-        public override int NumChannels => 1;
-        public override bool IsRegister(int addr) => false; // It only has pins to pick a phrase and start it.
 
         // Sound circuit of the cartridge, or the chip alone. Set once, before anything plays.
         public void SetCircuit(bool enable)
@@ -322,73 +308,41 @@ namespace FamiStudio
             state[2] = synth != null ? synth.NumSamples / M50805Synth.FrameSamples : 0;
             state[3] = numBits;
             state[4] = ProjectBits;
-            state[5] = output;
+            state[5] = (int)output;
             state[6] = synth != null && synth.Voiced ? 1 : 0;
 
             for (int i = 0; i < M50805Synth.FrameValues; i++)
                 state[7 + i] = synth != null ? synth.Current[i] : 0;
         }
 
-        public void StartPhrase(int time, byte[] data, bool loop)
-        {
-            PostEvent(time, EventStart, loop ? 1 : 0, data);
-        }
-
-        public void Stop(int time)
-        {
-            PostEvent(time, EventStop, 0, null);
-        }
+        protected override double Level => circuit != null ? circuit.Output * CircuitScale : output * OutputScale;
 
         protected override void ResetChip()
         {
-            synth = null;
-            output = 0;
+            base.ResetChip();
             numBits = 0;
             circuitStep = 0;
             circuit?.Reset();
         }
 
-        protected override void ApplyEvent(int time, int addr, int data, object obj)
+        protected override M50805Synth CreateSynth(object phrase)
         {
-            synth = null;
-            output = 0;
+            var frames = M50805Synth.DecodeFrames((byte[])phrase, out numBits);
+            if (frames.Count == 0)
+                return null;
 
-            if (addr == EventStart && obj is byte[] bytes)
-            {
-                var frames = M50805Synth.DecodeFrames(bytes, out numBits);
-
-                if (frames.Count > 0)
-                {
-                    synth = new M50805Synth(frames);
-                    loop = data != 0;
-                    nextTick = time;
-                    circuitStep = 0;
-                }
-            }
+            circuitStep = 0;
+            return new M50805Synth(frames);
         }
+
+        protected override double ClockSynth() => synth.Clock(out _);
 
         protected override void RunUntil(int time)
         {
             if (circuit != null)
-            {
                 RunCircuitUntil(time);
-                return;
-            }
-
-            while (synth != null && nextTick <= time)
-            {
-                if (synth.Done)
-                {
-                    if (loop)
-                        synth.Restart();
-                    else
-                        synth = null;
-                }
-
-                output = synth != null ? synth.Clock(out _) : 0;
-                SetOutput((int)nextTick, CurrentLevel);
-                nextTick += cyclesPerTick;
-            }
+            else
+                base.RunUntil(time);
         }
 
         // Same thing, but the circuit runs 16 times per sample, and it keeps going after the end of the phrase.
@@ -407,38 +361,12 @@ namespace FamiStudio
             while (nextTick <= time)
             {
                 if (circuitStep == 0)
-                {
-                    if (synth != null && synth.Done)
-                    {
-                        if (loop)
-                            synth.Restart();
-                        else
-                            synth = null;
-                    }
+                    Tick();
 
-                    output = synth != null ? synth.Clock(out _) : 0;
-                }
-
-                circuit.Step(output, circuitStep);
+                circuit.Step((int)output, circuitStep);
                 circuitStep = (circuitStep + 1) % M50805Circuit.StepsPerSample;
                 SetOutput((int)nextTick, CurrentLevel);
                 nextTick += cyclesPerStep;
-            }
-        }
-
-        protected override void EndFrameChip(int frameCycles)
-        {
-            nextTick -= frameCycles;
-        }
-
-        protected override double CurrentLevel => !enabled ? 0.0 : circuit != null ? circuit.Output * CircuitScale : output * OutputScale;
-
-        public override void EnableChannel(int idx, bool enable)
-        {
-            if (enabled != enable)
-            {
-                enabled = enable;
-                ChangeLevelSilently();
             }
         }
     }

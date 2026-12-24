@@ -1,10 +1,12 @@
-# FamiStudio: Dream Update
+# <img src="FamiStudio/Resources/Icons/FamiStudio_64.png" width="40" alt=""> FamicloneStudio
 
-I always wanted to use 7-bit PCM in [FamiStudio](https://github.com/BleuBleu/FamiStudio), the NES music editor by BleuBleu. That was the first version of this fork. Then I kept going, and now it has 13 sound chips that the original doesn't, most of them from forgotten Famicom cartridges, famiclones and plug & play consoles.
+I always wanted to use 7-bit PCM in [FamiStudio](https://github.com/BleuBleu/FamiStudio), the NES music editor by BleuBleu. That was the first version of this fork. Then I kept going, and now it has 15 sound chips that the original doesn't, most of them from forgotten Famicom cartridges, famiclones and plug & play consoles.
 
-This is unofficial. For the normal FamiStudio, go to [famistudio.org](https://famistudio.org/), and please don't send problems of this version to its author.
+Until version 1.5.4 its name was FamiStudio: Dream Update.
 
-![The Dream Update](DreamUpdate/screenshot.png)
+This is an unofficial FamiStudio fork. For the normal FamiStudio, go to [famistudio.org](https://famistudio.org/), and please don't send problems of this version to its author.
+
+![FamicloneStudio](DreamUpdate/screenshot.png)
 
 ## Download
 
@@ -28,11 +30,19 @@ Windows 64 bits: get the ZIP from the [releases page](https://github.com/Minitub
 | 3-bit ADPCM | Taikee TK-8007 consoles, and a pirate Samurai Spirits |
 | 4-bit DAC | City Fighter IV, a pirate fighting game |
 | Yamaha YM2413 | Family Noraebang, a Korean karaoke cartridge |
+| TI TSP50C04, or LPC-D6 | Subor V and SB-97, Chinese famiclones with a keyboard |
+| UMC UM5100 | Another pirate copy of Moero!! Pro Yakyuu |
 | DRIPGAME | The homebrew game Drip. The mapper is by Quietust |
 
 The PCM of the 2A03 and the MMC5 also works in NSF files and NES ROMs. The other chips only play in the app and in WAV, MP3 and video.
 
-You can also make a voice from text (only on Windows), click any chip to read what it is, and load samples of up to 8 seconds. Some bugs are fixed too.
+Other things that it adds:
+
+- Voices made from text (only on Windows), and samples of up to 8 seconds.
+- Stereo that you can hear while you compose.
+- Import several songs from an NSF at once, and export every song to its own file.
+- Stretch the selected notes, and save one instrument to a file.
+- Click any chip to read what it is. Some bugs are fixed too.
 
 - [How to use the new chips](DreamUpdate/GUIDE.md)
 - [Every NES sound chip I know of, and its status](DreamUpdate/CHIPS.md)
@@ -47,14 +57,15 @@ I just wanted it to be accurate, to the real hardware and not only to other emul
 
 ### Chips I found no decoder for
 
-- Asder PC-95. A chip under a black blob that nobody seemed to know. krzysiobal recorded its wires while it says "apple", and that was enough to get the whole format. It's a CELP decoder, like the ones in 90s telephones. From the bits alone, the result is 0.998 alike the output of the real chip (23.5 dB).
+- Asder PC-95. A chip under a black blob that nobody seemed to know. krzysiobal recorded its wires while it says "apple", and that was enough to get the whole format. It's a CELP decoder, like the ones in 90s telephones. From the bits alone, the result is 0.998 alike the output of the real chip (23.5 dB). Later I could check the format with the whole cartridge: 1,074 words, 0 wrong.
+- LPC-D6. The format was in a manual of Texas Instruments, and the shape of its voice was hidden there in the listing of an example program. It's 0.94 to 0.99 alike the captures of a real SB-97, also by krzysiobal.
 - WR550400 and WR550402. People knew that their data looked like ADPCM, but IMA didn't fit. It's OKI ADPCM, with a 12-bit output that starts at 0. With those rules, all 16 voices end at exactly the right number, and they explain 97% to 99.6% of the recordings of the chips.
 - Mitsubishi M50805. I found no complete description of how it makes sound, so this one is a model built on Sean Riddle's die photos and recordings. Correlation of 0.991 to 0.999 over 8 phrases, and half of the samples are exactly equal. The filters and the distortion of the cartridge are simulated too.
 
 ### Things that the emulators out there might have had wrong
 
 - uPD7756C. MAME stops the chip for a moment every 256 codes. In 5 recordings of real cartridges that doesn't happen, and without the pause the treble is cleaner. It also starts 2.1 ms after the signal, like NEC's manual says, and not 0.5.
-- VT32. The emulators I checked play both channels at 16,124 Hz. Three real consoles play the first one at 16,727 Hz and the second one at 15,980. The program of a fourth console shows why: each channel has its own speed register.
+- VT32. The emulators I checked play both channels at 16,124 Hz. Three real consoles play the first one at 16,727 Hz and the second one at 15,980. The program of a fourth console shows why: each channel has its own speed register. Its ADPCM was different too: the table has 57 steps and not 89. With the 1,896 samples of a Lexibook console, 1,862 end in silence like they should. With the rules of the emulators, 1,480 at most.
 - 3-bit ADPCM. The documents say 4.09 MHz for its clock. In the recording of a real console it's about 3.985.
 - YM2413. This one started from emu2413, with 5 details changed to get closer to Nuked-OPLL, which comes from photos of the silicon. The 15 instruments have a correlation of 0.992 or more.
 - City Fighter IV. The picture of its sound on the NESdev wiki is from a rebuilt cartridge. Here it uses the 4 resistors of the original one, so the 16 levels are uneven like the real ones. The speed, 3,605 Hz, was measured in 2 Famicoms.
@@ -72,23 +83,24 @@ I could be wrong about some of these too. If you know better, please tell me.
 | TMS5220 | The code of MAME | 1,328,400 samples, 0 different |
 | 2A03 and MMC5 PCM, in NSF and ROM | The original samples | 4,506,252 samples, 0 wrong. The CPU has to pause them a bit in every frame, and that adds a buzz |
 | VT02 | Its data sheet, and other emulators for the speed | A 440 Hz note plays at 439.999 Hz |
+| UM5100 | Its voice ROM, against a recording of the original game | 8 of its 16 voices found, all at the same speed. Nobody has recorded the cartridge, so it's the least proven one |
 | DRIPGAME | The document of its designer | 8 of 8 rates right, volumes exact |
 | Normal FamiStudio projects | The original FamiStudio | 282 exported files, 0 different |
 
-The speech chips can say your own samples. To test that, 60 spoken digits went through each one, and then through the speech recognizer of Windows. It got 56 with the Asder PC-95, 55 with the TMS5220 and 54 with the M50805.
+The speech chips can say your own samples. To test that, 60 spoken digits went through each one, and then through the speech recognizer of Windows. It got 56 with the Asder PC-95, 55 with the TMS5220 and 54 with the M50805. The LPC-D6 is newer and wasn't in that test.
 
 ### What I don't know
 
 - How it sounds on a real console. I haven't tried any of this on one. The comparisons use data and recordings, and many of those are compressed videos.
-- If the Asder PC-95 is right in other words. Only "apple" was ever captured.
-- If the ADPCM mode of the VT32 is right. It comes from a single emulator, so it's the part I trust the least.
+- If the UM5100 sounds like its cartridge. There is no recording of it.
+- How the ADPCM of the VT32 sounds in a console. It was checked with data, not with a recording.
 - How loud several of these chips are next to the 2A03.
 
 If you have the hardware and something sounds wrong, please open an issue. A recording by cable would help a lot.
 
 ## Good to know
 
-- Projects that use the new chips can't be opened by the original FamiStudio.
+- Projects that use the new chips can't be opened by the original FamiStudio. Projects of the Dream Update open here without problems.
 - I've only used it on Windows. The Linux and Mac versions compile, but nobody has run them, and the Android one isn't checked.
 
 ## Build it
@@ -104,7 +116,7 @@ Then open `FamiStudio/bin/Release/net8.0/FamiStudio.exe`.
 ## Credits
 
 - FamiStudio is by BleuBleu and its contributors.
-- The idea, the research and the direction of the Dream Update are mine ([Minitube-5601Xd](https://github.com/Minitube-5601Xd)). The programming is by Claude, and so is a good part of the analysis.
+- The idea, the research and the direction of FamicloneStudio are mine ([Minitube-5601Xd](https://github.com/Minitube-5601Xd)). The programming is by Claude, and so is a good part of the analysis.
 - None of this would exist without krzysiobal, NewRisingSun, lidnariq, Sean Riddle, Quietust, the NESdev community, MAME, emu2413, Nuked-OPLL, Furbtendulator and YukiNES. Thank you!
 
 License: MIT, like the original. Some parts come from MAME and emu2413, see [the licenses](DreamUpdate/THIRD-PARTY-LICENSES.md).

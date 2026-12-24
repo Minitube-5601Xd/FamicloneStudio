@@ -24,7 +24,7 @@ namespace FamiStudio
     // Instruments), what filter they have after the chip (here, none), and if the chips inside of them are exact copies. NESdev only says that
     // they take the same data. Also, the real chip waits for up to 25 ms more before it starts to talk.
     // ------------------------------------------------------------------------------------
-    public class Tms5220Synth
+    public class Tms5220Synth : ISpeechSynth
     {
         public const int SampleRateHz = 8000;
         public const int NumK         = 10;
@@ -293,32 +293,18 @@ namespace FamiStudio
         }
     }
 
-    public class Tms5220Apu : ManagedExpansionApu
+    public class Tms5220Apu : SpeechApu<Tms5220Synth>
     {
         // Playing, frame, bits of the phrase, output, voiced, then the energy, the pitch and K1 to K10.
         public const int NumStateValues = 7 + Tms5220Synth.NumK;
 
         private const double OutputScale = DmcFullScaleLevel / 256.0; // Same swing as the 2A03 DMC going from 0 to 127.
 
-        private const int EventStart = 0x100000;
-        private const int EventStop  = 0x100001;
-
-        private Tms5220Synth synth; // null when idle.
-        private bool loop;
-        private bool enabled = true;
-        private int  output = -1;
         private int  numBytes;
-        private double nextTick;
-        private double cyclesPerTick;
 
-        public Tms5220Apu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz)
+        public Tms5220Apu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz, Tms5220Synth.SampleRateHz)
         {
-            cyclesPerTick = cpuClockRate / Tms5220Synth.SampleRateHz;
-            Reset();
         }
-
-        public override int NumChannels => 1;
-        public override bool IsRegister(int addr) => false; // Each console has it at a different address.
 
         // Register viewer.
         public void GetState(int[] state)
@@ -326,7 +312,7 @@ namespace FamiStudio
             state[0] = synth != null ? 1 : 0;
             state[1] = synth != null ? synth.Frame : 0;
             state[2] = numBytes;
-            state[3] = output;
+            state[3] = (int)output;
             state[4] = synth != null && synth.Voiced ? 1 : 0;
             state[5] = synth != null ? synth.Energy : 0;
             state[6] = synth != null ? synth.Pitch : 0;
@@ -335,69 +321,22 @@ namespace FamiStudio
                 state[7 + i] = synth != null ? synth.K[i] : 0;
         }
 
-        public void StartPhrase(int time, byte[] data, bool loop)
-        {
-            PostEvent(time, EventStart, loop ? 1 : 0, data);
-        }
-
-        public void Stop(int time)
-        {
-            PostEvent(time, EventStop, 0, null);
-        }
+        protected override double Level => output * OutputScale;
+        protected override double IdleOutput => -1.0;
 
         protected override void ResetChip()
         {
-            synth = null;
-            output = -1;
+            base.ResetChip();
             numBytes = 0;
         }
 
-        protected override void ApplyEvent(int time, int addr, int data, object obj)
+        protected override Tms5220Synth CreateSynth(object phrase)
         {
-            synth = null;
-            output = -1;
-
-            if (addr == EventStart && obj is byte[] bytes && bytes.Length > 0)
-            {
-                synth = new Tms5220Synth(bytes);
-                numBytes = bytes.Length;
-                loop = data != 0;
-                nextTick = time;
-            }
+            var data = (byte[])phrase;
+            numBytes = data.Length;
+            return data.Length > 0 ? new Tms5220Synth(data) : null;
         }
 
-        protected override void RunUntil(int time)
-        {
-            while (synth != null && nextTick <= time)
-            {
-                if (synth.Done)
-                {
-                    if (loop)
-                        synth.Restart();
-                    else
-                        synth = null;
-                }
-
-                output = synth != null ? synth.Clock(out _) : -1;
-                SetOutput((int)nextTick, CurrentLevel);
-                nextTick += cyclesPerTick;
-            }
-        }
-
-        protected override void EndFrameChip(int frameCycles)
-        {
-            nextTick -= frameCycles;
-        }
-
-        protected override double CurrentLevel => enabled ? output * OutputScale : 0.0;
-
-        public override void EnableChannel(int idx, bool enable)
-        {
-            if (enabled != enable)
-            {
-                enabled = enable;
-                ChangeLevelSilently();
-            }
-        }
+        protected override double ClockSynth() => synth.Clock(out _);
     }
 }

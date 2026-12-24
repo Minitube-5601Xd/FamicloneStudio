@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -10,6 +11,26 @@ namespace FamiStudio
 {
     static class AudioExportUtils
     {
+        // To export many songs at once, 1 file each: "music.wav" becomes "music_Title.wav", "music_Level 1.wav"...
+        public static string[] GetSongFilenames(string filename, Song[] songs)
+        {
+            var filenames = new string[songs.Length];
+            var invalidChars = Path.GetInvalidFileNameChars();
+
+            for (int i = 0; i < songs.Length; i++)
+            {
+                var name = string.Concat(songs[i].Name.Select(c => invalidChars.Contains(c) ? '_' : c)).TrimEnd(' ', '.');
+
+                filenames[i] = Utils.AddFileSuffix(filename, $"_{name}");
+
+                // 2 names can end up being the same one, like "Boss?" and "Boss*".
+                for (int j = 2; Array.FindIndex(filenames, 0, i, f => string.Equals(f, filenames[i], StringComparison.OrdinalIgnoreCase)) >= 0; j++)
+                    filenames[i] = Utils.AddFileSuffix(filename, $"_{name} ({j})");
+            }
+
+            return filenames;
+        }
+
         public unsafe static void Save(Song song, string filename, int sampleRate, int loopCount, int duration, long channelMask, bool separateFiles, bool separateIntro, bool stereo, float[] pan, int delay, bool log, bool allowAbort, Action<short[], int, string> function)
         {
             var project = song.Project;
@@ -141,8 +162,7 @@ namespace FamiStudio
                                 {
                                     var p = pan[j];
 
-                                    var sl = 1.0f - Utils.Clamp( 2.0f * (p - 0.5f), 0.0f, 1.0f);
-                                    var sr = 1.0f - Utils.Clamp(-2.0f * (p - 0.5f), 0.0f, 1.0f);
+                                    StereoPreview.GetVolumes(p, out var sl, out var sr);
 
                                     l += channelSamples[j][i0] * sl;
                                     r += channelSamples[j][i1] * sr;

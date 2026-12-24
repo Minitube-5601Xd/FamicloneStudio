@@ -1,0 +1,3 @@
+##### opllseq
+  858671 samples, 17,3 s of audio in 1165 ms
+      (1205 ms)

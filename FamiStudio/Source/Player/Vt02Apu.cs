@@ -569,7 +569,6 @@ namespace FamiStudio
             }
         }
 
-        public int PcmValue => pcm.Value;
         public bool IsPcmPlaying => pcm.Active;
 
         // Runs the frame, applying all the events at their exact cycle, and generates

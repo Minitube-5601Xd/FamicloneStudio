@@ -1,0 +1,8 @@
+##### vt369mix
+  8 bits (Zuma)         : 240000 interrupts, 0 different (1049 loops, 365 at the limit, 200758 with a voice that ended or stopped) ; all the 1021 sums, 0 different
+  8 bits, x2 (240-in-1) : 240000 interrupts, 0 different (954 loops, 15229 at the limit, 209448 with a voice that ended or stopped) ; all the 130049 sums, 0 different
+  1 voice(s), volume 15 : 16 bits peak 22072, 8 bits level x1,00, 36,8 dB, x2 level x1,94, 25,2 dB
+  1 voice(s), volume  7 : 16 bits peak 10254, 8 bits level x1,00, 30,6 dB, x2 level x2,00, 33,6 dB
+  4 voice(s), volume 15 : 16 bits peak 32768, 8 bits level x1,00, 36,6 dB, x2 level x1,59, 10,0 dB
+  4 voice(s), volume  7 : 16 bits peak 25436, 8 bits level x1,00, 30,5 dB, x2 level x1,99, 29,9 dB
+      (7483 ms)

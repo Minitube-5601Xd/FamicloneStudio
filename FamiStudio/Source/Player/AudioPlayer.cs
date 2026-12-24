@@ -14,6 +14,7 @@ namespace FamiStudio
         public class FrameAudioData
         {
             public short[] samples;
+            public short[] stereoSamples; // What goes to the stream when hearing the panning, null otherwise.
             public int   playPosition;
             public int   triggerSample = NesApu.TRIGGER_NONE;
             public int   metronomePosition;
@@ -74,7 +75,7 @@ namespace FamiStudio
             }
         }
 
-        protected short[] MixSamples(short[] emulation, short[] metronome, int metronomeIndex, float pitch, float volume)
+        protected static short[] MixSamples(short[] emulation, bool stereo, short[] metronome, int metronomeIndex, float pitch, float volume)
         {
             if (metronome != null)
             {
@@ -146,11 +147,13 @@ namespace FamiStudio
             if (oscilloscope != null)
                 oscilloscope.AddSamples(data.samples, data.triggerSample);
 
+            var samples = data.stereoSamples ?? data.samples;
+
             // Mix in metronome if needed.
             if (data.metronomePosition >= 0)
-                data.samples = MixSamples(data.samples, metronomeSound, data.metronomePosition, data.metronomePitch, data.metronomeVolume);
+                samples = MixSamples(samples, stereo || data.stereoSamples != null, metronomeSound, data.metronomePosition, data.metronomePitch, data.metronomeVolume);
 
-            return data.samples;
+            return samples;
         }
 
         protected void AudioStreamStartingCallback()

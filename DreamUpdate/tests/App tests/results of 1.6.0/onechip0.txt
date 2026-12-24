@@ -1,0 +1,10 @@
+##### onechip0
+  3-bit ADPCM and M50805 demo : 7 channels alone, 0 different (max 0)
+3,75 s with all the chips, 0,81 s now ms)
+  LPC-D6 demo : 6 channels alone, 0 different (max 0)
+1,72 s with all the chips, 0,56 s now ms)
+  7-bit PCM demo : 5 channels alone, 0 different (max 0)
+0,84 s with all the chips, 0,77 s now ms)
+  VT02 demo : 10 channels alone, 0 different (max 0)
+1,47 s with all the chips, 1,10 s now ms)
+      (12863 ms)

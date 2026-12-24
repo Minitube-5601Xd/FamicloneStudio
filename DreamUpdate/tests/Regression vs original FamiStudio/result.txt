@@ -1,4 +1,4 @@
-1.5.4, the installed one, against the original FamiStudio 4.5.5, December 23, 2026
+1.6.0 against the original FamiStudio 4.5.5, December 23, 2026
 only in one: []
   asm {'identical': 43}
   dmc {'identical': 29}

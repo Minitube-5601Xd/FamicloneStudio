@@ -1,0 +1,14 @@
+##### nsfsongs2
+  Mega Man 2.nsf : 2 songs, 2 sound the same as alone (max difference 0). Same order: True. Instruments 2 instead of 4, samples 0 instead of 0
+      the last and the first: True; the same one twice: "Song 1 (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  Nice.nsfe : 5 songs, 5 sound the same as alone (max difference 0). Same order: True. Instruments 12 instead of 50, samples 3 instead of 12
+      the last and the first: True; the same one twice: "Title (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  SFX.nsf : 2 songs, 2 sound the same as alone (max difference 0). Same order: True. Instruments 3 instead of 3, samples 0 instead of 0
+      the last and the first: True; the same one twice: "Song 1 (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  Tetris (Tutorial Song).nsf : 2 songs, 2 sound the same as alone (max difference 0). Same order: True. Instruments 3 instead of 5, samples 2 instead of 2
+      the last and the first: True; the same one twice: "Song 1 (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+      (5176 ms)

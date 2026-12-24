@@ -344,8 +344,8 @@ namespace FamiStudio
             return true;
         }
 
-        // Bytes for the ADPCM mode, 2 nibbles per byte, high nibble first. $00 $FF ends the sample, so
-        // these 2 bytes can't be in the middle of the data.
+        // Bytes for the ADPCM mode, 2 nibbles per byte, high nibble first. $00 $00 $FF ends the sample, so
+        // these 3 bytes can't be in the middle of the data.
         public static byte[] EncodeVt32Adpcm(short[] wave, float waveRate, float chipRate)
         {
             var prepared = Prepare(wave, waveRate, chipRate, Vt32TailSeconds);
@@ -353,7 +353,7 @@ namespace FamiStudio
             for (int i = 0; i < prepared.Length; i++)
                 target[i] = Utils.Clamp((prepared[i] + 8) >> 4, -2048, 2047);
 
-            var bytes = new byte[target.Length / 2 + 2];
+            var bytes = new byte[target.Length / 2 + 3];
             var forbidden = new Dictionary<int, int>();
 
             for (int pass = 0; ; pass++)
@@ -363,9 +363,9 @@ namespace FamiStudio
                     bytes[i / 2] = (byte)((nibbles[i] << 4) | nibbles[i + 1]);
 
                 var clean = true;
-                for (int i = 0; i < target.Length / 2 - 1; i++)
+                for (int i = 0; i < target.Length / 2 - 2; i++)
                 {
-                    if (bytes[i] == 0x00 && bytes[i + 1] == 0xff)
+                    if (Vt32Apu.IsAdpcmEnd(bytes, i))
                     {
                         // Encode again without it. If that takes too long, use the closest nibble (-0 instead of +0).
                         forbidden[i * 2 + 1] = 1 << 0;
@@ -380,8 +380,7 @@ namespace FamiStudio
                     break;
             }
 
-            bytes[bytes.Length - 2] = 0x00;
-            bytes[bytes.Length - 1] = 0xff;
+            bytes[bytes.Length - 1] = 0xff; // After 2 zeros.
 
             return bytes;
         }
@@ -395,6 +394,126 @@ namespace FamiStudio
                 bytes[i] = (byte)Utils.Clamp(((prepared[i] + 128) >> 8) + 0x80, 0x00, 0xfe);
 
             bytes[bytes.Length - 1] = 0xff;
+
+            return bytes;
+        }
+
+        // ------------------------------------------------------------------------
+        // UMC UM5100. 1 bit per sample, so what counts is the wave after the filter of the board, not each step.
+        // ------------------------------------------------------------------------
+
+        private const int   Um5100BeamWidth   = 48;
+        private const int   Um5100Delay       = 3; // In bits. The filter needs some time to move.
+        private const float Um5100TailSeconds = 0.004f;
+
+        // Picks the speed of the cartridge (0 = slow, 1 = fast) that is the closest to "rate".
+        public static int GetUm5100RateCode(float rate)
+        {
+            return rate * rate < (double)Um5100Apu.RatesHz[0] * Um5100Apu.RatesHz[1] ? 0 : 1;
+        }
+
+        private struct Um5100Path
+        {
+            public Um5100Apu.Decoder Decoder;
+            public double Filter1;
+            public double Filter2;
+            public double Cost;
+            public int    Parent;
+            public int    Bit;
+
+            public bool IsAlmostEqual(in Um5100Path o)
+            {
+                return Decoder.LastBit == o.Decoder.LastBit && Decoder.Run == o.Decoder.Run && Math.Abs(Filter2 - o.Filter2) < 2e-4 &&
+                       Math.Abs(Filter1 - o.Filter1) < 4e-4 && Math.Abs(Decoder.Step - o.Decoder.Step) < 1e-3;
+            }
+        }
+
+        // High bit first.
+        public static byte[] EncodeUm5100(short[] wave, float waveRate, out int rateCode)
+        {
+            const int K = Um5100BeamWidth;
+
+            rateCode = GetUm5100RateCode(waveRate);
+
+            var rate = Um5100Apu.RatesHz[rateCode];
+            var stepSpeed = Um5100Apu.GetStepSpeed(rate);
+            var x = 1.0 / (rate * Um5100Apu.FilterSeconds);
+            var decay = Math.Exp(-x);
+            var cross = x * decay;
+
+            var target = Prepare(wave, waveRate, rate, Um5100TailSeconds);
+            var n = Math.Min((target.Length + Um5100Delay + 7) & ~7, Um5100Apu.MaxDataSize * 8);
+            var fadeStart = n - Um5100Delay - (int)(rate * Um5100TailSeconds); // Only used if the sample is cut.
+            var isCut = target.Length + Um5100Delay > n;
+
+            var parents = new byte[n * K];
+            var bits    = new byte[n * K];
+            var paths   = new Um5100Path[K];
+            var next    = new Um5100Path[K * 2];
+            var costs   = new double[K * 2];
+            var order   = new int[K * 2];
+            var count   = 1;
+
+            for (int i = 0; i < n; i++)
+            {
+                var j = i - Um5100Delay;
+                var t = j >= 0 && j < target.Length ? target[j] / 32768.0 : 0.0;
+
+                if (isCut && j > fadeStart)
+                    t *= Math.Max(0.0, (n - 1 - i) / (rate * Um5100TailSeconds));
+
+                for (int p = 0; p < count; p++)
+                {
+                    for (int bit = 0; bit < 2; bit++)
+                    {
+                        var path = paths[p];
+                        var level = path.Decoder.Clock(bit, stepSpeed);
+                        var d1 = path.Filter1 - level;
+                        var d2 = path.Filter2 - level;
+                        path.Filter1 = level + d1 * decay;
+                        path.Filter2 = level + d2 * decay + d1 * cross;
+                        path.Cost += (t - path.Filter2) * (t - path.Filter2);
+                        path.Parent = p;
+                        path.Bit = bit;
+
+                        var idx = p * 2 + bit;
+                        next[idx] = path;
+                        costs[idx] = path.Cost;
+                        order[idx] = idx;
+                    }
+                }
+
+                Array.Sort(costs, order, 0, count * 2);
+
+                var total = count * 2;
+                var minCost = costs[0];
+                count = 0;
+
+                for (int c = 0; c < total && count < K; c++)
+                {
+                    ref var path = ref next[order[c]];
+                    var repeated = false;
+
+                    for (int p = 0; p < count && !repeated; p++)
+                        repeated = path.IsAlmostEqual(paths[p]);
+
+                    if (!repeated)
+                    {
+                        parents[i * K + count] = (byte)path.Parent;
+                        bits[i * K + count] = (byte)path.Bit;
+                        paths[count] = path;
+                        paths[count++].Cost -= minCost;
+                    }
+                }
+            }
+
+            var bytes = new byte[n / 8];
+
+            for (int i = n - 1, idx = 0; i >= 0; i--)
+            {
+                bytes[i >> 3] |= (byte)(bits[i * K + idx] << (7 - (i & 7)));
+                idx = parents[i * K + idx];
+            }
 
             return bytes;
         }
@@ -826,47 +945,5 @@ namespace FamiStudio
             return output.ToArray();
         }
 
-        public static int[] DecodeUpd7756Rom(byte[] rom)
-        {
-            var output = new List<int>();
-            var pos = ((rom[5] << 8) | rom[6]) + 1; // Skip the dummy byte.
-            var value = 0;
-            var step = 0;
-
-            while (pos < rom.Length && rom[pos] != 0)
-            {
-                var header = rom[pos++];
-                var count = (header & 0xc0) == 0x40 ? 256 : rom[pos++] + 1;
-
-                for (int i = 0; i < count; i++)
-                {
-                    var b = rom[pos + i / 2];
-                    var nibble = (i & 1) == 0 ? b >> 4 : b & 15;
-                    value += Upd7756Apu.StepTable[step, nibble];
-                    step = Utils.Clamp(step + Upd7756Apu.StateTable[nibble], 0, 15);
-                    output.Add(value);
-                }
-
-                pos += (count + 1) / 2;
-            }
-
-            return output.ToArray();
-        }
-
-        public static short[] DecodeMsm6585Stream(byte[] bytes)
-        {
-            var output = new short[bytes.Length * 2];
-            var value = 0;
-            var step = 0;
-
-            for (int i = 0; i < output.Length; i++)
-            {
-                var nibble = (i & 1) == 0 ? bytes[i / 2] >> 4 : bytes[i / 2] & 15;
-                DecodeMsm6585(value, step, nibble, out value, out step);
-                output[i] = (short)(value * 16);
-            }
-
-            return output;
-        }
     }
 }

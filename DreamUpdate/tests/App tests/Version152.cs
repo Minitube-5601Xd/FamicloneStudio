@@ -32,7 +32,7 @@ partial class Program
             foreach (var start in new[] { 0, 777, 5000 })
             {
                 var rom = new byte[64]; new byte[] { 0, 0x5A, 0xA5, 0x69, 0x55, 0, 8, 0, 0, 0x40 | 24 }.CopyTo(rom, 0); for (int i = 10; i < rom.Length; i++) rom[i] = 0x77; var apu = new Upd7756Apu(pal, 44100, 16, 0, 14000); var clk = pal ? NesApu.FreqPal : (double)NesApu.FreqNtsc; long t = 0; const int Step = 100;
-                while (apu.DacValue == 0 && t < 100000) { if (start >= t && start < t + Step) apu.StartSample((int)(start - t), rom, 0, false); apu.EndFrame(Step, 0, true); t += Step; }
+                while (apu.DacValue == 0 && t < 100000) { if (start >= t && start < t + Step) apu.Start((int)(start - t), rom, 0, false); apu.EndFrame(Step, 0, true); t += Step; }
                 var ms0 = (t - Step - start) / clk * 1000; var ms1 = (t - start) / clk * 1000; Console.WriteLine($"  uPD7756C {(pal ? "PAL " : "NTSC")} start at {start} : first sound between {ms0:0.00} and {ms1:0.00} ms {(ms0 <= 2.2 && ms1 >= 2.1 ? "OK" : "WRONG")}");
             }
 

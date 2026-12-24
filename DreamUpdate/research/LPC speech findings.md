@@ -1,8 +1,12 @@
 # The speech chips of the educational cartridges: LPC-PE and LPC-D6
 
-LPC-PE is in FamiStudio since 1.5.3, as "TI TMS5220". LPC-D6 isn't yet. These chips don't play samples. They have a model of a mouth, and the game sends its shape 40 or 50 times per second. The Speak & Spell sound.
+LPC-PE is in the app since 1.5.3, as "TI TMS5220", and LPC-D6 since 1.6.0, as "TI TSP50C04 (LPC-D6)". These chips don't play samples. They have a model of a mouth, and the game sends its shape 40 or 50 times per second. The Speak & Spell sound.
 
-Sources, both by Texas Instruments: the design manual of the TSP50C0x/1x (`spss011d.pdf`), which has everything about LPC-D6, and the data manual of the TMS5220C, the chip that LPC-PE copies.
+Sources:
+
+- The design manual of Texas Instruments for the TSP50C0x/1x (`spss011d.pdf`). It has everything about LPC-D6, even the program of the chip.
+- The captures of a real SB-97 are in [krzysiobal's topic](https://forums.nesdev.org/viewtopic.php?t=18248).
+- The data manual of the TMS5220C, the chip that LPC-PE copies.
 
 ## Which cartridges
 
@@ -16,9 +20,9 @@ Sources, both by Texas Instruments: the design manual of the TSP50C0x/1x (`spss0
 - With 4 bits, bits 4 and 6 have to be on. If both are off, the chip resets.
 - In the Subor, the first byte says the format: $0A is D6 (Mandarin) and $0B is PE (English). The message ends with a frame of energy 15, and then a byte $0F.
 
-## New: LPC-D6 is solved on paper
+## The format of LPC-D6
 
-We had it under "not enough information". That was wrong: the PDF prints the format, all the tables, and an example.
+The manual prints the format, all the tables, and an example.
 
 | Part of a frame | Bits |
 |---|---|
@@ -42,9 +46,6 @@ How we know that we read it right. The manual has 6 words as an example. We read
 
 Reading the bits in the other order gives garbage. The resonances are also the ones of the words: "Five" goes from A to I, and "One" ends in N.
 
-We made it say the example of the manual, "one" to "six", with a guessed pulse. The speech recognizer of Windows gets "two", "three" and "five", but not "one", "four" and "six".
-We think that the reason is the pulse: the chip has the shape of its voice in a ROM of 384 bytes, and the manual doesn't print it.
-
 ## LPC-PE
 
 The same idea with other sizes and tables, those of the TMS5220. [MAME has them](https://github.com/mamedev/mame/blob/master/src/devices/sound/tms5220.cpp), checked with photos of the silicon, and its pulse too.
@@ -65,8 +66,34 @@ The same idea with other sizes and tables, those of the TMS5220. [MAME has them]
 - krzysiobal drew the board: the game talks to it at $5000-$5FFF, and its pins match the speech chip of a Subor computer.
 - So it's a TSP50C0x with its own program. The "04" is probably TSP50C04, the one of the LPC-D6, but that's our guess. Its format isn't checked: we have no dump.
 
-## What is missing to add LPC-D6
+## New in 1.6.0: LPC-D6 is in the app
 
-1. The pulse of the TSP50C04, for D6. A recording of a Subor V would be enough to fit it.
-2. The converter is done: the one of the TMS5220 has 10 resonances too.
-3. Which speed the Subor uses, 8 or 10 kHz.
+We said that the manual doesn't print the shape of the pulse. That was wrong. It does, hidden in the listing of the example program (appendix B). The same listing says how the frames blend and how often, so nothing had to be invented.
+
+The ROM. From a dump of the Subor V (mapper 518).
+
+- The program that talks to the chip is at $D7E4, and its tables are in bank $30. One byte chooses the format: $0A is LPC-D6, $0B is LPC-PE.
+- 2,064 messages, 45,725 frames, and 1,272 of the messages are LPC-D6. Every one ends exactly where the next one starts, or 1 byte before. Read in other ways, only about 1% do.
+- The Subor 999 uses another table, and we didn't solve it.
+
+The real chip. krzysiobal connected a logic analyzer and an oscilloscope to a real SB-97 while it spoke. One of the 1,272 messages fits: the "2" of the list that goes from "0" to "9".
+
+| Capture | How alike the app is |
+|---|---|
+| Logic analyzer | 0.99 |
+| Oscilloscope, 3 captures | 0.99, 0.98 and 0.94 |
+
+- The pulses of the real chip come every 49.25 us, so it plays 10,150 samples per second. The manual says 10,000.
+- The manual also has 2 numbers for a filter at the output. With them the captures fit worse (0.97), so the app doesn't use them.
+- The 1,272 messages sound the same in the app and in a second version of the chip that we wrote apart in Python.
+
+The converter. It's the one of the TMS5220 with the tables of this chip. 164 bytes per second of voice. The shape of the spectrum is 2.7 dB from the original voice, and with the TMS5220 it's 3.2 (113 bytes).
+
+### Not known
+
+- The noise of the chip, for F, S and T. The app uses another random generator, so it sounds alike but the samples aren't the same.
+- How the chip rounds its numbers inside.
+- How loud it is next to the music.
+- It's one word, from one console.
+
+Scripts: `tests/Subor V speech (LPC-D6)`. App tests: mode `d6`.

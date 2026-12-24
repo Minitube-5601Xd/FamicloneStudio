@@ -1,0 +1,10 @@
+##### onechip2
+  Candy Circuit : 8 channels alone, 0 different (max 0)
+0,44 s with all the chips, 0,23 s now ms)
+  Paper Boats : 13 channels alone, 0 different (max 0)
+10,46 s with all the chips, 0,87 s now ms)
+  Soft Focus : 26 channels alone, 0 different (max 0)
+30,84 s with all the chips, 2,84 s now ms)
+  WR550400 demo : 6 channels alone, 0 different (max 0)
+0,22 s with all the chips, 0,09 s now ms)
+      (46984 ms)

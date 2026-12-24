@@ -1,0 +1,10 @@
+##### onechip3
+  Daisy Bell : 25 channels alone, 0 different (max 0)
+13,43 s with all the chips, 2,50 s now ms)
+  7-bit PCM demo : 5 channels alone, 0 different (max 0)
+0,17 s with all the chips, 0,16 s now ms)
+  UM5100 demo : 6 channels alone, 0 different (max 0)
+0,99 s with all the chips, 0,12 s now ms)
+  YM2413 demo : 19 channels alone, 0 different (max 0)
+3,57 s with all the chips, 2,35 s now ms)
+      (23905 ms)

@@ -1,0 +1,26 @@
+##### options
+  M50805 circuit/- : version 1024, file circuit/-, text circuit/-, copy circuit/- OK
+  M50805 chip alone/- : version 1023, file chip alone/-, text chip alone/-, copy chip alone/- OK
+  ADPCM3 -/512 : version 1024, file -/512, text -/512, copy -/512 OK
+  ADPCM3 -/256 : version 1024, file -/256, text -/256, copy -/256 OK
+  ADPCM3, M50805 chip alone/384 : version 1024, file chip alone/384, text chip alone/384, copy chip alone/384 OK
+  2A03 -/- : version 19, file -/-, text -/-, copy -/- OK
+  new project : M50805 with circuit True, 3-bit ADPCM period 512
+  Alarm for Tapeworms (ADPCM Edit).fms : version 1023, loads (no WAV to compare)
+  YM2413 demo.fms : version 1022, against its WAV : identical
+  3-bit ADPCM and M50805 demo.fms : version 1024, circuit True, against its WAV : identical
+  4-bit DAC (City Fighter IV) and TMS5220 demo.fms : version 1026, against its WAV : identical
+  Candy Circuit.fms : version 1021, against its WAV : identical
+  Daisy Bell.fms : version 1027, circuit True, against its WAV : identical
+  LPC-D6 demo.fms : version 1028, against its WAV : identical
+  New chips demo.fms : version 1021, loads (no WAV to compare)
+  Paper Boats.fms : version 1027, against its WAV : identical
+  7-bit PCM demo.fms : version 1019, loads (no WAV to compare)
+  Rust and Lightning.fms : version 1027, against its WAV : identical
+  Soft Focus.fms : version 1025, against its WAV : 2982903 samples different
+  UM5100 demo.fms : version 1028, against its WAV : 432646 samples different
+  VT02 demo.fms : version 1020, loads (no WAV to compare)
+  VT32, VT369 and M50805 demo.fms : version 1024, circuit True, against its WAV : identical
+  WR550400 demo.fms : version 1025, against its WAV : identical
+  7-bit PCM demo.fms : version 1019, loads (no WAV to compare)
+      (55504 ms)

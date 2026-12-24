@@ -212,6 +212,7 @@ namespace FamiStudio
         public static bool NoDragSoungWhenPlaying = false;
         public static int MetronomeVolume = 50;
         public static int SeparateChannelsExportTndMode = NesApu.TND_MODE_SINGLE;
+        public static bool StereoPreview = false; // Hear the panning of the export while editing.
 
         // Mixer section
         public const float DefaultGlobalVolumeDb = -2.0f;
@@ -432,7 +433,7 @@ namespace FamiStudio
             LastProjectFile = OpenLastProjectOnStart ? ini.GetString("General", "LastProjectFile", "") : "";
 
             // Reset new version counter if last version the user used isnt this one.
-            if (ini.GetString("General", "LastFamiStudioVersion", "0.0.0.0") != Platform.ApplicationVersion)
+            if (ini.GetString("General", "LastFamicloneStudioVersion", "") != AboutDialog.ProductVersion)
                 NewVersionCounter = 3;
 
             // UI
@@ -476,6 +477,7 @@ namespace FamiStudio
             NoDragSoungWhenPlaying = ini.GetBool("Audio", "NoDragSoungWhenPlaying", false);
             MetronomeVolume = int.Clamp(ini.GetInt("Audio", "MetronomeVolume", 50), 1, 100);
             SeparateChannelsExportTndMode = ini.GetInt("Audio", "SeparateChannelsExportTndMode", NesApu.TND_MODE_SINGLE);
+            StereoPreview = ini.GetBool("Audio", "StereoPreview", false);
 
             if (!audioAPIs.Contains(AudioAPI))
             {
@@ -671,6 +673,7 @@ namespace FamiStudio
             ini.SetInt("General", "NewVersionCounter", NewVersionCounter);
             ini.SetBool("General", "AutoSaveCopy", AutoSaveCopy);
             ini.SetString("General", "LastFamiStudioVersion", Platform.ApplicationVersion);
+            ini.SetString("General", "LastFamicloneStudioVersion", AboutDialog.ProductVersion);
 
             // UI
             ini.SetInt("UI", "DpiScaling", DpiScaling);
@@ -708,6 +711,7 @@ namespace FamiStudio
             ini.SetBool("Audio", "NoDragSoungWhenPlaying", NoDragSoungWhenPlaying);
             ini.SetInt("Audio", "MetronomeVolume", MetronomeVolume);
             ini.SetInt("Audio", "SeparateChannelsExportTndMode", SeparateChannelsExportTndMode);
+            ini.SetBool("Audio", "StereoPreview", StereoPreview);
 
             // Mixer
             ini.SetFloat("Mixer", "GlobalVolume", GlobalVolumeDb);

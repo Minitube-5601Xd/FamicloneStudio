@@ -15,7 +15,7 @@ namespace FamiStudio
     {
         public static string UserProjectsDirectory => null;
         // FamiStudio: Dream Update : Separate settings so we never touch the official FamiStudio's settings.
-        public static string SettingsDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamiStudio Dream Update");
+        public static string SettingsDirectory => Environment.GetEnvironmentVariable("FAMICLONESTUDIO_SETTINGS") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamiStudio Dream Update"); // The old name, to keep everybody's settings.
         public static string PcmEditionSettingsDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamiStudio PCM Edition");
         public static string OfficialSettingsDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamiStudio");
         public static float DoubleClickTime => doubleClickTime;

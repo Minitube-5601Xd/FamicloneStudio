@@ -1,6 +1,6 @@
 # How to use the new chips
 
-For FamiStudio: Dream Update 1.5.4.
+For FamicloneStudio 1.6.0.
 
 ## Turn on a chip
 
@@ -33,8 +33,9 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 | Drums | VT32, or the DPCM as 7-bit PCM | 2 channels: kick and snare in one, cymbals in the other |
 | Two guitars, or a sample with fades | DRIPGAME, VT369 | The only sample chips where the volume track and the volume envelopes work |
 | Crunchy samples | 3-bit ADPCM, uPD7756C, WR550400 | Few bits and low speeds |
+| Dark, old and with hiss | UM5100 | 1 bit per sample, like the DPCM, but its steps change size |
 | Shouts, dirty and loud | 4-bit DAC (City Fighter IV) | 16 uneven levels |
-| A robot | Asder PC-95, TMS5220, M50805 | They don't play samples. They make a voice from scratch |
+| A robot | Asder PC-95, LPC-D6, TMS5220, M50805 | They don't play samples. They make a voice from scratch |
 | FM | YM2413 | 9 channels, or 6 and 5 drums |
 
 ## Tips for the speech chips
@@ -42,15 +43,24 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 - Use one voice, clean, without music, echo or other sounds. They don't understand drums or chords.
 - They keep the pitch of the voice, so they can sing: see the demo "Daisy Bell".
 - Asder PC-95: the clearest one in our tests, by very little. A long sample can take 2 or 3 seconds to convert. Its voice starts 43 ms after the note, like the real chip.
+- LPC-D6 (TSP50C04): the child of the TMS5220. More detail and a rounder voice. In our measurements it's a bit closer to the original than the TMS5220 and the M50805.
 - TMS5220: relative of the Speak & Spell. The classic robot.
 - M50805: the roughest one. In Project properties you can pick the sound of its cartridge, louder and distorted, or the chip alone.
+
+## New in 1.6.0, not about chips
+
+- Stereo: right click on a channel of the sequencer > "Stereo Panning...". You hear it right away, and WAV, MP3, OGG and videos use the same positions. NES files are always mono.
+- Stretch notes: select them, right click > "Stretch Selection".
+- Several songs of an NSF: pick them in the list when you import it. If the file says how long they are, you don't have to write the duration.
+- One file per song: in the export window, choose "All the songs (1 file each)".
+- One instrument to a file: right click on it > "Save Instrument to File...". To load it, use the folder icon of the instruments.
 
 ## Good to know
 
 - Most of the new chips only play in the app and in WAV, MP3 and videos. The 2A03 7-bit PCM and the MMC5 PCM also play in NSF files and NES ROMs, if the MMC5 is the only expansion.
 - In a ROM or an NSF, PCM has a slight buzz. The processor has to stop sending samples in every frame to play the rest of the song.
 - If something is too loud or too quiet, use the mixer: the icon with 3 sliders next to the name of the project. For some chips nobody knows the real loudness.
-- Projects with new chips only open in the Dream Update, and in this version or a newer one.
+- Projects with new chips only open in FamicloneStudio (before, Dream Update), and in this version or a newer one.
 - If you save a project as text, the samples stay only as DPCM. It's how FamiStudio does it. Save it as .fms to keep them clean.
 
 ## Demos

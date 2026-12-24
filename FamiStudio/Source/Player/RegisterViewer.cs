@@ -109,8 +109,10 @@ namespace FamiStudio
                 case ExpansionType.Wr550400: return new Wr550400RegisterViewer(r);
                 case ExpansionType.Cf4Dac: return new Cf4DacRegisterViewer(r);
                 case ExpansionType.Tms5220: return new Tms5220RegisterViewer(r);
+                case ExpansionType.Tsp50C04: return new Tsp50C04RegisterViewer(r);
                 case ExpansionType.Asder: return new AsderRegisterViewer(r);
                 case ExpansionType.DripGame: return new DripGameRegisterViewer(r);
+                case ExpansionType.Um5100: return new Um5100RegisterViewer(r);
             }
 
             Debug.Assert(false);
@@ -836,26 +838,26 @@ namespace FamiStudio
         }
     }
 
-    // FamiStudio: Dream Update : Texas Instruments TMS5220 speech synthesizer (LPC-PE).
-    public class Tms5220RegisterViewer : RegisterViewer
+    // FamiStudio: Dream Update : the speech synthesizers of Texas Instruments.
+    public abstract class TiSpeechRegisterViewer : RegisterViewer
     {
-        LocalizedString StateLabel;
-        LocalizedString FrameLabel;
-        LocalizedString SizeLabel;
-        LocalizedString EnergyLabel;
-        LocalizedString FilterLabel;
-        LocalizedString OutputLabel;
-        LocalizedString VoiceOption;
-        LocalizedString NoiseOption;
-        LocalizedString IdleOption;
+        protected LocalizedString StateLabel;
+        protected LocalizedString FrameLabel;
+        protected LocalizedString SizeLabel;
+        protected LocalizedString EnergyLabel;
+        protected LocalizedString FilterLabel;
+        protected LocalizedString OutputLabel;
+        protected LocalizedString VoiceOption;
+        protected LocalizedString NoiseOption;
+        protected LocalizedString IdleOption;
 
-        public Tms5220RegisterViewer(NesApu.NesRegisterValues r) : base(ExpansionType.Tms5220)
+        // "pitchRate" / the pitch in the state = frequency of the voice.
+        protected TiSpeechRegisterViewer(int expansion, int channelType, string icon, int[] state, double pitchRate) : base(expansion)
         {
-            InterpreterLabels = new string[] { ChannelType.LocalizedNames[ChannelType.Tms5220Speech] };
-            InterpreterIcons = new string[] { "InstrumentTMS5220" };
+            InterpreterLabels = new string[] { ChannelType.LocalizedNames[channelType] };
+            InterpreterIcons = new string[] { icon };
             Localization.Localize(this);
 
-            var state = r.Tms5220State;
             RegisterRows = new[]
             {
                 new RegisterViewerRow(FrameLabel, () => state[1].ToString("000"), true),
@@ -866,7 +868,7 @@ namespace FamiStudio
             InterpeterRows[0] = new[]
             {
                 new RegisterViewerRow(StateLabel,  () => state[0] == 0 ? IdleOption : state[4] != 0 ? VoiceOption : NoiseOption, false),
-                new RegisterViewerRow(PitchLabel,  () => state[0] != 0 && state[4] != 0 && state[6] > 0 ? GetPitchString(state[6], Tms5220Synth.SampleRateHz / (double)state[6]) : "-", true),
+                new RegisterViewerRow(PitchLabel,  () => state[0] != 0 && state[4] != 0 && state[6] > 0 ? GetPitchString(state[6], pitchRate / state[6]) : "-", true),
                 new RegisterViewerRow(EnergyLabel, () => state[5].ToString("000"), true),
                 new RegisterViewerRow(FilterLabel + " 1-3",  () => GetK(state, 0), true),
                 new RegisterViewerRow(FilterLabel + " 4-6",  () => GetK(state, 3), true),
@@ -880,6 +882,24 @@ namespace FamiStudio
         {
             var o = 7 + idx;
             return $"{state[o]:+000;-000} {state[o + 1]:+000;-000} {state[o + 2]:+000;-000}";
+        }
+    }
+
+    // LPC-PE.
+    public class Tms5220RegisterViewer : TiSpeechRegisterViewer
+    {
+        public Tms5220RegisterViewer(NesApu.NesRegisterValues r) :
+            base(ExpansionType.Tms5220, ChannelType.Tms5220Speech, "InstrumentTMS5220", r.Tms5220State, Tms5220Synth.SampleRateHz)
+        {
+        }
+    }
+
+    // LPC-D6.
+    public class Tsp50C04RegisterViewer : TiSpeechRegisterViewer
+    {
+        public Tsp50C04RegisterViewer(NesApu.NesRegisterValues r) :
+            base(ExpansionType.Tsp50C04, ChannelType.Tsp50C04Speech, "InstrumentTSP50C04", r.Tsp50C04State, Tsp50C04Synth.SampleRateHz * (double)Tsp50C04Synth.PitchScale)
+        {
         }
     }
 
@@ -928,6 +948,42 @@ namespace FamiStudio
         {
             var o = 8 + idx;
             return $"{state[o]:0000} {state[o + 1]:0000} {state[o + 2]:0000}";
+        }
+    }
+
+    // FamiStudio: Dream Update : UMC UM5100 (bootleg of Moero!! Pro Yakyuu).
+    public class Um5100RegisterViewer : RegisterViewer
+    {
+        LocalizedString StateLabel;
+        LocalizedString RateLabel;
+        LocalizedString PositionLabel;
+        LocalizedString StepLabel;
+        LocalizedString BitLabel;
+        LocalizedString PlayingOption;
+        LocalizedString IdleOption;
+        LocalizedString UpOption;
+        LocalizedString DownOption;
+
+        public Um5100RegisterViewer(NesApu.NesRegisterValues r) : base(ExpansionType.Um5100)
+        {
+            InterpreterLabels = new string[] { ChannelType.LocalizedNames[ChannelType.Um5100Sample] };
+            InterpreterIcons = new string[] { "InstrumentUM5100" };
+            Localization.Localize(this);
+
+            var state = r.Um5100State;
+            RegisterRows = new[]
+            {
+                new RegisterViewerRow(PositionLabel, () => $"${state[2]:X4}", true),
+            };
+
+            InterpeterRows = new RegisterViewerRow[1][];
+            InterpeterRows[0] = new[]
+            {
+                new RegisterViewerRow(StateLabel, () => state[0] != 0 ? PlayingOption : IdleOption, false),
+                new RegisterViewerRow(RateLabel,  () => $"{state[1]} {HzLabel}", true),
+                new RegisterViewerRow(BitLabel,   () => state[0] == 0 ? "-" : state[4] != 0 ? UpOption : DownOption, false),
+                new RegisterViewerRow(StepLabel,  () => $"{state[3] / 10.0:00.0}%", true)
+            };
         }
     }
 

@@ -1,0 +1,11 @@
+##### sharing
+  frame   0: rhythm off drum keys 00  FM1 ON  FM7 ON  FM8 ON  FM9 off
+  frame  30: rhythm ON  drum keys 10  FM1 ON  FM7 off FM8 off FM9 off
+  frame  40: rhythm ON  drum keys 01  FM1 ON  FM7 off FM8 off FM9 off
+  frame  50: rhythm ON  drum keys 00  FM1 ON  FM7 off FM8 off FM9 off
+  frame  60: rhythm off drum keys 00  FM1 ON  FM7 off FM8 off FM9 ON 
+  frame  80: rhythm off drum keys 00  FM1 ON  FM7 off FM8 off FM9 off
+  frame  90: rhythm ON  drum keys 08  FM1 ON  FM7 off FM8 off FM9 off
+  frame 100: rhythm ON  drum keys 00  FM1 ON  FM7 off FM8 off FM9 off
+  frame 150: rhythm ON  drum keys 00  FM1 off FM7 off FM8 off FM9 off
+      (722 ms)

@@ -1,0 +1,8 @@
+##### playstop0
+  3-bit ADPCM and M50805 demo : OK
+88 times, 1106 frames
+  Paper Boats : OK
+102 times, 319 frames
+  VT02 demo : OK
+233 times, 1401 frames
+      (18636 ms)

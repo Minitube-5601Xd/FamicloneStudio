@@ -35,7 +35,7 @@ namespace FamiStudio
     // reset when the FIFO is empty (output back to 0, what the databook says that the reset does).
     // FamiStudio prepares the ADPCM data so that it ends at 0.
     // ------------------------------------------------------------------------------------
-    public class Msm6585Apu : ManagedExpansionApu
+    public class Msm6585Apu : SingleVoiceApu
     {
         public const int ChipClock = 640000;
         public const int FifoSize = 1024;
@@ -45,10 +45,6 @@ namespace FamiStudio
         // way (the register viewer still shows them as $5000 / $5001).
         public const int RegData = 0x1c010; // $5000
         public const int RegRate = 0x1c011; // $5001
-
-        // Virtual address, the "CPU" streaming data in the FIFO (see Stream below).
-        private const int EventStartStream = -1;
-        private const int EventStopStream  = -2;
 
         public static readonly int[] RateDividers = { 160, 80, 40, 20 }; // 4, 8, 16, 32 kHz.
         public static readonly int[] RatesHz = { 4000, 8000, 16000, 32000 };
@@ -90,7 +86,6 @@ namespace FamiStudio
         {
             public byte[] Data;
             public int Position;
-            public bool Loop;
             public bool Active;
         }
 
@@ -105,9 +100,7 @@ namespace FamiStudio
         private int step;
         private int rate;
         private bool inReset = true;
-        private double nextVck;
         private double cpuCyclesPerVck;
-        private bool enabled = true;
 
         private Stream stream = new Stream();
 
@@ -124,7 +117,6 @@ namespace FamiStudio
             Reset();
         }
 
-        public override int NumChannels => 1;
         public override bool IsRegister(int addr) => addr == RegData || addr == RegRate;
 
         // Register viewer.
@@ -144,7 +136,7 @@ namespace FamiStudio
             if (dataAge < 255) dataAge++;
         }
 
-        protected override double CurrentLevel => enabled ? signal * (DmcFullScaleLevel / 4096.0) : 0.0;
+        protected override double Level => signal * (DmcFullScaleLevel / 4096.0);
 
         protected override void ResetChip()
         {
@@ -160,25 +152,6 @@ namespace FamiStudio
             SetRate(0, 0);
         }
 
-        public void StartStream(int time, byte[] data, int rateCode, bool loop)
-        {
-            PostEvent(time, EventStartStream, rateCode | (loop ? 1 << 30 : 0), data);
-        }
-
-        public void StopStream(int time)
-        {
-            PostEvent(time, EventStopStream, 0, null);
-        }
-
-        public override void EnableChannel(int idx, bool enable)
-        {
-            if (enabled != enable)
-            {
-                enabled = enable;
-                ChangeLevelSilently();
-            }
-        }
-
         // Which output pin of the chip is connected. Set once, before anything plays.
         public void SetFilterEnabled(bool enabled)
         {
@@ -189,7 +162,7 @@ namespace FamiStudio
         {
             rate = r & 3;
             cpuCyclesPerVck = cpuClockRate * RateDividers[rate] / ChipClock;
-            nextVck = time + cpuCyclesPerVck;
+            nextTick = time + cpuCyclesPerVck;
         }
 
         private void ClearFifo()
@@ -221,7 +194,7 @@ namespace FamiStudio
 
                 if (++stream.Position >= stream.Data.Length)
                 {
-                    if (stream.Loop)
+                    if (loop)
                         stream.Position = 0;
                     else
                         stream.Active = false;
@@ -233,28 +206,6 @@ namespace FamiStudio
         {
             switch (addr)
             {
-                case EventStartStream:
-                {
-                    var bytes = obj as byte[];
-                    stream.Active = false;
-                    ClearFifo();
-                    SetRate(time, (data & 3) << 0);
-                    rateAge = 0;
-                    if (bytes != null && bytes.Length > 0)
-                    {
-                        stream.Data = bytes;
-                        stream.Position = 0;
-                        stream.Loop = (data & (1 << 30)) != 0;
-                        stream.Active = true;
-                        FeedFifo();
-                    }
-                    break;
-                }
-                case EventStopStream:
-                    stream.Active = false;
-                    ClearFifo();
-                    rateAge = 0;
-                    break;
                 case RegData:
                     PushFifo(data);
                     break;
@@ -263,7 +214,27 @@ namespace FamiStudio
                     SetRate(time, (data >> 6) & 3);
                     rateAge = 0;
                     break;
+                default:
+                    base.ApplyEvent(time, addr, data, obj);
+                    break;
             }
+        }
+
+        // What the CPU of the game does : set the rate and keep the FIFO full.
+        protected override void StartSample(int time, object sample, int param)
+        {
+            SetRate(time, param);
+            stream.Data = (byte[])sample;
+            stream.Position = 0;
+            stream.Active = stream.Data.Length > 0;
+            FeedFifo();
+        }
+
+        protected override void StopSample()
+        {
+            stream.Active = false;
+            ClearFifo();
+            rateAge = 0;
         }
 
         // One VCK : the next nibble goes to the ADPCM decoder.
@@ -315,21 +286,21 @@ namespace FamiStudio
 
         protected override void RunUntil(int time)
         {
-            while (nextVck <= time)
+            while (nextTick <= time)
             {
                 if (fifoCount > 0 || hasByte || !inReset)
                 {
                     Clock();
-                    SetOutput((int)nextVck, CurrentLevel);
+                    SetOutput((int)nextTick, CurrentLevel);
                 }
 
-                nextVck += cpuCyclesPerVck;
+                nextTick += cpuCyclesPerVck;
             }
         }
 
         protected override void EndFrameChip(int frameCycles)
         {
-            nextVck -= frameCycles;
+            base.EndFrameChip(frameCycles);
 
             // The CPU tops up the FIFO once per frame (it's half a second of data at 4 kHz,
             // 64 ms at 32 kHz, the games do it in their main loop).

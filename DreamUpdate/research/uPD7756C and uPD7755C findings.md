@@ -37,6 +37,14 @@ The start time is the same for every note, so all of them move 1.6 ms together. 
 - The cartridges have no filter: up to 19 kHz, the mirror images of lidnariq's file are within 1 dB of a perfect DAC. FamiStudio's normal treble setting for expansions (-5 dB at 14 kHz) is a bit dull for it.
   For the sound of the cartridge, set the treble of the uPD to 0 dB in the mixer of the project.
 
+## The new datasheet (1.6.0)
+
+A second one, from the Wayback Machine. It confirms what we have, so nothing changed in the app:
+
+- The DAC has 9 bits and gives current. 5, 6 or 8 kHz, a start of 2.1 to 2.2 ms, and it goes to sleep after 3 seconds.
+- Waking up the DAC takes 46.5 to 47 ms.
+- The clock can go from 630 to 650 kHz. So a real cartridge can play at 6,058 to 6,250 Hz instead of exactly 6,154. The 5 that we measured (6,141 to 6,169) are inside.
+
 ## Not known
 
 - The start time, measured. No recording shows the signal and the sound together, so 2.1 ms is NEC's number.

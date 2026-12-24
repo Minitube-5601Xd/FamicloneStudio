@@ -32,7 +32,7 @@ namespace FamiStudio
     //
     // The other speeds aren't used by the game, but the timer can do them (without starting it again each time).
     // ------------------------------------------------------------------------------------
-    public class Cf4DacApu : ManagedExpansionApu
+    public class Cf4DacApu : SingleVoiceApu
     {
         public const int NumLevels   = 16;
         public const int MiddleCode  = 8;
@@ -81,17 +81,11 @@ namespace FamiStudio
 
         public static double GetSampleRate(int rateIdx, bool pal) => (pal ? ClockRatePAL : ClockRateNTSC) / CyclesPerSample[rateIdx];
 
-        private const int EventStart = 0x100000;
-        private const int EventStop  = 0x100001;
-
         private byte[] data;
         private int    position;
-        private bool   loop;
         private bool   playing;
         private int    code = MiddleCode;
         private int    rate;
-        private double nextSample;
-        private bool   enabled = true;
         private bool   filterEnabled = true;
         private double filterState;
         private double filterAlpha;
@@ -102,10 +96,7 @@ namespace FamiStudio
             Reset();
         }
 
-        public override int NumChannels => 1;
-        public override bool IsRegister(int addr) => false; // $980C is in the ROM area, FamiStudio plays its own samples.
-
-        protected override double CurrentLevel => enabled ? (Levels[code] - Levels[MiddleCode]) * DmcFullScaleLevel : 0.0;
+        protected override double Level => (Levels[code] - Levels[MiddleCode]) * DmcFullScaleLevel;
 
         // Both are set once, before anything plays.
         public void SetRate(int rateIdx)
@@ -127,43 +118,31 @@ namespace FamiStudio
             state[3] = (int)Math.Round(Levels[code] * 1000.0);
         }
 
-        // One sample per byte.
-        public void Start(int time, byte[] samples, bool loop)
-        {
-            PostEvent(time, EventStart, loop ? 1 : 0, samples);
-        }
-
-        public void Stop(int time)
-        {
-            PostEvent(time, EventStop, 0, null);
-        }
-
         protected override void ResetChip()
         {
             data = null;
-            playing = false;
-            code = MiddleCode;
-            nextSample = 0;
+            nextTick = 0;
+            StopSample();
         }
 
-        protected override void ApplyEvent(int time, int addr, int eventData, object obj)
+        protected override void StopSample()
         {
             playing = false;
             code = MiddleCode;
+        }
 
-            if (addr == EventStart && obj is byte[] bytes && bytes.Length > 0)
-            {
-                data = bytes;
-                position = 0;
-                loop = eventData != 0;
-                playing = true;
-                nextSample = time;
-            }
+        // One sample per byte.
+        protected override void StartSample(int time, object sample, int param)
+        {
+            data = (byte[])sample;
+            position = 0;
+            playing = data.Length > 0;
+            nextTick = time;
         }
 
         protected override void RunUntil(int time)
         {
-            while (playing && nextSample <= time)
+            while (playing && nextTick <= time)
             {
                 if (position >= data.Length)
                 {
@@ -171,7 +150,7 @@ namespace FamiStudio
                     {
                         playing = false;
                         code = MiddleCode;
-                        SetOutput((int)nextSample, CurrentLevel);
+                        SetOutput((int)nextTick, CurrentLevel);
                         break;
                     }
 
@@ -179,14 +158,9 @@ namespace FamiStudio
                 }
 
                 code = data[position++] & (NumLevels - 1);
-                SetOutput((int)nextSample, CurrentLevel);
-                nextSample += CyclesPerSample[rate];
+                SetOutput((int)nextTick, CurrentLevel);
+                nextTick += CyclesPerSample[rate];
             }
-        }
-
-        protected override void EndFrameChip(int frameCycles)
-        {
-            nextSample -= frameCycles;
         }
 
         protected override double Filter(double x)
@@ -201,15 +175,6 @@ namespace FamiStudio
         protected override void SettleFilter(double x)
         {
             filterState = x;
-        }
-
-        public override void EnableChannel(int idx, bool enable)
-        {
-            if (enabled != enable)
-            {
-                enabled = enable;
-                ChangeLevelSilently();
-            }
         }
     }
 }

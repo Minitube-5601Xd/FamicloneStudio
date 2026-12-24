@@ -46,6 +46,7 @@ namespace FamiStudio
         // Version 1025 = Version 1024 + WR550400 / WR550402 expansion, output of the MSM6585.
         // Version 1026 = Version 1025 + 4-bit DAC (City Fighter IV) and TMS5220 expansions.
         // Version 1027 = Version 1026 + Asder PC-95 speech and DRIPGAME expansions.
+        // Version 1028 = Version 1027 + UM5100 and TSP50C04 expansions.
         public const int OfficialVersion = 19;
         public const int PcmEditionVersion = 1019;
         public const int DreamUpdate1Version = 1020;
@@ -55,7 +56,8 @@ namespace FamiStudio
         public const int DreamUpdate5Version = 1024;
         public const int DreamUpdate6Version = 1025;
         public const int DreamUpdate7Version = 1026;
-        public const int DreamUpdateVersion = 1027;
+        public const int DreamUpdate8Version = 1027;
+        public const int DreamUpdateVersion = 1028;
         public const int Version = DreamUpdateVersion; // Used for undo/redo, clipboard, etc.
         public const int MaxMappedSampleSize = 0x40000;
         public const int MaxDPCMBanks = 64;
@@ -212,6 +214,8 @@ namespace FamiStudio
         public bool UsesTms5220Expansion => (expansionMask & ExpansionType.Tms5220Mask) != 0;
         public bool UsesAsderExpansion => (expansionMask & ExpansionType.AsderMask) != 0;
         public bool UsesDripGameExpansion => (expansionMask & ExpansionType.DripGameMask) != 0;
+        public bool UsesUm5100Expansion => (expansionMask & ExpansionType.Um5100Mask) != 0;
+        public bool UsesTsp50C04Expansion => (expansionMask & ExpansionType.Tsp50C04Mask) != 0;
 
         // FamiStudio: Dream Update : chips that are only emulated in the app (and in audio / video exports).
         public bool UsesAppOnlyExpansion => (expansionMask & ExpansionType.AppOnlyMask) != 0;
@@ -759,6 +763,22 @@ namespace FamiStudio
                     i++;
                 }
             }
+        }
+
+        // A copy of the project with only one instrument and its samples, to save them in their own file.
+        public Project CloneWithSingleInstrument(Instrument instrument)
+        {
+            var clone = DeepClone();
+
+            clone.DeleteAllSongs();
+            clone.DeleteAllArpeggios();
+            clone.DeleteAllInstrumentBut(new[] { instrument.Id });
+            clone.DeleteUnmappedSamples();
+            clone.SetExpansionAudioMask(ExpansionType.GetMaskFromValue(instrument.Expansion), expansionNumN163Channels);
+            clone.CreateSong();
+            clone.Name = instrument.Name;
+
+            return clone;
         }
 
         public void ReplaceArpeggio(Arpeggio arpeggioOld, Arpeggio arpeggioNew)
@@ -2810,7 +2830,7 @@ namespace FamiStudio
             }
 
             // At version 1027 (FamiStudio: Dream Update) we added the Asder PC-95 and the DRIPGAME.
-            if (buffer.Version >= Project.DreamUpdateVersion)
+            if (buffer.Version >= Project.DreamUpdate8Version)
             {
                 buffer.Serialize(ref dripGameRate);
 
@@ -2970,6 +2990,35 @@ namespace FamiStudio
 
         public AudioExportConfig()
         {
+        }
+
+        private ChannelExportSettings FindChannel(Song song, int channelIdx)
+        {
+            return channels.Find(c => c.SongId == song.Id && c.ChannelType == song.Channels[channelIdx].Type);
+        }
+
+        // Position of each channel of a song, from 0 (left) to 100 (right).
+        public int[] GetPanning(Song song)
+        {
+            var panning = new int[song.Channels.Length];
+            for (int i = 0; i < panning.Length; i++)
+                panning[i] = FindChannel(song, i)?.Panning ?? 50;
+            return panning;
+        }
+
+        public void SetPanning(Song song, int[] panning)
+        {
+            for (int i = 0; i < panning.Length; i++)
+            {
+                var channel = FindChannel(song, i);
+                if (channel == null)
+                {
+                    channel = new ChannelExportSettings() { SongId = song.Id, ChannelType = song.Channels[i].Type, Enabled = true };
+                    channels.Add(channel);
+                }
+
+                channel.Panning = panning[i];
+            }
         }
 
         public void Serialize(ProjectBuffer buffer)
@@ -3407,12 +3456,14 @@ namespace FamiStudio
         public const int Tms5220 = 18;   // FamiStudio: Dream Update, Texas Instruments TMS5220 speech (LPC-PE, educational Famiclones)
         public const int Asder = 19;     // FamiStudio: Dream Update, speech chip of the Asder / LittleCom PC-95 (nobody knows its name)
         public const int DripGame = 20;  // FamiStudio: Dream Update, 8-bit PCM of the DRIPGAME mapper (homebrew, by Quietust)
-        public const int End   = 20;
-        public const int Count = 21;
+        public const int Um5100 = 21;    // FamiStudio: Dream Update, UMC UM5100, 1-bit delta (bootleg of Moero!! Pro Yakyuu)
+        public const int Tsp50C04 = 22;  // FamiStudio: Dream Update, Texas Instruments TSP50C04 speech (LPC-D6, Subor V and SB-97)
+        public const int End   = 22;
+        public const int Count = 23;
 
         // The values above are saved in the files, so new expansions are always added at the end. This is the
         // order used to display them, with the chips of the same family together (FamiStudio: Dream Update).
-        public static readonly int[] DisplayOrder = { None, Vrc6, Vrc7, Fds, Mmc5, N163, S5B, EPSM, VT02, Vt32, Vt369, Upd7756, Msm6585, Wr550400, Adpcm3Bit, Cf4Dac, DripGame, M50805, Tms5220, Asder, Ym2413 };
+        public static readonly int[] DisplayOrder = { None, Vrc6, Vrc7, Fds, Mmc5, N163, S5B, EPSM, VT02, Vt32, Vt369, Upd7756, Msm6585, Wr550400, Adpcm3Bit, Um5100, Cf4Dac, DripGame, M50805, Tms5220, Tsp50C04, Asder, Ym2413 };
 
         public const int NoneMask = 0;
         public const int Vrc6Mask = (1 << 0);
@@ -3435,10 +3486,11 @@ namespace FamiStudio
         public const int Tms5220Mask = (1 << 17);
         public const int AsderMask = (1 << 18);
         public const int DripGameMask = (1 << 19);
-
+        public const int Um5100Mask = (1 << 20);
+        public const int Tsp50C04Mask = (1 << 21);
 
         // Expansions that are emulated in C# by FamiStudio: Dream Update only (no sound engine, NSF, etc.)
-        public const int AppOnlyMask = VT02Mask | Upd7756Mask | Msm6585Mask | Ym2413Mask | Vt369Mask | Vt32Mask | M50805Mask | Adpcm3BitMask | Wr550400Mask | Cf4DacMask | Tms5220Mask | AsderMask | DripGameMask;
+        public const int AppOnlyMask = VT02Mask | Upd7756Mask | Msm6585Mask | Ym2413Mask | Vt369Mask | Vt32Mask | M50805Mask | Adpcm3BitMask | Wr550400Mask | Cf4DacMask | Tms5220Mask | AsderMask | DripGameMask | Um5100Mask | Tsp50C04Mask;
 
         // The ones of the original FamiStudio, and everything.
         public const int OriginalMask = Vrc6Mask | Vrc7Mask | FdsMask | Mmc5Mask | N163Mask | S5BMask | EPSMMask;
@@ -3473,7 +3525,9 @@ namespace FamiStudio
             "CF4DAC",
             "TMS5220",
             "ASDER",
-            "DRIPGAME"
+            "DRIPGAME",
+            "UM5100",
+            "TSP50C04"
         };
 
         // Same, but the chips that don't have a real name use something that can be understood. For the UI.
@@ -3511,7 +3565,9 @@ namespace FamiStudio
             "InstrumentCF4DAC",
             "InstrumentTMS5220",
             "InstrumentASDER",
-            "InstrumentDRIPGAME"
+            "InstrumentDRIPGAME",
+            "InstrumentUM5100",
+            "InstrumentTSP50C04"
         };
 
         public static LocalizedString NoneName;
@@ -3690,7 +3746,9 @@ namespace FamiStudio
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // 4-bit DAC (City Fighter IV)
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // TMS5220
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // Asder PC-95
-            new ExpansionMixer(0.0f,  -5.0f, 14000)     // DRIPGAME
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // DRIPGAME
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // UM5100
+            new ExpansionMixer(0.0f,  -5.0f, 14000)     // TSP50C04
         };
     }
 }

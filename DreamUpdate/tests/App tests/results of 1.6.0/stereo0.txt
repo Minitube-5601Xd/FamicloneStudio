@@ -1,0 +1,44 @@
+##### stereo0
+  3-bit ADPCM and M50805 demo (7 channels)
+    4 positions, app against export : 352219 samples, max difference 1, 80,4 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 1, 80,7 dB below
+    more than 8 positions : 6 different, peak 26121
+    from the middle : 88054 samples, peak 32768
+    from the middle, accurate : 88055 samples, peak 32768
+  Daisy Bell (25 channels)
+    4 positions, app against export : 352219 samples, max difference 2, 80,5 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 24 different, peak 14312
+    from the middle : 88054 samples, peak 23838
+    from the middle, accurate : 88055 samples, peak 23793
+  Paper Boats (13 channels)
+    4 positions, app against export : 352219 samples, max difference 2449, 17,1 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 13 different, peak 10075
+    from the middle : 88054 samples, peak 19435
+    from the middle, accurate : 88055 samples, peak 18149
+  Rust and Lightning (10 channels)
+    4 positions, app against export : 352219 samples, max difference 1, 81,2 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 10 different, peak 8072
+    from the middle : 88054 samples, peak 26446
+    from the middle, accurate : 88055 samples, peak 27040
+  VT02 demo (10 channels)
+    4 positions, app against export : 352219 samples, max difference 2, 78,2 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 10 different, peak 21928
+    from the middle : 88054 samples, peak 32768
+    from the middle, accurate : 88055 samples, peak 32767
+  YM2413 demo (19 channels)
+    4 positions, app against export : 352219 samples, max difference 3, 75,7 dB below
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 1, 80,5 dB below
+    more than 8 positions : 17 different, peak 19697
+    from the middle : 88054 samples, peak 19197
+    from the middle, accurate : 88055 samples, peak 18633
+      (117693 ms)

@@ -30,7 +30,7 @@ namespace FamiStudio
     // cartridge squashes the loud parts. The recordings do, but the output is a current, and it depends on what was
     // connected to it. Here it is linear.
     // ------------------------------------------------------------------------------------
-    public class Wr550400Apu : ManagedExpansionApu
+    public class Wr550400Apu : SingleVoiceApu
     {
         public const int DefaultRate = 0;
         public static readonly int[] ClocksHz = { 80136, 76842 }; // Pin 16, measured in the recordings of the WR550400 and the WR550402.
@@ -60,12 +60,8 @@ namespace FamiStudio
             newStep  = Utils.Clamp(step + Msm6585Apu.IndexShift[code & 7], 0, 48);
         }
 
-        private const int EventStart = 0x100000;
-        private const int EventStop  = 0x100001;
-
         private byte[] rom;
         private int    sound;
-        private bool   loop;
         private bool   playing;
         private int    entryAddress;
         private int    dataAddress;
@@ -75,9 +71,7 @@ namespace FamiStudio
         private int    step;
 
         private int    clock = ClocksHz[DefaultRate];
-        private double nextCode;
         private double cyclesPerCode;
-        private bool   enabled = true;
 
         public Wr550400Apu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz)
         {
@@ -85,10 +79,7 @@ namespace FamiStudio
             Reset();
         }
 
-        public override int NumChannels => 1;
-        public override bool IsRegister(int addr) => false; // FamiStudio plays its own ROM, not the voices of the game.
-
-        protected override double CurrentLevel => enabled ? value * (DmcFullScaleLevel / 4096.0) : 0.0;
+        protected override double Level => value * (DmcFullScaleLevel / 4096.0);
 
         // Set once, before anything plays.
         public void SetRate(int rateIdx)
@@ -108,17 +99,6 @@ namespace FamiStudio
             state[5] = value;
         }
 
-        public void Start(int time, byte[] romData, int soundIdx, bool loop)
-        {
-            PostEvent(time, EventStart, soundIdx | (loop ? 0x100 : 0), romData);
-        }
-
-        // The chip can't stop a voice, the game has to play another one. This is like playing an empty one.
-        public void Stop(int time)
-        {
-            PostEvent(time, EventStop, 0, null);
-        }
-
         private static int ReadBits(byte[] data, int address, int count)
         {
             var result = 0;
@@ -135,10 +115,8 @@ namespace FamiStudio
         protected override void ResetChip()
         {
             rom = null;
-            playing = false;
-            value = 0;
-            step = 0;
-            nextCode = 0;
+            nextTick = 0;
+            StopSample();
         }
 
         private void Trigger()
@@ -160,20 +138,21 @@ namespace FamiStudio
             return size != 0;
         }
 
-        protected override void ApplyEvent(int time, int addr, int eventData, object obj)
+        // The chip can't stop a voice, the game has to play another one. This is like playing an empty one.
+        protected override void StopSample()
         {
             playing = false;
             value = 0;
             step = 0;
+        }
 
-            if (addr == EventStart && obj is byte[] bytes && bytes.Length > 0)
-            {
-                rom = bytes;
-                sound = eventData & 7;
-                loop = (eventData & 0x100) != 0;
-                nextCode = time + cyclesPerCode;
-                Trigger();
-            }
+        // "param" is the number of the sound in the ROM.
+        protected override void StartSample(int time, object sample, int param)
+        {
+            rom = (byte[])sample;
+            sound = param;
+            nextTick = time + cyclesPerCode;
+            Trigger();
         }
 
         private void Clock()
@@ -201,27 +180,13 @@ namespace FamiStudio
 
         protected override void RunUntil(int time)
         {
-            while (playing && nextCode <= time)
+            while (playing && nextTick <= time)
             {
                 var oldValue = value;
                 Clock();
                 if (value != oldValue)
-                    SetOutput((int)nextCode, CurrentLevel);
-                nextCode += cyclesPerCode;
-            }
-        }
-
-        protected override void EndFrameChip(int frameCycles)
-        {
-            nextCode -= frameCycles;
-        }
-
-        public override void EnableChannel(int idx, bool enable)
-        {
-            if (enabled != enable)
-            {
-                enabled = enable;
-                ChangeLevelSilently();
+                    SetOutput((int)nextTick, CurrentLevel);
+                nextTick += cyclesPerCode;
             }
         }
     }

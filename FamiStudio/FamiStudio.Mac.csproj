@@ -75,18 +75,11 @@
     <Compile Include="Source\ChannelStates\ChannelStateVrc7.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateVt02Pcm.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateMmc5Pcm.cs" />
-    <Compile Include="Source\ChannelStates\ChannelStateUpd7756.cs" />
-    <Compile Include="Source\ChannelStates\ChannelStateMsm6585.cs" />
-    <Compile Include="Source\ChannelStates\ChannelStateWr550400.cs" />
-    <Compile Include="Source\ChannelStates\ChannelStateCf4Dac.cs" />
-    <Compile Include="Source\ChannelStates\ChannelStateTms5220.cs" />
-    <Compile Include="Source\ChannelStates\ChannelStateAsder.cs" />
+    <Compile Include="Source\ChannelStates\ChannelStateSample.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateDripGame.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateYm2413.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateVt369.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateVt32.cs" />
-    <Compile Include="Source\ChannelStates\ChannelStateM50805.cs" />
-    <Compile Include="Source\ChannelStates\ChannelStateAdpcm3Bit.cs" />
     <Compile Include="Source\Graphics\Common\GLGraphicsBase.cs" />
     <Compile Include="Source\Graphics\Common\GLGraphics.cs" />
     <Compile Include="Source\IO\AudioExportUtils.cs" />
@@ -130,16 +123,20 @@
     <Compile Include="Source\Player\RegisterViewer.cs" />
     <Compile Include="Source\Player\RegisterWriteOptimizer.cs" />
     <Compile Include="Source\Player\SongPlayer.cs" />
+    <Compile Include="Source\Player\StereoPreview.cs" />
     <Compile Include="Source\Player\UnitTestPlayer.cs" />
     <Compile Include="Source\Player\WavPlayer.cs" />
     <Compile Include="Source\Player\Vt02Apu.cs" />
     <Compile Include="Source\Player\ManagedExpansionApu.cs" />
+    <Compile Include="Source\Player\SingleVoiceApu.cs" />
     <Compile Include="Source\Player\Mmc5PcmApu.cs" />
     <Compile Include="Source\Player\Upd7756Apu.cs" />
     <Compile Include="Source\Player\Msm6585Apu.cs" />
+    <Compile Include="Source\Player\Um5100Apu.cs" />
     <Compile Include="Source\Player\Wr550400Apu.cs" />
     <Compile Include="Source\Player\Cf4DacApu.cs" />
     <Compile Include="Source\Player\Tms5220Apu.cs" />
+    <Compile Include="Source\Player\Tsp50C04Apu.cs" />
     <Compile Include="Source\Player\AsderApu.cs" />
     <Compile Include="Source\Player\BandLimitedSynth.cs" />
     <Compile Include="Source\Player\DripGameApu.cs" />
@@ -215,6 +212,7 @@
     <Compile Include="Source\App\Common\Dialogs\ExportDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\MidiImportDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\NsfImportDialog.cs" />
+    <Compile Include="Source\App\Common\Dialogs\PanningDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\PasteConflictDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\PasteSpecialDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\ProjectPropertiesDialog.cs" />
@@ -249,7 +247,6 @@
     <Compile Include="Source\Utils\Compression.cs" />
     <Compile Include="Source\Utils\CRC32.cs" />
     <Compile Include="Source\Utils\Drawing.cs" />
-    <Compile Include="Source\Utils\DynamicJsonConverter.cs" />
     <Compile Include="Source\Utils\EpsmUnitTests.cs" />
     <Compile Include="Source\Utils\Gif.cs" />
     <Compile Include="Source\Utils\Localization.cs" />
@@ -264,6 +261,7 @@
     <Compile Include="Source\Utils\M50805Encoder.cs" />
     <Compile Include="Source\Utils\SpeechEncoder.cs" />
     <Compile Include="Source\Utils\Tms5220Encoder.cs" />
+    <Compile Include="Source\Utils\Tsp50C04Encoder.cs" />
     <Compile Include="Source\Utils\AsderEncoder.cs" />
     <Compile Include="Source\Utils\TextToSpeech.cs" />
     <Compile Include="Source\Video\VideoEncoderFFmpeg.cs" />
@@ -1208,7 +1206,11 @@
     <EmbeddedResource Include="Resources\Atlas\InstrumentASDER.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentASDER@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentDRIPGAME.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentUM5100.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentTSP50C04.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentDRIPGAME@2x.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentUM5100@2x.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentTSP50C04@2x.tga" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Rom\fds.fds" />

@@ -1,0 +1,22 @@
+##### nsfsongs0
+      Song 1 : different (it used 4 N163 channels), 440,0 Hz alone and 439,6 Hz with the others, 330750 samples, max difference 8403, -0,6 dB below
+      Song 2 : different (it used 1 N163 channels), 439,9 Hz alone and 439,6 Hz with the others, 330750 samples, max difference 37261, -18,4 dB below
+  n163 channels.nsf : 3 songs, 1 sound the same as alone (max difference 37261). Same order: True. Instruments 1 instead of 3, samples 0 instead of 0, N163 channels 4 1 8 -> 8
+      the last and the first: True; the same one twice: "Song 1 (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  Another Winter.nsfe : 2 songs, 2 sound the same as alone (max difference 0). Same order: True. Instruments 7 instead of 11, samples 3 instead of 6
+      the last and the first: True; the same one twice: "Another Winter (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  Dedrecil.nsf : 5 songs, 5 sound the same as alone (max difference 0). Same order: True. Instruments 4 instead of 18, samples 7 instead of 29
+      the last and the first: True; the same one twice: "Song 1 (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  Lupin The Third.nsfe : 2 songs, 2 sound the same as alone (max difference 0). Same order: True. Instruments 32 instead of 36, samples 4 instead of 7
+      the last and the first: True; the same one twice: "Lupin III theme (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  SCAT.nsf : 2 songs, 2 sound the same as alone (max difference 0). Same order: True. Instruments 2 instead of 4, samples 4 instead of 4
+      the last and the first: True; the same one twice: "Song 1 (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  Sonic 1.nsfe : 5 songs, 5 sound the same as alone (max difference 0). Same order: True. Instruments 60 instead of 78, samples 2 instead of 10
+      the last and the first: True; the same one twice: "01. Title Theme (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+      (36842 ms)

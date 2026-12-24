@@ -1,0 +1,53 @@
+##### v153
+  levels : 0,000 0,069 0,135 0,203 0,269 0,338 0,404 0,473 0,527 0,596 0,662 0,731 0,797 0,865 0,931 1,000, biggest error 1,1E-016, always going up True, filter 1837 Hz
+  rate 0 NTSC cartridge : 3604,8 Hz (should be 3604,8), level +0,00 dB from the calculation OK
+  rate 0 PAL  cartridge : 3348,7 Hz (should be 3348,7), level +0,00 dB from the calculation OK
+  rate 0 NTSC DAC only  : 3604,8 Hz (should be 3604,8), level +0,00 dB from the calculation OK
+  rate 0 PAL  DAC only  : 3348,7 Hz (should be 3348,7), level +0,00 dB from the calculation OK
+  rate 1 NTSC cartridge : 5248,6 Hz (should be 5248,6), level +0,01 dB from the calculation OK
+  rate 1 PAL  cartridge : 4875,7 Hz (should be 4875,7), level +0,01 dB from the calculation OK
+  rate 1 NTSC DAC only  : 5248,6 Hz (should be 5248,6), level +0,01 dB from the calculation OK
+  rate 1 PAL  DAC only  : 4875,7 Hz (should be 4875,7), level +0,01 dB from the calculation OK
+  rate 2 NTSC cartridge : 7990,1 Hz (should be 7990,1), level +0,01 dB from the calculation OK
+  rate 2 PAL  cartridge : 7422,4 Hz (should be 7422,4), level +0,01 dB from the calculation OK
+  rate 2 NTSC DAC only  : 7990,1 Hz (should be 7990,1), level +0,01 dB from the calculation OK
+  rate 2 PAL  DAC only  : 7422,4 Hz (should be 7422,4), level +0,01 dB from the calculation OK
+  rate 3 NTSC cartridge : 11186,1 Hz (should be 11186,1), level +0,02 dB from the calculation OK
+  rate 3 PAL  cartridge : 10391,3 Hz (should be 10391,3), level +0,02 dB from the calculation OK
+  rate 3 NTSC DAC only  : 11186,1 Hz (should be 11186,1), level +0,01 dB from the calculation OK
+  rate 3 PAL  DAC only  : 10391,3 Hz (should be 10391,3), level +0,01 dB from the calculation OK
+  rate 4 NTSC cartridge : 15980,1 Hz (should be 15980,1), level +0,03 dB from the calculation OK
+  rate 4 PAL  cartridge : 14844,7 Hz (should be 14844,7), level +0,03 dB from the calculation OK
+  rate 4 NTSC DAC only  : 15980,1 Hz (should be 15980,1), level +0,00 dB from the calculation OK
+  rate 4 PAL  DAC only  : 14844,7 Hz (should be 14844,7), level +0,00 dB from the calculation OK
+  speech uses 16 of the 16 levels, silence gives 8, the last one is 8
+  CF4DAC : note at 0,532 s, sound from 0,533 to 1,455 s, peak 21968, channel PCM (4-bit DAC), muted 23
+    the options change the sound : True, True
+  TMS5220 : note at 0,532 s, sound from 0,559 to 1,463 s, peak 21704, channel Speech (TMS5220), muted 23
+  all the chips : 59 channels, 0 in the wrong place, version 1028, options 2 False, from text 2 False, same text True True, same sound True
+  CF4DAC saves as 1026;  TMS5220 saves as 1026;  WR550400 saves as 1025;  MSM6585 saves as 1025;   saves as 19;
+  frame 12 : State Playing, Rate 3605 Hz, Level 03 / 15 (20,3%)
+  frame 12 : State Voice, Pitch G-4+35 ( 400,00Hz), Energy 040, K 1-3 -258 +158 +070, K 4-6 +310 -005 +232, K 7-9 +001 +266 +024, K 10 +086, Output -056
+  frame 24 : State Playing, Rate 3605 Hz, Level 08 / 15 (52,7%)
+  frame 24 : State Noise, Pitch -, Energy 001, K 1-3 -497 +374 +045, K 4-6 +172 +000 +000, K 7-9 +000 +000 +000, K 10 +000, Output -001
+  frame 59 : State Playing, Rate 3605 Hz, Level 08 / 15 (52,7%)
+  frame 59 : State Voice, Pitch G-3+35 ( 200,00Hz), Energy 000, K 1-3 -288 +064 -063, K 4-6 +061 -050 +143, K 7-9 -021 +124 -015, K 10 +087, Output +000
+  each chip alone, saved and loaded : 0 problems, versions 19 1020 1021 1022 1023 1024 1025 1026 1027 1028
+  3-bit ADPCM and M50805 demo.fms : version 1024, C8F48EDBE05F38AE
+  4-bit DAC (City Fighter IV) and TMS5220 demo.fms : version 1026, 1DCC552748BEFF6D
+  Alarm for Tapeworms (ADPCM Edit).fms : version 1023, 31F00C653A0DC255
+  Candy Circuit.fms : version 1021, 12180AE154E391DF
+  Daisy Bell.fms : version 1027, 78B957AC9DA410F9
+  LPC-D6 demo.fms : version 1028, 441930D142A684A1
+  New chips demo.fms : version 1021, 8723979C1B961D48
+  Paper Boats.fms : version 1027, 9C8F8A3C144D3816
+  7-bit PCM demo.fms : version 1019, A94E414F92270EFF
+  7-bit PCM demo.fms : version 1019, 8699FAEAF6FB4350
+  Rust and Lightning.fms : version 1027, 9C0EEACF5E6C8031
+  Soft Focus.fms : version 1025, C67E5FD8D7BAC2AE
+  UM5100 demo.fms : version 1028, 1125EA703EA81506
+  VT02 demo.fms : version 1020, 629BFF55FC1F8B5F
+  VT32, VT369 and M50805 demo.fms : version 1024, 3360C28143E98E8B
+  WR550400 demo.fms : version 1025, EAEE8041ACC11726
+  YM2413 demo.fms : version 1022, CC10089041C10B79
+      (131949 ms)

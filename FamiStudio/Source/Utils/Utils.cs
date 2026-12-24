@@ -426,22 +426,31 @@ namespace FamiStudio
             y = MathF.Sin(angle) * distance;
         }
 
+        private static string temporaryDirectory;
+
         // TODO : This needs to be in Platform.
+        // Always empty. Each open FamiStudio has its own, or exporting with two at the same time would mix their files.
         public static string GetTemporaryDirectory()
         {
-            var tempFolder = Path.GetTempPath();
-            
-            if (Platform.IsDesktop)
+            if (!Platform.IsDesktop)
+                return Path.GetTempPath();
+
+            if (temporaryDirectory == null)
             {
-                tempFolder = Path.Combine(tempFolder, "FamiStudio");
-
-                if (Directory.Exists(tempFolder))
-                    Directory.Delete(tempFolder, true);
-
-                Directory.CreateDirectory(tempFolder);
+                temporaryDirectory = Path.Combine(Path.GetTempPath(), "FamiStudio", Environment.ProcessId.ToString());
+                AppDomain.CurrentDomain.ProcessExit += (s, e) => { try { DeleteTemporaryDirectory(); } catch { } };
             }
 
-            return tempFolder;
+            DeleteTemporaryDirectory();
+            Directory.CreateDirectory(temporaryDirectory);
+
+            return temporaryDirectory;
+        }
+
+        private static void DeleteTemporaryDirectory()
+        {
+            if (Directory.Exists(temporaryDirectory))
+                Directory.Delete(temporaryDirectory, true);
         }
 
         public static float DbToAmplitude(float db)
@@ -560,23 +569,6 @@ namespace FamiStudio
             var dotIdx = version.LastIndexOf('.');
             betaNumber = int.Parse(version.Substring(dotIdx + 1), CultureInfo.InvariantCulture);
             return version.Substring(0, dotIdx);
-        }
-
-        public static string GetReleaseUrl(string version)
-        {
-            var splits = version.Split('.');
-            Debug.Assert(splits.Length == 4);
-
-            if (splits[2] == "0")
-            {
-                // Major releases have a dedicated "highlights" page.
-                return $"https://famistudio.org/doc/releases/{splits[0]}{splits[1]}0/";
-            }
-            else
-            {
-                // Minor releases just have an "hotfix" entry in the changelog.
-                return $"https://famistudio.org/doc/changelog/#version-{splits[0]}{splits[1]}{splits[2]}-hotfix";
-            }
         }
 
         public static int InterlockedMax(ref int location, int value)

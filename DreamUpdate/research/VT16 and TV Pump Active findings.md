@@ -1,13 +1,13 @@
 # VT16 and the TV Pump Active
 
-Sources: V.R. Technology's [VT16 data sheet](https://www.vrt.com.tw/old_site/admin/upload/datasheet/VT16%20Data%20Sheet%20RevisionA7_ENG_.pdf) (revision A7, 2007), its application note,
+Sources: V.R. Technology's [VT16 data sheet](https://www.vrt.com.tw/old_site/admin/upload/datasheet/VT16%20Data%20Sheet%20RevisionA7_ENG_.pdf) (revision A7, 2007, in this folder), its application note,
 the same documents of the VT02, the [NESdev page of the VT chips](https://www.nesdev.org/wiki/VTxx), and a recording of a real TV Pump Active.
 
 ## Short answer
 
 - The sound of the VT16 is the one of the VT02. We compared both data sheets line by line: the sound chapter is practically the same text.
 - So you can already compose for it: it's the expansion "VT02" of FamiStudio.
-- The TV Pump Active doesn't seem to use any of the extras. What we hear in the recording could come from a normal NES.
+- The TV Pump Active doesn't use any of the extras. We read its dump (1.6.0): its program only writes to the sound registers of a normal NES.
 
 ## What the famous list means
 
@@ -58,7 +58,12 @@ We measured [ClawGrip's recording of a real one](https://www.youtube.com/watch?v
 | Does it use the second half of the chip, or 8-bit samples? | Nothing in the recording needs them |
 | Stereo? | No, left and right are the same |
 
-What we can't say: a game could play a simple melody on the second half and it would sound the same. Only its program can tell. With a dump it could be read: writes to $4020-$4035.
+New in 1.6.0: there is a dump, and its program settles it.
+
+- It writes to $4010-$4017, like any NES game, and to $4034, which is for the picture.
+- It never writes to the second half of the chip ($4020-$402F) or to the 8-bit PCM ($4030, $4031, $4035, $4036).
+
+So the recording was right: it's normal NES sound. There are no hidden rhythm channels.
 
 Scripts: `heldnotes.py` and `drums.py`, in `tests/Manuals and recordings (1.5.2)`.
 

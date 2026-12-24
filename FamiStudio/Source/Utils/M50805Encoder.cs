@@ -7,7 +7,7 @@ namespace FamiStudio
     public class M50805Encoder : SpeechEncoder
     {
         protected override int     Rate            => M50805Synth.SampleRateHz;
-        protected override int     FrameSamples    => M50805Synth.FrameSamples;
+        protected override double  FrameSamples    => M50805Synth.FrameSamples;
         protected override int     FrameCenter     => 15;
         protected override int[][] KTables         => M50805Synth.KTables;
         protected override double  KScale          => 128.0;
@@ -29,7 +29,7 @@ namespace FamiStudio
         public static byte[] Encode(short[] wave, float waveRate) => new M50805Encoder().EncodeWave(wave, waveRate);
 
         // The pulses are energy / 2, one per period. The noise goes from energy / 2 to -energy * 3 / 2.
-        protected override double GetEnergy(int period, double residual)
+        protected override double GetEnergy(double period, double residual)
         {
             return period != 0 ? 2.0 * Math.Sqrt(period) * residual : residual;
         }

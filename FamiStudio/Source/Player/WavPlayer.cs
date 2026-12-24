@@ -29,6 +29,8 @@ namespace FamiStudio
                 
             samples = new List<short>();
 
+            emulatedChannelMask = channelMask;
+
             BeginPlaySong(song);
 
             while (PlaySongFrame() && samples.Count < maxSample)

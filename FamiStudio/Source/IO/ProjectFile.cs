@@ -74,7 +74,8 @@ namespace FamiStudio
                 // Always the oldest format that has everything the project uses : the official one if it
                 // doesn't use anything from FamiStudio: Dream Update.
                 var version =
-                    project.UsesAsderExpansion || project.UsesDripGameExpansion ? Project.DreamUpdateVersion :
+                    project.UsesUm5100Expansion || project.UsesTsp50C04Expansion ? Project.DreamUpdateVersion :
+                    project.UsesAsderExpansion || project.UsesDripGameExpansion ? Project.DreamUpdate8Version :
                     project.UsesCf4DacExpansion || project.UsesTms5220Expansion ? Project.DreamUpdate7Version :
                     project.UsesWr550400Expansion || (project.UsesMsm6585Expansion && !project.Msm6585Filter) ? Project.DreamUpdate6Version :
                     project.UsesAdpcm3BitExpansion || (project.UsesM50805Expansion && project.M50805Circuit) ? Project.DreamUpdate5Version :

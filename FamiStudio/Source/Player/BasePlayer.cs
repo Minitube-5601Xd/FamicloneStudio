@@ -22,6 +22,7 @@ namespace FamiStudio
         void NotifyRegisterWrite(int apuIndex, int reg, int data, int metadata = 0);
         int GetN163AutoWavePosition(Instrument instrument);
         ChannelState GetChannelByType(int type); // Use sparingly, kind of hacky.
+        object GetChipSample(int channelType, DPCMSample sample, int pitch, bool loop, out int param); // FamiStudio: Dream Update.
     }
 
     public class BasePlayer : IPlayerInterface
@@ -52,6 +53,7 @@ namespace FamiStudio
         protected ChannelState[] channelStates;
         protected LoopMode loopMode = LoopMode.Song;
         protected long channelMask = -1;
+        protected long emulatedChannelMask = -1; // The chips with none of these channels don't take any time, nobody would hear them.
         protected volatile int playPosition = 0;
         protected NoteLocation playLocation = new NoteLocation(0, 0);
         protected NesApu.NesRegisterValues registerValues = new NesApu.NesRegisterValues();
@@ -216,7 +218,7 @@ namespace FamiStudio
             }
         }
 
-        protected void AdvanceChannels()
+        protected virtual void AdvanceChannels()
         {
             foreach (var channel in channelStates)
             {
@@ -224,7 +226,7 @@ namespace FamiStudio
             }
         }
 
-        protected void UpdateChannels()
+        protected virtual void UpdateChannels()
         {
             // Main channel update, advance song, update APU, etc.
             foreach (var channel in channelStates)
@@ -296,7 +298,7 @@ namespace FamiStudio
             }
         }
 
-        protected void UpdateChannelsMuting()
+        protected virtual void UpdateChannelsMuting()
         {
             for (int i = 0; i < channelStates.Length; i++)
             {
@@ -306,7 +308,22 @@ namespace FamiStudio
             }
         }
 
-        public void BeginPlaySong(Song s)
+        // The chips that have at least one channel that can be heard.
+        private int GetEmulatedExpansionMask(Project project)
+        {
+            var channelTypes = project.GetActiveChannelList();
+            var mask = 0;
+
+            for (int i = 0; i < channelTypes.Length; i++)
+            {
+                if ((emulatedChannelMask & (1L << i)) != 0)
+                    mask |= ExpansionType.GetMaskFromValue(ChannelType.GetExpansionTypeForChannelType(channelTypes[i]));
+            }
+
+            return mask;
+        }
+
+        public virtual void BeginPlaySong(Song s)
         {
             Debug.Assert(s.Project.OutputsStereoAudio == stereo);
 
@@ -324,6 +341,7 @@ namespace FamiStudio
             tempoEnvelopeCounter = 0;
 
             InitAndResetApu(song.Project);
+            NesApu.SetEmulatedExpansions(apuIndex, GetEmulatedExpansionMask(song.Project));
             UpdateChannelsMuting();
 
             var upd7756 = NesApu.GetUpd7756Apu(apuIndex);
@@ -440,14 +458,14 @@ namespace FamiStudio
             return true;
         }
 
-        protected void StartSeeking()
+        protected virtual void StartSeeking()
         {
             seeking = true;
             if (!accurateSeek)
                 NesApu.StartSeeking(apuIndex);
         }
 
-        protected void StopSeeking()
+        protected virtual void StopSeeking()
         {
             if (!accurateSeek)
                 NesApu.StopSeeking(apuIndex);
@@ -647,39 +665,25 @@ namespace FamiStudio
                     return new ChannelStateVt02Pcm(this, apuIdx, channelType, tuning, pal, vt02PcmDma);
                 case ChannelType.Mmc5Dpcm:
                     return new ChannelStateMmc5Pcm(this, apuIdx, channelType, tuning, pal);
-                case ChannelType.Upd7756Adpcm:
-                    return new ChannelStateUpd7756(this, apuIdx, channelType, tuning, pal);
-                case ChannelType.Msm6585Adpcm:
-                    return new ChannelStateMsm6585(this, apuIdx, channelType, tuning, pal);
                 case ChannelType.Vt369Adpcm1:
                 case ChannelType.Vt369Adpcm2:
                 case ChannelType.Vt369Adpcm3:
                 case ChannelType.Vt369Adpcm4:
-                    return new ChannelStateVt369(this, apuIdx, channelType, tuning, pal, vt369Rate, vt369Mix);
+                    return new ChannelStateVt369(this, apuIdx, channelType, tuning, pal);
                 case ChannelType.Vt32Sample1:
                 case ChannelType.Vt32Sample2:
-                    return new ChannelStateVt32(this, apuIdx, channelType, tuning, pal, vt32Rate, vt32Pcm);
-                case ChannelType.M50805Speech:
-                    return new ChannelStateM50805(this, apuIdx, channelType, tuning, pal);
-                case ChannelType.Adpcm3BitSample:
-                    return new ChannelStateAdpcm3Bit(this, apuIdx, channelType, tuning, pal, adpcm3BitRate);
-                case ChannelType.Wr550400Adpcm:
-                    return new ChannelStateWr550400(this, apuIdx, channelType, tuning, pal, wr550400Rate);
-                case ChannelType.Cf4DacSample:
-                    return new ChannelStateCf4Dac(this, apuIdx, channelType, tuning, pal, cf4DacRate);
-                case ChannelType.Tms5220Speech:
-                    return new ChannelStateTms5220(this, apuIdx, channelType, tuning, pal);
-                case ChannelType.AsderSpeech:
-                    return new ChannelStateAsder(this, apuIdx, channelType, tuning, pal);
+                    return new ChannelStateVt32(this, apuIdx, channelType, tuning, pal);
                 case ChannelType.DripGamePcm1:
                 case ChannelType.DripGamePcm2:
-                    return new ChannelStateDripGame(this, apuIdx, channelType, tuning, pal, dripGameRate);
+                    return new ChannelStateDripGame(this, apuIdx, channelType, tuning, pal);
             }
 
             if (ChannelType.IsYm2413FmChannel(channelType))
                 return new ChannelStateYm2413Fm(this, apuIdx, channelType, tuning, pal);
             if (ChannelType.IsYm2413DrumChannel(channelType))
                 return new ChannelStateYm2413Drum(this, apuIdx, channelType, tuning, pal);
+            if (ChannelType.IsAdpcmChannel(channelType))
+                return new ChannelStateSample(this, apuIdx, channelType, tuning, pal);
 
             Debug.Assert(false);
             return null;
@@ -689,6 +693,8 @@ namespace FamiStudio
         // needed. Do it for the whole song before playing, not in the middle of the song.
         private void PrepareAdpcmSamples(Song s)
         {
+            LoadChipOptions(s.Project);
+
             var samples = new HashSet<(int channelType, DPCMSample sample, int pitch, bool loop)>();
 
             foreach (var channel in s.Channels)
@@ -712,27 +718,47 @@ namespace FamiStudio
 
             // The speech chips and the VT369 take up to 0.3 seconds per second of sound, and no sample needs the others.
             var options = new ParallelOptions() { MaxDegreeOfParallelism = Utils.Clamp(Environment.ProcessorCount / 2, 1, 8) };
-            Parallel.ForEach(samples, options, i => ConvertSample(s.Project, i.channelType, i.sample, i.pitch, i.loop));
+            Parallel.ForEach(samples, options, i => GetChipSample(i.channelType, i.sample, i.pitch, i.loop, out _));
         }
 
-        private void ConvertSample(Project project, int channelType, DPCMSample sample, int pitch, bool loop)
+        // The sample in the format of a chip. "param" is the other thing that the chip needs to play it, usually its speed. Null if there is
+        // nothing to play. This is the only place that knows how each chip gets its data.
+        public object GetChipSample(int channelType, DPCMSample sample, int pitch, bool loop, out int param)
         {
+            var pal = palPlayback;
+            param = 0;
+
             switch (channelType)
             {
-                case ChannelType.Upd7756Adpcm:    sample.GetUpd7756Rom(pitch, palPlayback); break;
-                case ChannelType.Msm6585Adpcm:    sample.GetMsm6585Data(pitch, palPlayback, out _); break;
-                case ChannelType.Vt369Adpcm1:     sample.GetVt369Data(pitch, palPlayback, project.Vt369Rate, loop && project.Vt369Mix != Vt369Apu.Mix16Bits); break;
+                case ChannelType.Upd7756Adpcm:  return sample.GetUpd7756Rom(pitch, pal);
+                case ChannelType.Msm6585Adpcm:  return sample.GetMsm6585Data(pitch, pal, out param);
+                case ChannelType.Um5100Sample:  return sample.GetUm5100Data(pitch, pal, out param);
+                case ChannelType.M50805Speech:  return sample.GetM50805Data(pitch, pal);
+                case ChannelType.Tms5220Speech: return sample.GetTms5220Data(pitch, pal);
+                case ChannelType.Tsp50C04Speech: return sample.GetTsp50C04Data(pitch, pal);
+                case ChannelType.AsderSpeech:   return sample.GetAsderData(pitch, pal);
+                case ChannelType.Wr550400Adpcm: return sample.GetWr550400Rom(pitch, pal, wr550400Rate); // Always the sound 0 of the ROM.
+                case ChannelType.Cf4DacSample:  return sample.GetCf4DacData(pitch, pal, cf4DacRate);
+                case ChannelType.Adpcm3BitSample:
+                    param = Adpcm3BitApu.Periods[adpcm3BitRate];
+                    return sample.GetAdpcm3BitData(pitch, pal, adpcm3BitRate);
+                case ChannelType.DripGamePcm1:
+                case ChannelType.DripGamePcm2:
+                    param = DripGameApu.GetPeriod(pitch, pal, dripGameRate);
+                    return sample.GetDripGameData(pitch, pal, dripGameRate);
                 case ChannelType.Vt32Sample1:
-                case ChannelType.Vt32Sample2:     sample.GetVt32Data(pitch, palPlayback, channelType - ChannelType.Vt32Sample1, project.Vt32Rate, project.Vt32Pcm); break;
-                case ChannelType.M50805Speech:    sample.GetM50805Data(pitch, palPlayback); break;
-                case ChannelType.Adpcm3BitSample: sample.GetAdpcm3BitData(pitch, palPlayback, project.Adpcm3BitRate); break;
-                case ChannelType.Wr550400Adpcm:   sample.GetWr550400Rom(pitch, palPlayback, project.Wr550400Rate); break;
-                case ChannelType.Cf4DacSample:    sample.GetCf4DacData(pitch, palPlayback, project.Cf4DacRate); break;
-                case ChannelType.Tms5220Speech:   sample.GetTms5220Data(pitch, palPlayback); break;
-                case ChannelType.AsderSpeech:     sample.GetAsderData(pitch, palPlayback); break;
-                case ChannelType.DripGamePcm1:    sample.GetDripGameData(pitch, palPlayback, project.DripGameRate); break;
-                default: Debug.Assert(false); break;
+                case ChannelType.Vt32Sample2:
+                    param = vt32Pcm ? 1 : 0;
+                    return sample.GetVt32Data(pitch, pal, channelType - ChannelType.Vt32Sample1, vt32Rate, vt32Pcm);
+                case ChannelType.Vt369Adpcm1:
+                case ChannelType.Vt369Adpcm2:
+                case ChannelType.Vt369Adpcm3:
+                case ChannelType.Vt369Adpcm4:
+                    return sample.GetVt369Data(pitch, pal, vt369Rate, loop && vt369Mix != Vt369Apu.Mix16Bits);
             }
+
+            Debug.Assert(false);
+            return null;
         }
 
         // All the samples (at a given pitch) that a channel plays in the whole project, once each.
@@ -792,17 +818,22 @@ namespace FamiStudio
             return bits;
         }
 
+        private void LoadChipOptions(Project project)
+        {
+            vt02PcmDma    = project.Vt02PcmDma;
+            vt32Pcm       = project.Vt32Pcm;
+            vt32Rate      = project.Vt32Rate;
+            vt369Rate     = project.Vt369Rate;
+            vt369Mix      = project.Vt369Mix;
+            adpcm3BitRate = project.Adpcm3BitRate;
+            wr550400Rate  = project.Wr550400Rate;
+            cf4DacRate    = project.Cf4DacRate;
+            dripGameRate  = project.DripGameRate;
+        }
+
         protected ChannelState[] CreateChannelStates(Project project, int apuIdx, int tuning, bool pal, int expNumChannels)
         {
-            vt02PcmDma = project.Vt02PcmDma;
-            vt32Pcm    = project.Vt32Pcm;
-            vt32Rate   = project.Vt32Rate;
-            vt369Rate  = project.Vt369Rate;
-            vt369Mix   = project.Vt369Mix;
-            adpcm3BitRate = project.Adpcm3BitRate;
-            wr550400Rate = project.Wr550400Rate;
-            cf4DacRate = project.Cf4DacRate;
-            dripGameRate = project.DripGameRate;
+            LoadChipOptions(project);
 
             // In channel index order (the MMC5 PCM channel is always last, FamiStudio: Dream Update).
             var channelTypes = project.GetActiveChannelList();
@@ -819,7 +850,7 @@ namespace FamiStudio
             NesApu.ResetTriggers(apuIndex);
         }
 
-        private unsafe void EndSeekFrame()
+        protected virtual unsafe void EndSeekFrame()
         {
             Debug.Assert(accurateSeek);
 
@@ -844,7 +875,7 @@ namespace FamiStudio
             return samples;
         }
 
-        public void ForceInstrumentsReload()
+        public virtual void ForceInstrumentsReload()
         {
             if (channelStates != null)
             {
@@ -884,7 +915,7 @@ namespace FamiStudio
             return pos;
         }
 
-        protected void ReadBackRegisterValues()
+        protected virtual void ReadBackRegisterValues()
         {
             if (Settings.ShowRegisterViewer || forceReadRegisterValues)
             {

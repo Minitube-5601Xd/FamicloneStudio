@@ -44,12 +44,6 @@ namespace FamiStudio
         public bool IsYm2413DrumChannel => ChannelType.IsYm2413DrumChannel(type);
         public bool IsVt369Channel      => ChannelType.IsVt369Channel(type);
         public bool IsVt32Channel       => ChannelType.IsVt32Channel(type);
-        public bool IsM50805Channel     => type == ChannelType.M50805Speech;
-        public bool IsAdpcm3BitChannel  => type == ChannelType.Adpcm3BitSample;
-        public bool IsWr550400Channel   => type == ChannelType.Wr550400Adpcm;
-        public bool IsCf4DacChannel     => type == ChannelType.Cf4DacSample;
-        public bool IsTms5220Channel    => type == ChannelType.Tms5220Speech;
-        public bool IsAsderChannel      => type == ChannelType.AsderSpeech;
         public bool IsDripGameChannel   => ChannelType.IsDripGameChannel(type);
         public bool HasSampleVolume     => ChannelType.HasSampleVolume(type);
         public bool IsEPSMChannel       => ChannelType.IsEPSMChannel(type);
@@ -1711,7 +1705,9 @@ namespace FamiStudio
         public const int AsderSpeech = 76; // FamiStudio: Dream Update, speech chip of the Asder PC-95.
         public const int DripGamePcm1 = 77; // FamiStudio: Dream Update, DRIPGAME mapper.
         public const int DripGamePcm2 = 78;
-        public const int Count = 79;
+        public const int Um5100Sample = 79; // FamiStudio: Dream Update, UMC UM5100 (bootleg of Moero!! Pro Yakyuu).
+        public const int Tsp50C04Speech = 80; // FamiStudio: Dream Update, Texas Instruments TSP50C04 (LPC-D6).
+        public const int Count = 81;
 
         // Use these to display to user
         public static LocalizedString[] LocalizedNames = new LocalizedString[Count];
@@ -1798,6 +1794,8 @@ namespace FamiStudio
             "AsderSpeech", // Asder PC-95
             "DRIPGAMEPCM1", // DRIPGAME
             "DRIPGAMEPCM2", // DRIPGAME
+            "UM5100Sample", // UM5100
+            "TSP50C04Speech" // TSP50C04,
         };
 
         // TODO: This is really UI specific, move somewhere else...
@@ -1882,6 +1880,8 @@ namespace FamiStudio
             "InstrumentASDER",
             "InstrumentDRIPGAME",
             "InstrumentDRIPGAME",
+            "InstrumentUM5100",
+            "InstrumentTSP50C04",
         };
 
         public static readonly int[] ExpansionTypes =
@@ -1965,6 +1965,8 @@ namespace FamiStudio
             ExpansionType.Asder,
             ExpansionType.DripGame,
             ExpansionType.DripGame,
+            ExpansionType.Um5100,
+            ExpansionType.Tsp50C04,
         };
 
         public static readonly int[] ExpansionChannelIndex =
@@ -2048,6 +2050,8 @@ namespace FamiStudio
             0, // Asder PC-95
             0, // DRIPGAME
             1, // DRIPGAME
+            0, // UM5100
+            0 // TSP50C04,
         };
 
         // Channels of each expansion. The N163 has all of its 8 here.
@@ -2108,7 +2112,7 @@ namespace FamiStudio
         public static bool IsNoiseChannel(int type) => type == Noise || type == Vt02Noise;
         public static bool IsDpcmChannel(int type) => type == Dpcm;
         public static bool IsSampleChannel(int type) => type == Dpcm || type == Vt02Pcm || type == Mmc5Dpcm || IsAdpcmChannel(type); // Plays DPCM sample mappings.
-        public static bool IsAdpcmChannel(int type) => type == Upd7756Adpcm || type == Msm6585Adpcm || IsVt369Channel(type) || IsVt32Channel(type) || type == M50805Speech || type == Adpcm3BitSample || type == Wr550400Adpcm || type == Cf4DacSample || type == Tms5220Speech || type == AsderSpeech || IsDripGameChannel(type); // Plays samples that are converted to the format of the chip.
+        public static bool IsAdpcmChannel(int type) => type == Upd7756Adpcm || type == Msm6585Adpcm || IsVt369Channel(type) || IsVt32Channel(type) || type == M50805Speech || type == Adpcm3BitSample || type == Wr550400Adpcm || type == Cf4DacSample || type == Tms5220Speech || type == AsderSpeech || type == Um5100Sample || type == Tsp50C04Speech || IsDripGameChannel(type); // Plays samples that are converted to the format of the chip.
         public static bool HasSampleVolume(int type) => IsVt369Channel(type) || IsDripGameChannel(type); // Sample channels with a volume, all the others play as is.
         public static bool IsDripGameChannel(int type) => type == DripGamePcm1 || type == DripGamePcm2;
         public static bool IsVt32Channel(int type) => type == Vt32Sample1 || type == Vt32Sample2;

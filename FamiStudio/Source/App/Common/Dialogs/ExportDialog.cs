@@ -94,6 +94,7 @@ namespace FamiStudio
 
         // General tooltips
         LocalizedString SingleSongTooltip;
+        LocalizedString AllSongsOption;
         LocalizedString SongListTooltip;
         LocalizedString MachineTooltip;
 
@@ -406,13 +407,13 @@ namespace FamiStudio
             var data = new object[channelTypes.Length, trigger ? 5 : 3];
 
             var channelData = trigger ? videoChannelSettings : audioChannelSettings;
-            var songHasData = channelData.Any(c => c.SongId == song.Id); // Default to true if song has saved data.
+            var songHasData = song != null && channelData.Any(c => c.SongId == song.Id); // Default to true if song has saved data.
 
             for (var i = 0; i < channelTypes.Length; i++)
             {
                 var j = 0;
                 var type = channelTypes[i];
-                var saved = channelData.Find(c => c.SongId == song.Id && c.ChannelType == type);
+                var saved = song != null ? channelData.Find(c => c.SongId == song.Id && c.ChannelType == type) : null;
                 var exists = saved != null;
 
                 data[i, j++] = exists ? saved.Enabled : (!anyChannelActive || channelActives[i] || songHasData);
@@ -435,7 +436,7 @@ namespace FamiStudio
                 case ExportFormat.WavMp3:
                     var audioSettings = project.AudioExportConfig;
                     var loopModes     = new string[] { LoopNTimesOption, DurationOption };
-                    page.AddDropDownList(SongLabel.Colon, songNames, app.SelectedSong.Name, SingleSongTooltip); // 0
+                    page.AddDropDownList(SongLabel.Colon, songNames.Length > 1 ? [.. songNames, AllSongsOption] : songNames, app.SelectedSong.Name, SingleSongTooltip); // 0. All the songs is always the last one.
                     page.AddDropDownList(FormatLabel.Colon, AudioFormatType.Names, AudioFormatType.Names.Contains(audioSettings.Format) ? audioSettings.Format : "WAV", WavFormatTooltip); // 1
                     page.AddDropDownList(SampleRateLabel.Colon, audioSampleRates, audioSampleRates.Contains(audioSettings.SampleRate) ? audioSettings.SampleRate : "44100", SampleRateTooltip); // 2
                     page.AddDropDownList(BitRateLabel.Colon, audioBitRates, audioBitRates.Contains(audioSettings.BitRate) ? audioSettings.BitRate : "192", AudioBitRateTooltip); // 3
@@ -841,11 +842,18 @@ namespace FamiStudio
             }
         }
 
+        // Null if all the songs are selected.
+        private Song GetSelectedAudioSong(PropertyPage props)
+        {
+            var songIndex = props.GetSelectedIndex(0);
+            return songIndex < project.Songs.Count ? project.Songs[songIndex] : null;
+        }
+
         private void WavMp3_PropertyChanged(PropertyPage props, int propIdx, int rowIdx, int colIdx, object value)
         {
             if (propIdx == 0)
             {
-                props.UpdateGrid(11, GetDefaultChannelsGridData(false, false, project.Songs[props.GetSelectedIndex(0)], out _));
+                props.UpdateGrid(11, GetDefaultChannelsGridData(false, false, GetSelectedAudioSong(props), out _));
             }
             else if (propIdx == 1)
             {
@@ -880,7 +888,11 @@ namespace FamiStudio
                 var type    = project.GetActiveChannelList()[rowIdx];
                 var enabled = props.GetPropertyValue<bool>(11, rowIdx, 0);
                 var panning = props.GetPropertyValue<int>(11, rowIdx, 2);
-                var song    = project.Songs[props.GetSelectedIndex(0)];
+                var song    = GetSelectedAudioSong(props);
+
+                // When exporting all of them, the grid is the same for all the songs, and what each song had isn't touched.
+                if (song == null)
+                    return;
 
                 var found  = audioChannelSettings.Find(s => s.SongId == song.Id && s.ChannelType == type);         
                 if (found != null)
@@ -1021,7 +1033,6 @@ namespace FamiStudio
             {
                 if (filename != null)
                 {
-                    var songName = props.GetPropertyValue<string>(0);
                     var sampleRate = Convert.ToInt32(props.GetPropertyValue<string>(2), CultureInfo.InvariantCulture);
                     var bitrate = Convert.ToInt32(props.GetPropertyValue<string>(3), CultureInfo.InvariantCulture);
                     var loopMode = props.GetPropertyValue<string>(4);
@@ -1031,7 +1042,9 @@ namespace FamiStudio
                     var separateFiles = props.GetPropertyValue<bool>(8);
                     var separateIntro = props.GetPropertyValue<bool>(9);
                     var stereo = props.GetPropertyValue<bool>(10) && (!separateFiles || project.OutputsStereoAudio);
-                    var song = project.GetSong(songName);
+                    var selectedSong = GetSelectedAudioSong(props);
+                    var songs = selectedSong != null ? new[] { selectedSong } : project.Songs.ToArray();
+                    var filenames = selectedSong != null ? new[] { filename } : AudioExportUtils.GetSongFilenames(filename, songs);
 
                     var channelCount = project.GetActiveChannelCount();
                     var channelTypes = project.GetActiveChannelList();
@@ -1040,7 +1053,7 @@ namespace FamiStudio
 
                     var exportSettings = project.AudioExportConfig;
 
-                    exportSettings.SongId        = song.Id;
+                    exportSettings.SongId        = songs[0].Id;
                     exportSettings.Format        = props.GetPropertyValue<string>(1);
                     exportSettings.SampleRate    = props.GetPropertyValue<string>(2);
                     exportSettings.BitRate       = props.GetPropertyValue<string>(3);
@@ -1059,14 +1072,12 @@ namespace FamiStudio
                         if (enabled) channelMask |= (1L << i);
                         pan[i] = panning / 100.0f;
 
-                        var type  = channelTypes[i]; 
-                        var saved = audioChannelSettings.Find(c => c.SongId == song.Id && c.ChannelType == type);
-                        if (saved == null)
+                        if (selectedSong != null && !audioChannelSettings.Any(c => c.SongId == selectedSong.Id && c.ChannelType == channelTypes[i]))
                         {
                             audioChannelSettings.Add(new ChannelExportSettings 
                             { 
-                                SongId = song.Id, 
-                                ChannelType = type, 
+                                SongId = selectedSong.Id, 
+                                ChannelType = channelTypes[i], 
                                 Enabled = enabled, 
                                 Panning = panning 
                             });
@@ -1078,22 +1089,28 @@ namespace FamiStudio
                     
                     var success = true;
 
-                    AudioExportUtils.Save(song, filename, sampleRate, loopCount, duration, channelMask, separateFiles, separateIntro, stereo, pan, delay, Platform.IsMobile || project.UsesEPSMExpansion, true,
-                        (samples, samplesChannels, fn) =>
-                        {
-                            switch (format)
+                    for (int i = 0; i < songs.Length && !Log.ShouldAbortOperation; i++)
+                    {
+                        if (songs.Length > 1)
+                            Log.LogMessage(LogSeverity.Info, $"Exporting '{songs[i].Name}' ({i + 1} / {songs.Length})...");
+
+                        AudioExportUtils.Save(songs[i], filenames[i], sampleRate, loopCount, duration, channelMask, separateFiles, separateIntro, stereo, pan, delay, Platform.IsMobile || project.UsesEPSMExpansion, true,
+                            (samples, samplesChannels, fn) =>
                             {
-                                case AudioFormatType.Mp3:
-                                    success &= Mp3File.Save(samples, fn, sampleRate, bitrate, samplesChannels);
-                                    break;
-                                case AudioFormatType.Wav:
-                                    success &= WaveFile.Save(samples, fn, sampleRate, samplesChannels);
-                                    break;
-                                case AudioFormatType.Vorbis:
-                                    success &= VorbisFile.Save(samples, fn, sampleRate, bitrate, samplesChannels);
-                                    break;
-                            }
-                        });
+                                switch (format)
+                                {
+                                    case AudioFormatType.Mp3:
+                                        success &= Mp3File.Save(samples, fn, sampleRate, bitrate, samplesChannels);
+                                        break;
+                                    case AudioFormatType.Wav:
+                                        success &= WaveFile.Save(samples, fn, sampleRate, samplesChannels);
+                                        break;
+                                    case AudioFormatType.Vorbis:
+                                        success &= VorbisFile.Save(samples, fn, sampleRate, bitrate, samplesChannels);
+                                        break;
+                                }
+                            });
+                    }
 
                     lastExportFilename = filename;
 
@@ -1106,7 +1123,7 @@ namespace FamiStudio
 
             if (Platform.IsMobile)
             {
-                var songName = props.GetPropertyValue<string>(0);
+                var songName = GetSelectedAudioSong(props)?.Name ?? project.Name;
                 Platform.StartMobileSaveFileOperationAsync($"{songName}.{AudioFormatType.Extensions[format]}", (f) =>
                 {
                     new Thread(() =>

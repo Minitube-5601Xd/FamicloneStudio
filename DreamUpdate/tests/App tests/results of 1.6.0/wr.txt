@@ -1,0 +1,19 @@
+##### wr
+  WR550400 : no ROM (see roms.py)
+  WR550402 : no ROM (see roms.py)
+  formula against the tables : 2941576 cases, 0 different
+  speech 10 kHz     : | 5009 Hz 20,0 dB, 0 codes added, 2 block(s), 14860 bytes, 469 ms | 4803 Hz 19,6 dB, 0 codes added, 2 block(s), 14275 bytes, 385 ms
+  sine 440 Hz       : | 5009 Hz 26,0 dB, 19 codes added, 1 block(s), 3164 bytes, 81 ms | 4803 Hz 25,8 dB, 21 codes added, 1 block(s), 3062 bytes, 85 ms
+  sine 1.5 kHz      : | 5009 Hz 19,9 dB, 28 codes added, 1 block(s), 3168 bytes, 105 ms | 4803 Hz 19,1 dB, 29 codes added, 1 block(s), 3066 bytes, 84 ms
+  sine full scale   : | 5009 Hz 25,3 dB, 22 codes added, 1 block(s), 3165 bytes, 108 ms | 4803 Hz 25,0 dB, 22 codes added, 1 block(s), 3062 bytes, 169 ms
+  quiet sine -30 dB : | 5009 Hz 26,7 dB, 0 codes added, 1 block(s), 3154 bytes, 235 ms | 4803 Hz 26,8 dB, 0 codes added, 1 block(s), 3051 bytes, 106 ms
+  loud square       : | 5009 Hz 15,0 dB, 20 codes added, 1 block(s), 3164 bytes, 128 ms | 4803 Hz 14,7 dB, 19 codes added, 1 block(s), 3061 bytes, 87 ms
+  white noise       : | 5009 Hz 16,9 dB, 14 codes added, 1 block(s), 3161 bytes, 84 ms | 4803 Hz 16,9 dB, 15 codes added, 1 block(s), 3059 bytes, 125 ms
+  1 sample          : | 5009 Hz 0 codes added, 1 block(s), 651 bytes, 0 ms | 4803 Hz 0 codes added, 1 block(s), 650 bytes, 0 ms
+  empty             : | 5009 Hz 0 codes added, 0 block(s), 640 bytes, 0 ms | 4803 Hz 0 codes added, 0 block(s), 640 bytes, 0 ms
+  60 s              : | 5009 Hz 23,3 dB, -56129 codes added, 15 block(s), 122841 bytes, 3749 ms | 4803 Hz 23,0 dB, -43776 codes added, 15 block(s), 122841 bytes, 4120 ms
+  NTSC 5008,5 Hz : -0,17 cents, loop 6459 RMS, stopped 0,0, peak 22139
+  NTSC 4802,6 Hz : -0,13 cents, loop 6401 RMS, stopped 0,0, peak 22516
+  PAL  5008,5 Hz : +0,08 cents, loop 6464 RMS, stopped 0,0, peak 22553
+  PAL  4802,6 Hz : -+0,00 cents, loop 6284 RMS, stopped 0,0, peak 21547
+      (16487 ms)

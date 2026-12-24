@@ -43,8 +43,7 @@ The tables of the mouth are the ones of a public standard, [FS-1016](https://www
 
 ### What isn't proven
 
-- Everything is measured and tested with the same word. With only one, a small mistake could hide.
-- Volumes 14 and 15 of the pulses. FamiStudio never uses them.
+- Volumes 14 and 15 of the pulses. The cartridge uses them 306 times of 110,920, but not in the words that are recorded. FamicloneStudio never uses them.
 - What the chip has inside before the first frame.
 - The amplifier of the board (an LM386), and how loud the voice is next to the music.
 
@@ -55,8 +54,23 @@ The tables of the mouth are the ones of a public standard, [FS-1016](https://www
 - Its voice starts 43 ms after the note, because the chip needs a complete frame first.
 - The app doesn't include the word "apple" or any other voice of the cartridge.
 
+## New in 1.6.0: the whole cartridge
+
+Until now everything came from one word, "apple". Now it's checked with all the words of the Korean ROM.
+
+- The program that talks to the chip is at $E0AC. It has 2 tables with 1,074 words: 27,730 frames, about 16 minutes of speech. "Apple" is number 194.
+- We read all of them with the format that we got from "apple": 0 wrong frames. The places of the pulses have a limit of 435, and all the 110,920 respect it. By chance, 15% wouldn't.
+- krzysiobal's second recording, "Apple Rides The Flower", has more words. "Apple" is 0.82 alike, "rides" 0.81, "flower" 0.75 and "the" 0.62. So the other words decode as well as the first one.
+- The game has a bug. In the second part of each frame it uses the wrong byte, and the lowest bit of the places of the pulses gets lost. With the bug, the ROM is equal to the wires of the chip in 26 of 26 frames. Without it, in 15. You can't hear it, but it's a nice proof.
+
+The 2 videos of the Korean version from 2009 (`Gyu7RTl75Rk` and `dmsX-ep2m78`) never open the course: menus, maths, typing, games, BASIC and a jukebox.
+
+Namu.wiki says that NTDEC changed its name to Asder, that Woorim sold it in Korea as Little Com, and that it was also sold in Arab countries, Poland and Brazil. We didn't check that.
+
+Scripts: `tests/Asder PC-95 speech chip/the whole Korean ROM`.
+
 ## What would help
 
-The ROM of the cartridge, or a capture of another word.
+A capture of the wires with a loud word, for the volumes 14 and 15. And a photo of the chip without its black blob, for its name.
 
 Script: `tests/Asder PC-95 speech chip/decode_apple.py`. It goes from the capture to the sound by itself, and `results.txt` has its numbers.

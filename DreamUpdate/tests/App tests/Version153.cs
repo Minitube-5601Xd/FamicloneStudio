@@ -56,7 +56,7 @@ partial class Program
         // 2) Speed, volume and filter in the final sound. A sample with 2 values, one per DAC sample : its frequency is half of the rate.
         for (int r = 0; r < Cf4DacApu.CyclesPerSample.Length; r++) foreach (var filt in new[] { true, false }) foreach (var pal in new[] { false, true })
         {
-            var a = new Cf4DacApu(pal, 48000, 16, -5, 14000); a.SetRate(r); a.SetFilterEnabled(filt); var wave = new byte[] { 0, 0, 0, 0, 15, 15, 15, 15 }; var clk = pal ? NesApu.FreqPal : (double)NesApu.FreqNtsc; a.Start(100, wave, true); var o = new List<short>(); var buf = new short[2000]; double pos = 0; const int Fr = 29781;
+            var a = new Cf4DacApu(pal, 48000, 16, -5, 14000); a.SetRate(r); a.SetFilterEnabled(filt); var wave = new byte[] { 0, 0, 0, 0, 15, 15, 15, 15 }; var clk = pal ? NesApu.FreqPal : (double)NesApu.FreqNtsc; a.Start(100, wave, 0, true); var o = new List<short>(); var buf = new short[2000]; double pos = 0; const int Fr = 29781;
             for (int k = 0; k < 90; k++) { pos += Fr * 48000 / clk; var n = (int)pos; pos -= n; a.EndFrame(Fr, n, false); Array.Clear(buf); unsafe { fixed (short* p = buf) a.MixInto(p, n, false); } o.AddRange(buf.Take(n)); }
             var s = o.ToArray(); var f = Freq(s, 8000, 48000, 48000); var want = Cf4DacApu.GetSampleRate(r, pal) / 8; var lv = Level(s, f * 44100 / 48000, 8000, 48000);
             var full = 0.548 * 65535 * 4 / Math.PI / 2; var blk = full * Math.Sin(Math.PI / 2) ; var rc = filt ? 1 / Math.Sqrt(1 + Math.Pow(f / Cf4DacApu.FilterHz, 2)) : 1;

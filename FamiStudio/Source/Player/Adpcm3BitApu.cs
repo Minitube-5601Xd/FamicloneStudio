@@ -33,7 +33,7 @@ namespace FamiStudio
     //
     // Not known : how loud it is next to the APU, and if other consoles have the same clock.
     // ------------------------------------------------------------------------------------
-    public class Adpcm3BitApu : ManagedExpansionApu
+    public class Adpcm3BitApu : SingleVoiceApu
     {
         public const double ClockHz = 3985000.0;
 
@@ -77,9 +77,6 @@ namespace FamiStudio
             newStep  = Utils.Clamp(step + StepIndexChange[code & 3], 0, NumSteps - 1);
         }
 
-        private const int EventStart = 0x100000;
-        private const int EventStop  = 0x100001;
-
         // In the chip.
         private readonly Queue<ulong> buffer = new Queue<ulong>(BufferFrames);
         private ulong codes;
@@ -91,21 +88,15 @@ namespace FamiStudio
         // The CPU.
         private byte[] data;
         private int    position;
-        private bool   loop;
 
-        private double nextSample;
         private double cyclesPerSample;
-        private bool   enabled = true;
 
         public Adpcm3BitApu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz)
         {
             Reset();
         }
 
-        public override int NumChannels => 1;
-        public override bool IsRegister(int addr) => false; // The CPU talks to it with pins, not with registers of its own.
-
-        protected override double CurrentLevel => enabled ? value * (DmcFullScaleLevel / 256.0) : 0.0;
+        protected override double Level => value * (DmcFullScaleLevel / 256.0);
 
         // Register viewer.
         public void GetState(int[] state)
@@ -118,20 +109,9 @@ namespace FamiStudio
             state[5] = value;
         }
 
-        public void Start(int time, byte[] frames, int newPeriod, bool loop)
-        {
-            PostEvent(time, EventStart, newPeriod | (loop ? 0x10000 : 0), frames);
-        }
-
-        public void Stop(int time)
-        {
-            PostEvent(time, EventStop, 0, null);
-        }
-
         protected override void ResetChip()
         {
-            data = null;
-            Command07();
+            StopSample();
             Command03(0, Periods[DefaultRate]);
         }
 
@@ -141,7 +121,7 @@ namespace FamiStudio
             value = 0;
             step = 0;
             cyclesPerSample = cpuClockRate * period / ClockHz;
-            nextSample = time + cyclesPerSample;
+            nextTick = time + cyclesPerSample;
         }
 
         private void Command07()
@@ -170,24 +150,23 @@ namespace FamiStudio
             }
         }
 
-        protected override void ApplyEvent(int time, int addr, int eventData, object obj)
+        protected override void StopSample()
         {
             data = null;
             Command07();
+        }
 
-            if (addr == EventStart && obj is byte[] bytes && bytes.Length >= BytesPerFrame)
-            {
-                Command03(time, eventData & 0xffff);
-                data = bytes;
-                position = 0;
-                loop = (eventData & 0x10000) != 0;
-                FillBuffer();
-            }
+        protected override void StartSample(int time, object sample, int param)
+        {
+            Command03(time, param);
+            data = (byte[])sample;
+            position = 0;
+            FillBuffer();
         }
 
         protected override void RunUntil(int time)
         {
-            while (nextSample <= time)
+            while (nextTick <= time)
             {
                 if (numCodes == 0 && buffer.Count > 0)
                 {
@@ -202,24 +181,10 @@ namespace FamiStudio
                     Decode(value, step, (int)(codes & 7), out value, out step);
                     codes >>= 3;
                     numCodes--;
-                    SetOutput((int)nextSample, CurrentLevel);
+                    SetOutput((int)nextTick, CurrentLevel);
                 }
 
-                nextSample += cyclesPerSample;
-            }
-        }
-
-        protected override void EndFrameChip(int frameCycles)
-        {
-            nextSample -= frameCycles;
-        }
-
-        public override void EnableChannel(int idx, bool enable)
-        {
-            if (enabled != enable)
-            {
-                enabled = enable;
-                ChangeLevelSilently();
+                nextTick += cyclesPerSample;
             }
         }
     }

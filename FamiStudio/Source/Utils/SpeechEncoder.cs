@@ -5,8 +5,8 @@ namespace FamiStudio
 {
     // ------------------------------------------------------------------------------------
     // FamiStudio: Dream Update : turns a voice into speech frames, for the chips that make a voice from scratch : the
-    // Mitsubishi M50805 and the TMS5220. What is different in each chip is in its own class, see M50805Encoder.cs and
-    // Tms5220Encoder.cs.
+    // Mitsubishi M50805, the TMS5220 and the TSP50C04. What is different in each chip is in its own class, see M50805Encoder.cs,
+    // Tms5220Encoder.cs and Tsp50C04Encoder.cs.
     //
     // This is the job that was done with special equipment in the 80s. For each frame of 20 or 25 ms :
     // - Pitch : autocorrelation, then the most likely path from the first frame to the last (dynamic
@@ -24,7 +24,7 @@ namespace FamiStudio
         // ------------------------------------------------------------------------
 
         protected abstract int     Rate            { get; }
-        protected abstract int     FrameSamples    { get; }
+        protected abstract double  FrameSamples    { get; }
         protected abstract int     FrameCenter     { get; } // When the chip has the exact values of a frame, in samples. Then it goes towards the next one.
         protected abstract int[][] KTables         { get; }
         protected abstract double  KScale          { get; } // K = 1.0.
@@ -32,7 +32,8 @@ namespace FamiStudio
         protected abstract int     FirstEnergyCode { get; }
         protected abstract int     LastEnergyCode  { get; }
         protected abstract int[]   PitchTable      { get; }
-        protected abstract int     PitchOffset     { get; } // Period - value of the table.
+        protected virtual int      PitchOffset     => 0; // Period - value of the table.
+        protected virtual int      PitchScale      => 1; // Units of the table per sample. More than 1 if the chip has fractions.
         protected abstract double  MaxOutput       { get; }
         protected abstract double  MaxBoostVoiced  { get; } // How much the filter can boost a constant input.
         protected abstract double  MaxBoostUnvoiced { get; }
@@ -40,9 +41,10 @@ namespace FamiStudio
         protected abstract int     MaxPeriod       { get; }
 
         protected virtual int      NumKUnvoiced    => NumK;
+        protected virtual double   MaxClipping     => 0.01; // Of the samples. The phrases of the real ROM of the M50805 go from 1.5% to 18%.
 
         // Energy that the chip needs so that its pulses or its noise are like this residual.
-        protected abstract double GetEnergy(int period, double residual);
+        protected abstract double GetEnergy(double period, double residual);
 
         // Takes the color of the pulse of the chip out of the voice, so that the filter doesn't add it twice.
         protected virtual double[] RemovePulseColor(double[] x) => x;
@@ -63,7 +65,6 @@ namespace FamiStudio
 
         private const double MaxGain       = 16.0;
         private const double RepeatPenalty = 1.05;  // Repeats the K if the prediction error is less than 0.2 dB worse.
-        private const double MaxClipping   = 0.01;  // Of the samples. The phrases of the real ROM of the M50805 go from 1.5% to 18%.
         private const double LowCut        = 60.0;  // Hz, twice.
 
         protected int NumK => KTables.Length;
@@ -71,7 +72,7 @@ namespace FamiStudio
         protected class Frame
         {
             public bool   Silent;
-            public int    Period; // 0 = unvoiced.
+            public double Period; // In samples, 0 = unvoiced.
             public int[]  KCodes;
             public bool   Repeat;
             public double Energy;
@@ -108,7 +109,7 @@ namespace FamiStudio
         protected byte[] EncodeWave(short[] wave, float waveRate)
         {
             var x = PrepareInput(wave, waveRate);
-            var frames = new Frame[(x.Length + FrameSamples - 1) / FrameSamples];
+            var frames = new Frame[(int)Math.Ceiling(x.Length / FrameSamples)];
 
             for (int i = 0; i < frames.Length; i++)
             {
@@ -163,7 +164,7 @@ namespace FamiStudio
 
         private double GetLevel(double[] x, int frame)
         {
-            var start = frame * FrameSamples + FrameCenter - LevelWindow / 2;
+            var start = (int)(frame * FrameSamples) + FrameCenter - LevelWindow / 2;
             var sum = 0.0;
             var total = 0.0;
 
@@ -195,7 +196,7 @@ namespace FamiStudio
         {
             var low = LowPass(x, 900.0);
 
-            var candidates = new List<(int period, double cost)>[frames.Length];
+            var candidates = new List<(double period, double cost)>[frames.Length];
             for (int f = 0; f < frames.Length; f++)
                 candidates[f] = GetPitchCandidates(low, f, frames[f].Silent);
 
@@ -215,7 +216,7 @@ namespace FamiStudio
                     {
                         var a = candidates[f - 1][p].period;
                         var b = candidates[f][c].period;
-                        var change = (a == 0) != (b == 0) ? VoicingChange : a == 0 ? 0.0 : PeriodChange * Math.Abs(Math.Log2((double)a / b));
+                        var change = (a == 0) != (b == 0) ? VoicingChange : a == 0 ? 0.0 : PeriodChange * Math.Abs(Math.Log2(a / b));
 
                         if (costs[f - 1][p] + change < best)
                         {
@@ -247,9 +248,9 @@ namespace FamiStudio
         }
 
         // The first one is always unvoiced.
-        private List<(int period, double cost)> GetPitchCandidates(double[] x, int frame, bool silent)
+        private List<(double period, double cost)> GetPitchCandidates(double[] x, int frame, bool silent)
         {
-            var result = new List<(int, double)>();
+            var result = new List<(double, double)>();
 
             if (silent)
             {
@@ -257,7 +258,7 @@ namespace FamiStudio
                 return result;
             }
 
-            var center = frame * FrameSamples + FrameCenter;
+            var center = (int)(frame * FrameSamples) + FrameCenter;
             var corr = new double[MaxPeriod + 2];
             var floor = MaxOutput * MaxOutput / (63.0 * 63.0);
 
@@ -277,14 +278,16 @@ namespace FamiStudio
                 corr[t] = ab / Math.Sqrt((aa + floor) * (bb + floor)) * (1.0 - LongPeriodCost * t / MaxPeriod);
             }
 
-            var peaks = new List<(int period, double cost)>();
+            var peaks = new List<(double period, double cost)>();
             var best = 0.0;
 
             for (int t = MinPeriod; t <= MaxPeriod; t++)
             {
                 if (corr[t] > 0.0 && corr[t] >= corr[t - 1] && corr[t] > corr[t + 1])
                 {
-                    peaks.Add((t, 1.0 - corr[t]));
+                    // Between 2 samples, the top of the parabola that goes through the 3 points.
+                    var fraction = PitchScale > 1 ? 0.5 * (corr[t - 1] - corr[t + 1]) / (corr[t - 1] - 2.0 * corr[t] + corr[t + 1]) : 0.0;
+                    peaks.Add((t + fraction, 1.0 - corr[t]));
                     best = Math.Max(best, corr[t]);
                 }
             }
@@ -383,10 +386,10 @@ namespace FamiStudio
             }
         }
 
-        private double[] GetAutocorrelation(double[] x, int frame, int period)
+        private double[] GetAutocorrelation(double[] x, int frame, double period)
         {
             var size = Utils.Clamp((int)(period * 2.5), 240, 400);
-            var start = frame * FrameSamples + FrameCenter - size / 2;
+            var start = (int)(frame * FrameSamples) + FrameCenter - size / 2;
             var w = new double[size];
             var total = 0.0;
 
@@ -521,7 +524,9 @@ namespace FamiStudio
             return best;
         }
 
-        protected int GetClosestPitchCode(int period)
+        private double GetPeriod(int code) => (PitchTable[code] + PitchOffset) / (double)PitchScale;
+
+        protected int GetClosestPitchCode(double period)
         {
             if (period == 0)
                 return 0;
@@ -529,7 +534,7 @@ namespace FamiStudio
             var best = 1;
             for (int i = 2; i < PitchTable.Length; i++)
             {
-                if (Math.Abs(Math.Log((PitchTable[i] + (double)PitchOffset) / period)) < Math.Abs(Math.Log((PitchTable[best] + (double)PitchOffset) / period)))
+                if (Math.Abs(Math.Log(GetPeriod(i) / period)) < Math.Abs(Math.Log(GetPeriod(best) / period)))
                     best = i;
             }
             return best;

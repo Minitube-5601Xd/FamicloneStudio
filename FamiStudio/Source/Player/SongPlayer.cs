@@ -7,9 +7,70 @@ namespace FamiStudio
 {
     public class SongPlayer : AudioPlayer
     {
-        public SongPlayer(IAudioStream stream, bool pal, int sampleRate, bool stereo, int numFrames) : base(stream, NesApu.APU_SONG, pal, sampleRate, stereo, numFrames)
+        private readonly StereoPreview stereoPreview; // Null if the panning of the export dialog isn't heard while editing.
+
+        public SongPlayer(IAudioStream stream, bool pal, int sampleRate, bool stereo, int numFrames, bool previewPanning = false) : base(stream, NesApu.APU_SONG, pal, sampleRate, stereo, numFrames)
         {
             loopMode = LoopMode.LoopPoint;
+
+            if (previewPanning)
+                stereoPreview = new StereoPreview(pal, stereo, sampleRate);
+        }
+
+        // From 0 (left) to 100 (right), 1 for each channel. Returns false if it will only be right after starting the song again.
+        public bool SetPanning(int[] panning)
+        {
+            return stereoPreview == null || stereoPreview.SetPanning(panning);
+        }
+
+        // The copies of the song that the stereo preview plays do the same thing at the same time as this one.
+        public override void BeginPlaySong(Song s)
+        {
+            base.BeginPlaySong(s);
+            stereoPreview?.Begin(s, accurateSeek, ChannelMask);
+        }
+
+        protected override void AdvanceChannels()
+        {
+            base.AdvanceChannels();
+            stereoPreview?.Advance(playLocation, famitrackerSpeed);
+        }
+
+        protected override void UpdateChannels()
+        {
+            base.UpdateChannels();
+            stereoPreview?.Update();
+        }
+
+        protected override void StartSeeking()
+        {
+            base.StartSeeking();
+            stereoPreview?.SetSeeking(true);
+        }
+
+        protected override void StopSeeking()
+        {
+            base.StopSeeking();
+            stereoPreview?.SetSeeking(false);
+        }
+
+        protected override void EndSeekFrame()
+        {
+            base.EndSeekFrame();
+            stereoPreview?.EndSeekFrame();
+        }
+
+        public override void ForceInstrumentsReload()
+        {
+            base.ForceInstrumentsReload();
+            stereoPreview?.ForceInstrumentsReload();
+        }
+
+        protected override FrameAudioData GetFrameAudioData()
+        {
+            var data = base.GetFrameAudioData();
+            data.stereoSamples = stereoPreview?.EndFrame(data.samples, ChannelMask);
+            return data;
         }
 
         public override void Shutdown()

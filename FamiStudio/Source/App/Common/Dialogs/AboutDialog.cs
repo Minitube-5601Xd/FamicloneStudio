@@ -30,8 +30,10 @@ namespace FamiStudio
         LocalizedString Adpcm3BitFeature;
         LocalizedString Cf4DacFeature;
         LocalizedString Tms5220Feature;
+        LocalizedString Tsp50C04Feature;
         LocalizedString AsderFeature;
         LocalizedString DripGameFeature;
+        LocalizedString Um5100Feature;
         LocalizedString FileFormatNote;
         LocalizedString BasedOnLabel;
         LocalizedString WebsiteLabel;
@@ -39,9 +41,10 @@ namespace FamiStudio
 
         #endregion
 
-        public const string ProductName = "FamiStudio: Dream Update";
-        public const string ProductVersion = "1.5.4"; // Of the Dream Update, see CHANGELOG.md. The app keeps the number of the FamiStudio it is based on.
+        public const string ProductName = "FamicloneStudio"; // "FamiStudio: Dream Update" until the version 1.5.4.
+        public const string ProductVersion = "1.6.0"; // See CHANGELOG.md. The app keeps the number of the FamiStudio it is based on.
         public const string UpstreamUrl = "https://famistudio.org";
+        public const string ChangelogUrl = "https://github.com/Minitube-5601Xd/FamiStudio-Dream-Update/blob/master/DreamUpdate/CHANGELOG.md";
 
         private const int PageHeight = 420;
 
@@ -69,7 +72,7 @@ namespace FamiStudio
 
             // Same order as in the list of expansions.
             var chips = dialog.AddPropertyPage(ChipsPage, "ProjectPropertiesExpansion", PageHeight);
-            foreach (var feature in new[] { Vt02Feature, Vt32Feature, Vt369Feature, Upd7756Feature, Msm6585Feature, Wr550400Feature, Adpcm3BitFeature, Cf4DacFeature, DripGameFeature, M50805Feature, Tms5220Feature, AsderFeature, Ym2413Feature })
+            foreach (var feature in new[] { Vt02Feature, Vt32Feature, Vt369Feature, Upd7756Feature, Msm6585Feature, Wr550400Feature, Adpcm3BitFeature, Um5100Feature, Cf4DacFeature, DripGameFeature, M50805Feature, Tms5220Feature, Tsp50C04Feature, AsderFeature, Ym2413Feature })
                 chips.AddLabel(null, feature, true);
             chips.Build();
 

@@ -1,0 +1,16 @@
+##### v151
+  MSM6585 DAO, no filter    : tone 1000,0 Hz, images at 7000 Hz -16,9 dB (a DAC alone -16,9), at 9000 Hz -19,1 dB (a DAC alone -19,1), peak 18080
+  MSM6585 AOUT, with filter : tone 1000,0 Hz, images at 7000 Hz -58,5 dB (a DAC alone -16,9), at 9000 Hz -91,8 dB (a DAC alone -19,1), peak 17138
+  VT369 timer 1342 : NTSC 8001,96 Hz, PAL 7928,98 Hz
+  VT369 timer 976 : NTSC 11002,70 Hz, PAL 10902,34 Hz
+  VT369 timer 768 : NTSC 13982,60 Hz, PAL 13855,06 Hz
+  VT369 timer 671 : NTSC 16003,93 Hz, PAL 15857,95 Hz
+  no filter/-/200 : version 1025, file no filter/-/200, text no filter/-/200, copy no filter/-/200 OK
+  filter/-/200 : version 1021, file filter/-/200, text filter/-/200, copy filter/-/200 OK
+  -/80136/8000 : version 1025, file -/80136/8000, text -/80136/8000, copy -/80136/8000 OK
+  -/76842/8000 : version 1025, file -/76842/8000, text -/76842/8000, copy -/76842/8000 OK
+  filter/76842/8200 : version 1025, file filter/76842/8200, text filter/76842/8200, copy filter/76842/8200 OK
+  no filter/76842/3FFBFF : version 1028, file no filter/76842/3FFBFF, text no filter/76842/3FFBFF, copy no filter/76842/3FFBFF OK
+  -/-/0 : version 19, file -/-/0, text -/-/0, copy -/-/0 OK
+  text file of an older version (no attribute, 22 letters less) : filter True
+      (8947 ms)

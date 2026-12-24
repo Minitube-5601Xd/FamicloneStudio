@@ -1,0 +1,3 @@
+##### vt369
+  sine : 439,998 Hz (440), peak 1 voice 18602, 4 voices in phase 32768 (x1,76, clips at 2.02), volume 7 8639 (x0,464, expected 0,465)
+      (4964 ms)

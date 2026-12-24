@@ -1,0 +1,13 @@
+##### d6
+  1272 messages of the ROM, 467 s, loudest point 1302 of 3840 (median), 3974 at most
+  converter : 5 voices, 164 bytes per second, shape of the spectrum 2,7 dB from the original, 0,06% of the samples over the limit. TMS5220 : 113 bytes per second, 3,2 dB
+  time : 0,08 s per second of voice (1468 ms)
+  80 Hz -> 80,4 Hz, voiced 98%;  130 Hz -> 129,3 Hz, voiced 100%;  217,3 Hz -> 216,0 Hz, voiced 100%;  400 Hz -> 402,0 Hz, voiced 100%;
+  silence : nothing;  1 sample : 5 bytes, 202 samples, loudest 2013;  empty : nothing;  noise : 476 bytes, 30483 samples, loudest 2983;  sine 60 Hz : 83 bytes, 10229 samples, loudest 3046;  sine 1.2 kHz : 88 bytes, 10229 samples, loudest 4277;
+  NTSC : correlation 0,9983 with the synthesizer, 0,6 ms after the note, volume 0,616, note until 1,531 s, sound until 1,458 s, Speech (TSP50C04), muted 23
+  registers : State Voice, Pitch F-3+06 ( 175,19Hz), Energy 005, K 1-3 -1691 +1259 -143, K 4-6 +302 -532 +360, K 7-9 +119 +388 +197, K 10 +293, Output -013
+  PAL  : correlation 0,9981 with the synthesizer, 0,6 ms after the note, volume 0,615, note until 1,840 s, sound until 1,840 s, Speech (TSP50C04), muted 23
+  loop of 0.33 s : it still sounds after 1.5 s True
+      (8470 ms)
+##### d6.bin
+      (0 ms)

@@ -140,11 +140,11 @@ namespace FamiStudio
             Console.WriteLine($"  famitone2-asm-sfx-export : Export to FamiTone2 sound effect assembly file(s) (*.s, *.asm).");
             Console.WriteLine($"");
             Console.WriteLine($"General options:");
-            Console.WriteLine($"  -export-songs:<songs> : Comma-seperated zero-based indices of the songs to export (default:all).");
+            Console.WriteLine($"  -export-songs:<songs> : Comma-seperated zero-based indices of the songs to export, or 'all' (default:all, or only the first one for WAV, MP3 and OGG). When exporting many to WAV, MP3 or OGG, the name of each song is added to its file.");
             Console.WriteLine($"");
             Console.WriteLine($"NSF import specific options");
-            Console.WriteLine($"  -nsf-import-song:<song> : Zero-based index of the song to import (default:0).");
-            Console.WriteLine($"  -nsf-import-duration:<duration> : Duration, in sec, to record from the NSF (default:120).");
+            Console.WriteLine($"  -nsf-import-song:<songs> : Zero-based index of the song to import, a list (0,2,5) or 'all' (default:0).");
+            Console.WriteLine($"  -nsf-import-duration:<duration> : Duration, in sec, to record from each song (default: the one the file gives, or 120).");
             Console.WriteLine($"  -nsf-import-pattern-length:<length> : Pattern length to split the NSF into (default:256).");
             Console.WriteLine($"  -nsf-import-start-frame:<frame> : Frame to skips before starting the NSF capture (default:0).");
             Console.WriteLine($"  -nsf-import-reverse-dpcm : Reverse bits of DPCM samples (default:disabled).");
@@ -157,6 +157,7 @@ namespace FamiStudio
             Console.WriteLine($"  -wav-export-duration:<duration> : Duration in second, 0 plays song once and stop (default:0).");
             Console.WriteLine($"  -wav-export-loop:<count> : Number of times to play the song (default:1).");
             Console.WriteLine($"  -wav-export-channels:<mask> : Channel mask in hexadecimal, bit zero in channel 0 and so on (default:all of them).");
+            Console.WriteLine($"  -wav-export-stereo : Export in stereo, with the panning saved in the project (default:off).");
             Console.WriteLine($"  -wav-export-separate-channels : Export each channels to separate file (default:off).");
             Console.WriteLine($"  -wav-export-separate-intro : Export the intro of the song seperately from the looping section (default:off).");
             Console.WriteLine($"");
@@ -166,6 +167,7 @@ namespace FamiStudio
             Console.WriteLine($"  -mp3-export-duration:<duration> : Duration in second, 0 plays song once and stop (default:0).");
             Console.WriteLine($"  -mp3-export-loop:<count> : Number of times to play the song (default:1).");
             Console.WriteLine($"  -mp3-export-channels:<mask> : Channel mask in hexadecimal, bit zero in channel 0 and so on (default:all of them).");
+            Console.WriteLine($"  -mp3-export-stereo : Export in stereo, with the panning saved in the project (default:off).");
             Console.WriteLine($"  -mp3-export-separate-channels : Export each channels to separate file (default:off).");
             Console.WriteLine($"  -mp3-export-separate-intro : Export the intro of the song seperately from the looping section (default:off).");
             Console.WriteLine($"");
@@ -175,6 +177,7 @@ namespace FamiStudio
             Console.WriteLine($"  -ogg-export-duration:<duration> : Duration in second, 0 plays song once and stop (default:0).");
             Console.WriteLine($"  -ogg-export-loop:<count> : Number of times to play the song (default:1).");
             Console.WriteLine($"  -ogg-export-channels:<mask> : Channel mask in hexadecimal, bit zero in channel 0 and so on (default:all of them).");
+            Console.WriteLine($"  -ogg-export-stereo : Export in stereo, with the panning saved in the project (default:off).");
             Console.WriteLine($"  -ogg-export-separate-channels : Export each channels to separate file (default:off).");
             Console.WriteLine($"  -ogg-export-separate-intro : Export the intro of the song seperately from the looping section (default:off).");
             Console.WriteLine($"");
@@ -235,8 +238,8 @@ namespace FamiStudio
             }
             else if (filename.ToLower().EndsWith("nsf") || filename.ToLower().EndsWith("nsfe"))
             {
-                var songIndex    = ParseOption("nsf-import-song", 0);
-                var duration     = ParseOption("nsf-import-duration", 120);
+                var songIndices  = ParseOption("nsf-import-song", "0").Trim().ToLower();
+                var duration     = ParseOption("nsf-import-duration", 0);
                 var patternLen   = ParseOption("nsf-import-pattern-length", 256);
                 var startFrame   = ParseOption("nsf-import-start-frame", 0);
                 var reverseDpcm  = HasOption("nsf-import-reverse-dpcm");
@@ -244,18 +247,28 @@ namespace FamiStudio
                 var importDmcVal = HasOption("nsf-import-dmc-values");
                 var tuning       = ParseOption("nsf-import-tuning", 440);
                 
-                project = new NsfFile().Load(filename, songIndex, duration, patternLen, startFrame, true, reverseDpcm, preservePad, importDmcVal, tuning);
+                var songNames = NsfFile.GetSongNamesAndDurations(filename, out var songDurations);
+                if (songNames == null)
+                    return NotifyOpenError(filename);
+
+                var songs     = songIndices == "all" ? Enumerable.Range(0, songNames.Length).ToArray() : songIndices.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(i => Convert.ToInt32(i)).ToArray();
+                var durations = songs.Select(i => duration > 0 ? duration : i >= 0 && i < songNames.Length && songDurations[i] > 0 ? songDurations[i] : 120).ToArray();
+
+                project = new NsfFile().Load(filename, songs, durations, patternLen, startFrame, true, reverseDpcm, preservePad, importDmcVal, tuning);
             }
 
             if (project == null)
-            {
-                Console.WriteLine($"Error opening input file {filename}.");
-                return false;
-            }
+                return NotifyOpenError(filename);
 
             FamiStudio.StaticProject = project;
 
             return true;
+        }
+
+        private bool NotifyOpenError(string filename)
+        {
+            Console.WriteLine($"Error opening input file {filename}.");
+            return false;
         }
 
         private bool ValidateExtension(string filename, string expectedExtension)
@@ -284,30 +297,21 @@ namespace FamiStudio
             }
         }
 
+        // "-export-songs:0,2,5" or "-export-songs:all". Null if one of them doesn't exist.
+        private Song[] GetExportSongs(string defaultSongs = "all")
+        {
+            var songIndices = ParseOption("export-song", defaultSongs).Trim().ToLower();
+
+            if (songIndices == "all")
+                return project.Songs.ToArray();
+
+            var songs = songIndices.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(i => GetProjectSong(Convert.ToInt32(i))).ToArray();
+            return songs.Contains(null) ? null : songs;
+        }
+
         private int[] GetExportSongIds()
         {
-            var songIndices = ParseOption("export-song", (int[])null);
-            var songIds = (int[])null;
-
-            if (songIndices == null)
-            {
-                songIds = new int[project.Songs.Count];
-                for (int i = 0; i < project.Songs.Count; i++)
-                    songIds[i] = project.Songs[i].Id;
-            }
-            else
-            {
-                songIds = new int[songIndices.Length];
-                for (int i = 0; i < songIndices.Length; i++)
-                {
-                    var song = GetProjectSong(songIndices[i]);
-                    if (song == null)
-                        return null;
-                    songIds[i] = song.Id;
-                }
-            }
-
-            return songIds;
+            return GetExportSongs()?.Select(s => s.Id).ToArray();
         }
 
         private void AudioExport(string filename, int format)
@@ -317,7 +321,6 @@ namespace FamiStudio
             if (!ValidateExtension(filename, "." + extension))
                 return;
 
-            var songIndex  = ParseOption("export-song", 0);
             var sampleRate = ParseOption($"{extension}-export-rate", 44100);
             var loopCount  = ParseOption($"{extension}-export-loop", 1);
             var duration   = ParseOption($"{extension}-export-duration", 0);
@@ -325,28 +328,24 @@ namespace FamiStudio
             var separate   = HasOption($"{extension}-export-separate-channels");
             var intro      = HasOption($"{extension}-export-separate-intro");
             var bitrate    = ParseOption($"{extension}-export-bitrate", 192);
-            var song       = GetProjectSong(songIndex);
+            var stereo     = HasOption($"{extension}-export-stereo") || project.OutputsStereoAudio;
+            var songs      = GetExportSongs("0");
 
             if (duration > 0)
                 loopCount = -1;
             else
                 loopCount = Math.Max(1, loopCount);
 
-            // TODO : Add a stereo flag on the command line.
-            var stereo = project.OutputsStereoAudio;
-            var pan = (float[])null;
+            if (songs == null || songs.Length == 0)
+                return;
 
-            if (stereo)
-            {
-                var channelCount = project.GetActiveChannelCount(); 
-                pan = new float[channelCount];
-                for (int i = 0; i < channelCount; i++)
-                    pan[i] = 0.5f;
-            }
+            var filenames = songs.Length == 1 ? new[] { filename } : AudioExportUtils.GetSongFilenames(filename, songs);
 
-            if (song != null)
+            for (int i = 0; i < songs.Length; i++)
             {
-                AudioExportUtils.Save(song, filename, sampleRate, loopCount, duration, mask, separate, intro, stereo, pan, 0, true, false,
+                var pan = stereo ? project.AudioExportConfig.GetPanning(songs[i]).Select(p => p / 100.0f).ToArray() : null;
+
+                AudioExportUtils.Save(songs[i], filenames[i], sampleRate, loopCount, duration, mask, separate, intro, stereo && (!separate || project.OutputsStereoAudio), pan, 0, true, false,
                      (samples, samplesChannels, fn) =>
                      {
                          switch (format)

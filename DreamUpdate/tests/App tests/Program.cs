@@ -8,7 +8,7 @@ using FamiStudio;
 // Tests for FamiStudio: Dream Update, round 3 (YM2413, VT369, VT02 DMA, uPD7755C).
 partial class Program
 {
-    static readonly string Root  = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../..")); // The "Dream Update" folder.
+    static readonly string Root  = Environment.GetEnvironmentVariable("FAMICLONE_ROOT") ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../..")); // The "Dream Update" folder.
     static readonly string Research = Path.Combine(Root, "Chip research");
     static readonly string Dl    = Path.Combine(Research, "M50805 research", "aerobics forum wavs");
     static readonly string Out   = Path.Combine(Root, "Tests and tools", "App tests", "out");
@@ -17,9 +17,19 @@ partial class Program
 
     static short[] speech; static int speechRate; static readonly int C4 = Note.FromFriendlyName("C4");
 
+    // The tests use a copy of the settings, in "out/settings". The windows save the settings, and that must never change the real ones.
+    static void OwnSettings()
+    {
+        var real = Path.Combine(Platform.SettingsDirectory, "FamiStudio.ini"); var dir = Path.GetFullPath("out/settings"); var ini = Path.Combine(dir, "FamiStudio.ini"); Directory.CreateDirectory(dir);
+        Environment.SetEnvironmentVariable("FAMICLONESTUDIO_SETTINGS", dir); if (Platform.SettingsDirectory != dir) throw new Exception("The tests must not use the real settings");
+        if (!File.Exists(ini) && File.Exists(real)) try { File.Copy(real, ini); } catch (IOException) { }
+    }
+
     static int Main(string[] args)
     {
+        OwnSettings();
         if (args.Length > 1 && args[0] == "ui152") { Ui152(args[1]); return 0; }
+        if (args.Length > 2 && args[0] == "ui160") { Ui160(args[1], args[2]); return 0; }
         if (args.Length > 2 && args[0] == "uivideo") { UiVideo(args[1], args[2]); return 0; }
         if (args.Length > 0 && args[0] == "ui") { UiShots(args.Skip(1).ToArray()); return 0; }
         Init.InitializeBaseSystems(true);
@@ -64,6 +74,23 @@ partial class Program
                 case "v152":     Changes152(); break;
                 case "v153":     Chips153(); break;
                 case "v154":     Chips154(args.Length > 1 ? args[1] : null); break;
+                case "demo6":    Demo6(); break;
+                case "demo7":    Demo7(); break;
+                case "um":       Um5100(args.Length > 1 ? args[1] : null); break;
+                case "stereo0": case "stereo1": case "stereo2": StereoTest(m[6..]); break;
+                case "onechip0": case "onechip1": case "onechip2": case "onechip3": OneChip(m[7..]); break;
+                case "nsfsongs0": case "nsfsongs1": case "nsfsongs2": NsfSongs(m[8..]); break;
+                case "saveinst": SaveInstrument(); break;
+                case "regrows": RegisterRows(); break;
+                case "update": UpdateCheck.Run(args.Skip(1).ToArray()); break;
+            case "nsfdmc": NsfDmcLevel(); break;
+                case "stereospeed": StereoSpeed(); break;
+                case "manysongs": ManySongs(); break;
+                case "playstop0": case "playstop1": PlayStop(m[8..]); break;
+                case "vt32rom":  Vt32Rom(args.Length > 1 ? args[1] : null); break;
+                case "d6":       LpcD6(args.Length > 1 ? args[1] : null); break;
+                case "tables":   Tables154(args.Length > 1 ? args[1] : null); break;
+                case "demohash": DemoHashes(args.Length > 1 ? args[1] : null); break;
                 case "speed":    Speed(); break;
                 case "voice":    VoiceFromText(); break;
                 case "asder":    AsderApple(args.Length > 1 ? args[1] : null); break;

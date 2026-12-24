@@ -57,13 +57,10 @@ namespace FamiStudio
         private Dictionary<(int, int, bool), int> bridgeSlots = new Dictionary<(int, int, bool), int>();
 
         public bool IsMmc5   => mmc5;
-        public int BankSize  => bankSize;
-        public int FirstBank => firstBank;
         public int NumPcmBanks => Utils.DivideAndRoundUp(data.Count, bankSize);
         public int NumBridgeBanks => Utils.DivideAndRoundUp(bridges.Count, bankSize);
         public int NumBanks  => NumPcmBanks + NumBridgeBanks;
         public int TotalSize => data.Count;
-        public int BridgeSize => bridges.Count;
         public int NumBridges => bridges.Count / BridgeSlotSize;
         public int NumSamples => sampleOffsets.Count;
 

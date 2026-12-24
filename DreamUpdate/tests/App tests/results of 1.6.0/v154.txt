@@ -1,0 +1,39 @@
+##### v154
+  20000 mixes of chips : 0 with a channel in the wrong place
+  (no older app to compare with)
+  DRIPGAME : wrong rates 0 of 8, volumes against (v + 1) / 16 : biggest error 0,0000, full level +0,00 dB from the calculation, 2 channels 6,02 dB
+  8-bit PCM : from 13 to 243, biggest error 0,46 steps, silence gives 128
+  song : note from 0,532 to 1,531 s, sound from 0,533 to 1,536 s, PCM 1 (DRIPGAME), muted 23
+  volume track 7 : 0,5000 (0.5000), volume envelope 3 : 0,2500 (0.2500), pitch 400,00 and 400,00 Hz (400), the option changes the sound True
+  periods at pitch 15 : 117 and 54, longest 428 of 4095, samples per frame 254,5
+  Asder : note from 0,532 to 1,531 s, sound from 0,576 to 1,532 s, peak 10853, Speech (PC-95), muted 23
+  all the chips : 59 channels, version 1028, option 1, from text 1, same text True True, same sound True
+
+    Info: Rendering audio...
+  command line  : same as the app True
+
+    Info: Rendering audio...
+  command line -wav-export-channels:400000000000000 : same as the app True
+  each chip alone, saved and loaded : 0 problems.  19, VRC6 19, VRC7 19, FDS 19, MMC5 19, N163 19, S5B 19, EPSM 19, VT02 1020, UPD7756 1021, MSM6585 1025, YM2413 1022, VT369 1023, VT32 1023, M50805 1024, ADPCM3 1024, WR550400 1025, CF4DAC 1026, TMS5220 1026, ASDER 1027, DRIPGAME 1027, UM5100 1028, TSP50C04 1028
+  frame 24 : State Playing, Pitch D#3-10 ( 154,66Hz), Voice 00, Pulses 03, Hz 1-3 0245 0316 0473, Hz 4-6 1025 1323 1604, Hz 7-9 2016 2323 2717, Hz 10 2936, Output +012
+  frame 24 : State Playing, Rate 15297 Hz, Volume 09, Buffer 256 bytes, Output +000
+  frame 59 : State Playing, Pitch A-2-34 ( 107,87Hz), Voice 02, Pulses 01, Hz 1-3 0088 0184 0679, Hz 4-6 1025 1394 1753, Hz 7-9 2174 2454 2805, Hz 10 3146, Output +009
+  frame 59 : State Playing, Rate 15297 Hz, Volume 09, Buffer 256 bytes, Output +000
+  3-bit ADPCM and M50805 demo.fms : version 1024, C8F48EDBE05F38AE
+  4-bit DAC (City Fighter IV) and TMS5220 demo.fms : version 1026, 1DCC552748BEFF6D
+  Alarm for Tapeworms (ADPCM Edit).fms : version 1023, 31F00C653A0DC255
+  Candy Circuit.fms : version 1021, 12180AE154E391DF
+  Daisy Bell.fms : version 1027, 78B957AC9DA410F9
+  LPC-D6 demo.fms : version 1028, 441930D142A684A1
+  New chips demo.fms : version 1021, 8723979C1B961D48
+  Paper Boats.fms : version 1027, 9C8F8A3C144D3816
+  7-bit PCM demo.fms : version 1019, A94E414F92270EFF
+  7-bit PCM demo.fms : version 1019, 8699FAEAF6FB4350
+  Rust and Lightning.fms : version 1027, 9C0EEACF5E6C8031
+  Soft Focus.fms : version 1025, C67E5FD8D7BAC2AE
+  UM5100 demo.fms : version 1028, 1125EA703EA81506
+  VT02 demo.fms : version 1020, 629BFF55FC1F8B5F
+  VT32, VT369 and M50805 demo.fms : version 1024, 3360C28143E98E8B
+  WR550400 demo.fms : version 1025, EAEE8041ACC11726
+  YM2413 demo.fms : version 1022, CC10089041C10B79
+      (152296 ms)

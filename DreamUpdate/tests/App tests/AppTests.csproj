@@ -13,7 +13,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Program.cs;NewChips.cs;Version15.cs;Version151.cs;Version152.cs;Version153.cs;Version154.cs;DemoSongs.cs;../M50805 cartridge circuit/Circuit.cs" />
+    <Compile Include="Program.cs;NewChips.cs;Version15.cs;Version151.cs;Version152.cs;Version153.cs;Version154.cs;Version160.cs;VersionD6.cs;Features160.cs;Ui160.cs;Demo160.cs;DemoD6.cs;DemoSongs.cs;../M50805 cartridge circuit/Circuit.cs" />
     <Reference Include="FamiStudio"><HintPath>$(App)FamiStudio.dll</HintPath></Reference>
     <None Include="$(App)*.dll;$(App)Localization/**" Exclude="$(App)FamiStudio.dll" CopyToOutputDirectory="PreserveNewest" Link="$([MSBuild]::MakeRelative($([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(App))), %(FullPath)))" />
   </ItemGroup>

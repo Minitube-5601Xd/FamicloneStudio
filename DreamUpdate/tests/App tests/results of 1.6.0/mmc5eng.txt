@@ -1,0 +1,18 @@
+##### mmc5eng
+  tones ntsc: nsf True rom True dual True, nsf 102528 bytes, rom 139280 bytes
+  tones pal: nsf True rom True dual True, nsf 102528 bytes, rom 139280 bytes
+  dmctones ntsc: nsf True rom True dual True, nsf 364672 bytes, rom 532496 bytes
+  dmctones pal: nsf True rom True dual True, nsf 364672 bytes, rom 532496 bytes
+  speech ntsc: nsf True rom True dual True, nsf 77952 bytes, rom 139280 bytes
+  speech pal: nsf True rom True dual True, nsf 77952 bytes, rom 139280 bytes
+  dmcspeech ntsc: nsf True rom True dual True, nsf 90240 bytes, rom 139280 bytes
+  dmcspeech pal: nsf True rom True dual True, nsf 90240 bytes, rom 139280 bytes
+  busy ntsc: nsf True rom True dual True, nsf 61568 bytes, rom 139280 bytes
+  busy pal: nsf True rom True dual True, nsf 61568 bytes, rom 139280 bytes
+  nopcm ntsc: nsf True rom True dual True, nsf 12416 bytes, rom 40976 bytes
+  nopcm pal: nsf True rom True dual True, nsf 12416 bytes, rom 40976 bytes
+  busyft ntsc: nsf True rom True dual True, nsf 61568 bytes, rom 139280 bytes
+  busyft pal: nsf True rom True dual True, nsf 61568 bytes, rom 139280 bytes
+  nopcmft ntsc: nsf True rom True dual True, nsf 12416 bytes, rom 40976 bytes
+  nopcmft pal: nsf True rom True dual True, nsf 12416 bytes, rom 40976 bytes
+      (23831 ms)

@@ -24,10 +24,10 @@ partial class Program
                 count += period;
                 if (adpcm)
                 {
-                    if (rom[address] == 0 && rom[address + 1] == 0xff) return (res, cycle);
+                    if (rom[address] == 0 && rom[address + 1] == 0 && rom[address + 2] == 0xff) return (res, cycle);
                     int n = rom[address]; if (second) { n &= 15; address++; } else n >>= 4; second = !second;
                     int s = st[si], d = 0; if ((n & 4) != 0) d += s; if ((n & 2) != 0) d += s >> 1; if ((n & 1) != 0) d += s >> 2; d += s >> 3; if ((n & 8) != 0) d = -d;
-                    pred = Math.Min(2047, Math.Max(-2048, pred + d)); sample = pred; si = Math.Min(88, Math.Max(0, si + ix[n & 7]));
+                    pred = Math.Min(2047, Math.Max(-2048, pred + d)); sample = pred; si = Math.Min(56, Math.Max(0, si + ix[n & 7]));
                 }
                 else { int v = rom[address++]; if (v == 0xff) return (res, cycle); sample = (v - 0x80) << 4; }
                 res.Add((cycle, sample));
@@ -38,8 +38,8 @@ partial class Program
 
     static void Vt32()
     {
-        // 1) The table is the standard IMA one : each step is 1.1 times the previous one.
-        var st = Vt32Apu.StepTable; Console.WriteLine($"  step table : {st.Length} steps, {st[0]} to {st[^1]}, ratio {Enumerable.Range(20, 68).Average(i => st[i + 1] / (double)st[i]):0.0000}");
+        // 1) The table is the start of the standard IMA one : each step is 1.1 times the previous one.
+        var st = Vt32Apu.StepTable; Console.WriteLine($"  step table : {st.Length} steps, {st[0]} to {st[^1]}, ratio {Enumerable.Range(20, 36).Average(i => st[i + 1] / (double)st[i]):0.0000}");
         // 2) Encoder and decoder.
         var tests = new (string, short[], int)[] { ("speech 10 kHz", speech, speechRate), ("sine 440 Hz", Sine(33144, 440, 1, 0.9), 33144), ("sine 3 kHz", Sine(33144, 3000, 1, 0.9), 33144), ("quiet sine -30 dB", Sine(33144, 440, 1, 0.03), 33144), ("loud clicks", Enumerable.Range(0, 33144).Select(i => (short)(i % 3000 < 1500 ? -30000 : 30000)).ToArray(), 33144) };
         foreach (var (name, w, r) in tests)
@@ -60,7 +60,7 @@ partial class Program
         for (int k = 0; k < 60; k++)
         {
             var pcm = k % 2 == 1; var period = Enumerable.Range(0, 2).Select(v => k < 8 ? Vt32Apu.GetCyclesPerSample(v, k / 2) : rnd.Next(20, 256)).ToArray(); /* each voice has its own */ var roms = new byte[2][];
-            for (int v = 0; v < 2; v++) { var d = new byte[rnd.Next(500, 6000)]; rnd.NextBytes(d); if (pcm) for (int i = 0; i < d.Length; i++) d[i] = (byte)Math.Min((int)d[i], 0xfe); d[^2] = 0; d[^1] = 0xff; if (!pcm) for (int i = 0; i < d.Length - 2; i++) if (d[i] == 0 && d[i + 1] == 0xff) d[i] = 1; roms[v] = d; }
+            for (int v = 0; v < 2; v++) { var d = new byte[rnd.Next(500, 6000)]; rnd.NextBytes(d); if (pcm) for (int i = 0; i < d.Length; i++) d[i] = (byte)Math.Min((int)d[i], 0xfe); if (!pcm) d[^3] = 0; d[^2] = 0; d[^1] = 0xff; if (!pcm) for (int i = 0; i < d.Length - 3; i++) if (d[i] == 0 && d[i + 1] == 0 && d[i + 2] == 0xff) d[i] = 1; roms[v] = d; }
             var apu = new Vt32Apu(false, 44100, 16, 0, 14000); for (int v = 0; v < 2; v++) apu.SetCyclesPerSample(v, period[v]); var start = new[] { rnd.Next(1, 5000), rnd.Next(1, 5000) };
             var refs = roms.Select((d, v) => Vt32Reference(d, !pcm, period[v])).ToArray(); var pos = new int[2]; var state = new int[Vt32Apu.NumVoices * Vt32Apu.NumStateValues]; long t = 0; var ok = true; var len = refs.Select((x, v) => x.Item2 + start[v]).Max() + 30000;
             while (t < len)
@@ -76,7 +76,7 @@ partial class Program
             }
             runs++; if (!ok) badRuns++;
         }
-        Console.WriteLine($"  chip against the rules of Furbtendulator : {runs} random runs, {compared} values compared, {badRuns} runs with a difference");
+        Console.WriteLine($"  chip against the same rules, written apart : {runs} random runs, {compared} values compared, {badRuns} runs with a difference");
         // 4) In a song : pitch at each rate, NTSC and PAL, both formats, both voices.
         foreach (var pal in new[] { false, true })
             for (int q = 0; q < Vt32Apu.Periods.Length; q++)

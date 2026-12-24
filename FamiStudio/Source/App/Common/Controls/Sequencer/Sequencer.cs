@@ -194,6 +194,7 @@ namespace FamiStudio
         LocalizedString ToggleMuteLabel;
         LocalizedString ToggleSoloLabel;
         LocalizedString ForceDisplayLabel;
+        LocalizedString PanningLabel;
         LocalizedString ClearLoopPointLabel;
         LocalizedString SetLoopPointLabel;
         LocalizedString CustomPatternSettingsLabel;
@@ -1841,7 +1842,8 @@ namespace FamiStudio
                 {
                     new ContextMenuOption("MenuMute", ToggleMuteLabel, () => { App.ToggleChannelActive(channelIdx); }),
                     new ContextMenuOption("MenuSolo", ToggleSoloLabel, () => { App.ToggleChannelSolo(channelIdx); }),
-                    new ContextMenuOption("MenuForceDisplay", ForceDisplayLabel, () => { App.ToggleChannelForceDisplay(channelIdx); })
+                    new ContextMenuOption("MenuForceDisplay", ForceDisplayLabel, () => { App.ToggleChannelForceDisplay(channelIdx); }),
+                    new ContextMenuOption("MenuProperties", PanningLabel, () => { new PanningDialog(ParentWindow, Song).ShowDialogAsync(); }, ContextMenuSeparator.Before)
                 });
 
                 return true;

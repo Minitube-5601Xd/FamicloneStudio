@@ -119,7 +119,11 @@ namespace FamiStudio
         public const int APU_EXPANSION_MASK_ASDER = 1 << 18;
         public const int APU_EXPANSION_DRIPGAME      = 20;
         public const int APU_EXPANSION_MASK_DRIPGAME = 1 << 19;
-        public const int APU_EXPANSION_MASK_MANAGED = APU_EXPANSION_MASK_VT02 | APU_EXPANSION_MASK_UPD7756 | APU_EXPANSION_MASK_MSM6585 | APU_EXPANSION_MASK_YM2413 | APU_EXPANSION_MASK_VT369 | APU_EXPANSION_MASK_VT32 | APU_EXPANSION_MASK_M50805 | APU_EXPANSION_MASK_ADPCM3BIT | APU_EXPANSION_MASK_WR550400 | APU_EXPANSION_MASK_CF4DAC | APU_EXPANSION_MASK_TMS5220 | APU_EXPANSION_MASK_ASDER | APU_EXPANSION_MASK_DRIPGAME;
+        public const int APU_EXPANSION_UM5100      = 21;
+        public const int APU_EXPANSION_MASK_UM5100 = 1 << 20;
+        public const int APU_EXPANSION_TSP50C04      = 22;
+        public const int APU_EXPANSION_MASK_TSP50C04 = 1 << 21;
+        public const int APU_EXPANSION_MASK_MANAGED = APU_EXPANSION_MASK_VT02 | APU_EXPANSION_MASK_UPD7756 | APU_EXPANSION_MASK_MSM6585 | APU_EXPANSION_MASK_YM2413 | APU_EXPANSION_MASK_VT369 | APU_EXPANSION_MASK_VT32 | APU_EXPANSION_MASK_M50805 | APU_EXPANSION_MASK_ADPCM3BIT | APU_EXPANSION_MASK_WR550400 | APU_EXPANSION_MASK_CF4DAC | APU_EXPANSION_MASK_TMS5220 | APU_EXPANSION_MASK_ASDER | APU_EXPANSION_MASK_DRIPGAME | APU_EXPANSION_MASK_UM5100 | APU_EXPANSION_MASK_TSP50C04;
 
         public const int APU_PL1_VOL        = 0x4000;
         public const int APU_PL1_SWEEP      = 0x4001;
@@ -653,6 +657,8 @@ namespace FamiStudio
             public int[]  Tms5220State = new int[Tms5220Apu.NumStateValues];
             public int[]  AsderState   = new int[AsderApu.NumStateValues];
             public int[]  DripGameState = new int[DripGameApu.NumVoices * DripGameApu.NumStateValues];
+            public int[]  Um5100State = new int[Um5100Apu.NumStateValues];
+            public int[]  Tsp50C04State = new int[Tsp50C04Apu.NumStateValues];
 
             // Extra information for the register viewer.
             public int[] InstrumentIds = new int[ChannelType.Count];
@@ -694,6 +700,8 @@ namespace FamiStudio
                 Array.Copy(Tms5220State, other.Tms5220State, Tms5220State.Length);
                 Array.Copy(AsderState, other.AsderState, AsderState.Length);
                 Array.Copy(DripGameState, other.DripGameState, DripGameState.Length);
+                Array.Copy(Um5100State, other.Um5100State, Um5100State.Length);
+                Array.Copy(Tsp50C04State, other.Tsp50C04State, Tsp50C04State.Length);
 
                 Array.Copy(InstrumentIds, other.InstrumentIds, InstrumentIds.Length);
                 Array.Copy(InstrumentColors, other.InstrumentColors, InstrumentColors.Length);
@@ -790,6 +798,8 @@ namespace FamiStudio
                 NesApu.GetTms5220Apu(apuIdx)?.GetState(Tms5220State);
                 NesApu.GetAsderApu(apuIdx)?.GetState(AsderState);
                 NesApu.GetDripGameApu(apuIdx)?.GetState(DripGameState);
+                NesApu.GetUm5100Apu(apuIdx)?.GetState(Um5100State);
+                NesApu.GetTsp50C04Apu(apuIdx)?.GetState(Tsp50C04State);
 
                 var msm = NesApu.GetMsm6585Apu(apuIdx);
                 if (msm != null)
@@ -1396,7 +1406,7 @@ namespace FamiStudio
         // FamiStudio: Dream Update : the chips that are emulated in C#, see ManagedExpansionApu.cs.
         // ------------------------------------------------------------------------------------
 
-        private const int NumExpansions = APU_EXPANSION_DRIPGAME + 1;
+        private const int NumExpansions = APU_EXPANSION_TSP50C04 + 1;
 
         private static readonly ManagedExpansionApu[][] chipApus    = CreateManagedArrays(NumExpansions); // One per expansion, null if the project doesn't use it.
         private static readonly ManagedExpansionApu[][] managedApus = CreateManagedArrays(0);             // The ones that the project uses.
@@ -1430,6 +1440,8 @@ namespace FamiStudio
                 case APU_EXPANSION_TMS5220:   return new Tms5220Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
                 case APU_EXPANSION_ASDER:     return new AsderApu(pal, sampleRate, bassFreq, Treble, Rolloff);
                 case APU_EXPANSION_DRIPGAME:  return new DripGameApu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_TSP50C04:  return new Tsp50C04Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_UM5100:    return new Um5100Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
             }
 
             return null;
@@ -1458,6 +1470,8 @@ namespace FamiStudio
         public static Tms5220Apu   GetTms5220Apu  (int apuIdx) => (Tms5220Apu)chipApus[apuIdx][APU_EXPANSION_TMS5220];
         public static AsderApu     GetAsderApu    (int apuIdx) => (AsderApu)chipApus[apuIdx][APU_EXPANSION_ASDER];
         public static DripGameApu  GetDripGameApu (int apuIdx) => (DripGameApu)chipApus[apuIdx][APU_EXPANSION_DRIPGAME];
+        public static Um5100Apu    GetUm5100Apu   (int apuIdx) => (Um5100Apu)chipApus[apuIdx][APU_EXPANSION_UM5100];
+        public static Tsp50C04Apu  GetTsp50C04Apu (int apuIdx) => (Tsp50C04Apu)chipApus[apuIdx][APU_EXPANSION_TSP50C04];
 
         // Streams 8-bit PCM to the MMC5 DAC ($5011), one value every "period" CPU cycles.
         public static void Mmc5StartPcm(int apuIdx, byte[] data, int period, bool loop)
@@ -1470,24 +1484,15 @@ namespace FamiStudio
             GetMmc5PcmApu(apuIdx)?.StopPcm(SkipCyclesNative(apuIdx, 0));
         }
 
-        public static void Upd7756Start(int apuIdx, byte[] rom, int sampleIndex, bool loop)
+        // For the chips with a single channel. See "GetChipSample" in BasePlayer.cs.
+        public static void StartSample(int apuIdx, int expansion, object sample, int param, bool loop)
         {
-            GetUpd7756Apu(apuIdx)?.StartSample(SkipCyclesNative(apuIdx, 0), rom, sampleIndex, loop);
+            (chipApus[apuIdx][expansion] as SingleVoiceApu)?.Start(SkipCyclesNative(apuIdx, 0), sample, param, loop);
         }
 
-        public static void Upd7756Stop(int apuIdx)
+        public static void StopSample(int apuIdx, int expansion)
         {
-            GetUpd7756Apu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
-        }
-
-        public static void Msm6585Start(int apuIdx, byte[] data, int rateCode, bool loop)
-        {
-            GetMsm6585Apu(apuIdx)?.StartStream(SkipCyclesNative(apuIdx, 0), data, rateCode, loop);
-        }
-
-        public static void Msm6585Stop(int apuIdx)
-        {
-            GetMsm6585Apu(apuIdx)?.StopStream(SkipCyclesNative(apuIdx, 0));
+            (chipApus[apuIdx][expansion] as SingleVoiceApu)?.Stop(SkipCyclesNative(apuIdx, 0));
         }
 
         // These are the commands the main CPU sends to the sound CPU of the VT369.
@@ -1514,66 +1519,6 @@ namespace FamiStudio
         public static void Vt32Stop(int apuIdx, int voice)
         {
             GetVt32Apu(apuIdx)?.StopVoice(SkipCyclesNative(apuIdx, 0), voice);
-        }
-
-        public static void M50805Start(int apuIdx, byte[] data, bool loop)
-        {
-            GetM50805Apu(apuIdx)?.StartPhrase(SkipCyclesNative(apuIdx, 0), data, loop);
-        }
-
-        public static void M50805Stop(int apuIdx)
-        {
-            GetM50805Apu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
-        }
-
-        public static void Adpcm3BitStart(int apuIdx, byte[] data, int period, bool loop)
-        {
-            GetAdpcm3BitApu(apuIdx)?.Start(SkipCyclesNative(apuIdx, 0), data, period, loop);
-        }
-
-        public static void Adpcm3BitStop(int apuIdx)
-        {
-            GetAdpcm3BitApu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
-        }
-
-        public static void Wr550400Start(int apuIdx, byte[] rom, bool loop)
-        {
-            GetWr550400Apu(apuIdx)?.Start(SkipCyclesNative(apuIdx, 0), rom, 0, loop);
-        }
-
-        public static void Wr550400Stop(int apuIdx)
-        {
-            GetWr550400Apu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
-        }
-
-        public static void Cf4DacStart(int apuIdx, byte[] samples, bool loop)
-        {
-            GetCf4DacApu(apuIdx)?.Start(SkipCyclesNative(apuIdx, 0), samples, loop);
-        }
-
-        public static void Cf4DacStop(int apuIdx)
-        {
-            GetCf4DacApu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
-        }
-
-        public static void Tms5220Start(int apuIdx, byte[] data, bool loop)
-        {
-            GetTms5220Apu(apuIdx)?.StartPhrase(SkipCyclesNative(apuIdx, 0), data, loop);
-        }
-
-        public static void Tms5220Stop(int apuIdx)
-        {
-            GetTms5220Apu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
-        }
-
-        public static void AsderStart(int apuIdx, ushort[] words, bool loop)
-        {
-            GetAsderApu(apuIdx)?.StartPhrase(SkipCyclesNative(apuIdx, 0), words, loop);
-        }
-
-        public static void AsderStop(int apuIdx)
-        {
-            GetAsderApu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0));
         }
 
         public static void DripGameStart(int apuIdx, int voiceIdx, byte[] data, int period, bool loop)
@@ -1606,6 +1551,9 @@ namespace FamiStudio
 
             foreach (var m in managedApus[apuIdx])
             {
+                if (!m.Emulated)
+                    continue;
+
                 if (buffer == IntPtr.Zero)
                     m.DiscardSamples(bufferSize);
                 else
@@ -1621,6 +1569,16 @@ namespace FamiStudio
             vt02Apus[apuIdx]?.DiscardSamples(count);
             foreach (var m in managedApus[apuIdx])
                 m.DiscardSamples(count);
+        }
+
+        // Only saves the time of the C# chips, that is most of it. Until the next Init.
+        public static void SetEmulatedExpansions(int apuIdx, int expansionMask)
+        {
+            for (int exp = 1; exp < NumExpansions; exp++)
+            {
+                if (chipApus[apuIdx][exp] != null)
+                    chipApus[apuIdx][exp].Emulated = (expansionMask & ExpansionToMask(exp)) != 0;
+            }
         }
 
         // Emulated in C#, except the VT02 and the PCM of the MMC5, that have their own rules.

@@ -1,0 +1,17 @@
+##### voice
+  Microsoft Helena Desktop - Spanish (Spain) : 2,67 s, slow 4,63 s, peak 29491, only periods : nothing
+  Microsoft Zira Desktop - English (United States) : 3,37 s, slow 5,70 s, peak 29491, only periods : nothing
+  Microsoft Hazel Desktop - English (Great Britain) : 4,39 s, slow 7,60 s, peak 29491, only periods : nothing
+  processing 8,0 s : 81 ms, DPCM 4081 bytes
+  uPD7756         961 ms, 32646 bytes
+  MSM6585        4036 ms, 128064 bytes
+  VT369          6269 ms, 33376 bytes
+  VT32           1391 ms, 33318 bytes
+  3-bit           852 ms, 23736 bytes
+  WR550400        854 ms, 20684 bytes
+  M50805         1611 ms, 2040 bytes
+  TMS5220        1090 ms, 1606 bytes
+  Asder          7571 ms, 7050 bytes
+  DRIPGAME         98 ms, 122408 bytes
+  4-bit DAC       106 ms, 28852 bytes
+      (26447 ms)

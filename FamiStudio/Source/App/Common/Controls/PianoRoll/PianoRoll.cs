@@ -48,6 +48,7 @@ namespace FamiStudio
         const int DefaultSnapIconDpcmPosY          = 0;
         const int DefaultEffectIconPosX            = 2;
         const int DefaultEffectIconPosY            = 2;
+        const int DefaultTopMarginSizeY            = 50; // Empty space over the highest note, for the icons of the effects.
         const int DefaultEffectNamePosX            = 17;
         const int DefaultEffectValuePosTextOffsetY = 13;
         const int DefaultEffectValueNegTextOffsetY = 2;
@@ -82,6 +83,7 @@ namespace FamiStudio
         int blackKeySizeX;
         int effectIconPosX;
         int effectIconPosY;
+        int topMarginSizeY;
         int headerIconsPosX;
         int headerIconsPosY;
         int effectNamePosX;
@@ -541,6 +543,8 @@ namespace FamiStudio
 
         // Context menus
         LocalizedString DeleteSelectedNotesContext;
+        LocalizedString StretchSelectionContext;
+        LocalizedString StretchSelectionTooltip;
         LocalizedString DeleteNoteContext;
         LocalizedString ToggleNoteAttackContext;
         LocalizedString ToggleSelectedNoteAttackContext;
@@ -715,7 +719,8 @@ namespace FamiStudio
 
             octaveSizeY = 12 * noteSizeY;
             headerAndEffectSizeY = headerSizeY + (showEffectsPanel ? effectPanelSizeY : 0);
-            virtualSizeY = NumNotes * noteSizeY;
+            topMarginSizeY = editMode == EditionMode.Channel ? DpiScaling.ScaleForWindow(DefaultTopMarginSizeY) : 0;
+            virtualSizeY = NumNotes * noteSizeY + topMarginSizeY;
             pianoVisible = editMode == EditionMode.Channel || editMode == EditionMode.DPCMMapping || editMode == EditionMode.VideoRecording || Platform.IsDesktop;
 
             if (Platform.IsMobile && (editMode == EditionMode.Arpeggio || editMode == EditionMode.Envelope))
@@ -2919,6 +2924,9 @@ namespace FamiStudio
                     }
                 }
 
+                if (topMarginSizeY > scrollY)
+                    r.b.DrawLine(0, topMarginSizeY - scrollY, maxX, topMarginSizeY - scrollY, Theme.BlackColor);
+
                 r.b.DrawLine(maxX, 0, maxX, Height, Theme.BlackColor, 3);
 
                 if (editMode != EditionMode.VideoRecording)
@@ -4149,8 +4157,8 @@ namespace FamiStudio
             var minNote = editMode == EditionMode.VideoRecording ? -10000 : 0;
             var maxNote = editMode == EditionMode.VideoRecording ?  10000 : NumNotes;
 
-            r.maxVisibleNote = NumNotes - Utils.Clamp((int)Math.Floor(scrollY / (float)noteSizeY), minNote, maxNote);
-            r.minVisibleNote = NumNotes - Utils.Clamp((int)Math.Ceiling((scrollY + Height - headerAndEffectSizeY) / (float)noteSizeY), minNote, maxNote);
+            r.maxVisibleNote = NumNotes - Utils.Clamp((int)Math.Floor((scrollY - topMarginSizeY) / (float)noteSizeY), minNote, maxNote);
+            r.minVisibleNote = NumNotes - Utils.Clamp((int)Math.Ceiling((scrollY + Height - headerAndEffectSizeY - topMarginSizeY) / (float)noteSizeY), minNote, maxNote);
             r.maxVisibleOctave = (int)Math.Ceiling(r.maxVisibleNote / 12.0f);
             r.minVisibleOctave = (int)Math.Floor(r.minVisibleNote / 12.0f);
             r.minVisiblePattern = Utils.Clamp(Song.PatternIndexFromAbsoluteNoteIndex(minVisibleNoteIdx) + 0, 0, Song.Length);
@@ -4652,6 +4660,17 @@ namespace FamiStudio
             }
         }
 
+        private bool IsNoteShortcutDown()
+        {
+            return ModifierKeys.IsShiftDown || ModifierKeys.IsControlDown || ModifierKeys.IsAltDown ||
+                Settings.ReleaseNoteShortcut.IsKeyDown(ParentWindow) ||
+                Settings.StopNoteShortcut.IsKeyDown(ParentWindow) ||
+                Settings.SlideNoteShortcut.IsKeyDown(ParentWindow) ||
+                Settings.AttackShortcut.IsKeyDown(ParentWindow) ||
+                Settings.EyeDropNoteShortcut.IsKeyDown(ParentWindow) ||
+                Settings.SetNoteInstrumentShortcut.IsKeyDown(ParentWindow);
+        }
+
         private bool HandleDoubleClickChannelNote(PointerEventArgs e)
         {
             if (e.Left && GetLocationForCoord(e.X, e.Y, out var mouseLocation, out byte noteValue) && mouseLocation.IsInSong(Song))
@@ -4702,6 +4721,13 @@ namespace FamiStudio
         {
             if (editMode == EditionMode.Channel)
             {
+                // 2 quick clicks with a key held (slide, attack, release...) are 2 clicks, not a double-click that deletes the note.
+                if (IsNoteShortcutDown())
+                {
+                    OnPointerDown(e);
+                    return;
+                }
+
                 if (HandleDoubleClickChannelNote(e)) goto Handled;
                 if (HandleDoubleClickEffectPanel(e)) goto Handled;
             }
@@ -4741,7 +4767,7 @@ namespace FamiStudio
             captureThresholdMet = captureThresholds[(int)op] == 0;
             captureRealTimeUpdate = captureWantsRealTimeUpdate[(int)op];
             captureWaveTime = editMode == EditionMode.DPCM ? GetWaveTimeForPixel(x - pianoSizeX) : 0.0f;
-            captureNoteValue = NumNotes - Utils.Clamp((y + scrollY - headerAndEffectSizeY) / noteSizeY, 0, NumNotes);
+            captureNoteValue = NumNotes - Utils.Clamp((y + scrollY - headerAndEffectSizeY - topMarginSizeY) / noteSizeY, 0, NumNotes);
             captureSelectionMin = selectionMin;
             captureSelectionMax = selectionMax;
             captureOffsetX = offsetX;
@@ -5166,6 +5192,74 @@ namespace FamiStudio
             EnvelopeChanged?.Invoke(editInstrument, editEnvelope);
             App.UndoRedoManager.EndTransaction();
             MarkDirty();
+        }
+
+        // Makes a group of notes longer or shorter, with the space between them. If two end in the same place, the first one stays.
+        private static Note[] StretchNotes(Note[] notes, int num, int den)
+        {
+            int Scale(int t) => (t * num + den / 2) / den;
+
+            var newNotes = new Note[Math.Max(Scale(notes.Length), 1)];
+
+            for (int i = 0; i < notes.Length; i++)
+            {
+                var start = Scale(i);
+
+                if (notes[i] == null || notes[i].IsEmpty || start >= newNotes.Length)
+                    continue;
+
+                var note = notes[i].Clone();
+
+                if (note.IsMusical)
+                {
+                    var release = note.HasRelease ? Scale(i + note.Release) - start : 0;
+
+                    note.Duration = Math.Max(Scale(i + note.Duration) - start, 1);
+                    note.Release  = release > 0 && note.Duration > 1 ? Math.Min(release, note.Duration - 1) : 0;
+                }
+
+                var other = newNotes[start];
+
+                if (other != null)
+                {
+                    if (!other.IsMusicalOrStop && note.IsMusicalOrStop)
+                        Utils.Swap(ref note, ref other);
+
+                    for (int fx = 0; fx < Note.EffectCount; fx++)
+                    {
+                        if (note.HasValidEffectValue(fx) && !other.HasValidEffectValue(fx))
+                            other.SetEffectValue(fx, note.GetEffectValue(fx));
+                    }
+
+                    note = other;
+                }
+
+                newNotes[start] = note;
+            }
+
+            return newNotes;
+        }
+
+        private void StretchSelection(int num, int den)
+        {
+            var notes = StretchNotes(GetSelectedNotes(), num, den);
+            var min = selectionMin;
+            var maxLength = Song.GetPatternStartAbsoluteNoteIndex(Song.Length) - min;
+            var newLength = Math.Min(notes.Length, maxLength);
+
+            // When it gets shorter, what's left of the old notes is deleted.
+            Array.Resize(ref notes, Math.Min(Math.Max(notes.Length, selectionMax - min + 1), maxLength));
+
+            ReplaceNotes(notes, min, true);
+            SetSelection(min, min + newLength - 1);
+        }
+
+        private ContextMenuOption CreateStretchMenu()
+        {
+            var factors = new[] { (4, 1), (3, 1), (2, 1), (3, 2), (2, 3), (1, 2), (1, 3), (1, 4) };
+
+            return new ContextMenuOption("MenuExpandSelection", StretchSelectionContext, StretchSelectionTooltip, factors.Select(f =>
+                new ContextMenuOption(null, f.Item2 == 1 ? $"x {f.Item1}" : $"x {f.Item1}/{f.Item2}", () => { StretchSelection(f.Item1, f.Item2); })).ToArray());
         }
 
         private void TransposeNotes(int amount)
@@ -6153,7 +6247,7 @@ namespace FamiStudio
 
             if (GetLocationForCoord(e.X, e.Y, out var mouseLocation, out byte noteValue))
             {
-                if (mouseLocation.PatternIndex >= Song.Length)
+                if (mouseLocation.PatternIndex >= Song.Length || left && IsInTopMargin(e.Y))
                     return true;
 
                 var channel = Song.Channels[editChannel];
@@ -7112,6 +7206,7 @@ namespace FamiStudio
                 if (IsNoteSelected(mouseLocation))
                 {
                     opt.Add(new ContextMenuOption("MenuDeleteSelection", DeleteSelectedNotesContext, () => { DeleteSelectedNotes(); }));
+                    opt.Add(CreateStretchMenu());
                 }
 
                 if (note != null)
@@ -7138,6 +7233,9 @@ namespace FamiStudio
                             menu.Add(new ContextMenuOption("MenuReplaceSelection", ReplaceSpecificInstrumentContext.Format(note.Arpeggio?.Name ?? ArpeggioNoneContext, App.SelectedArpeggio?.Name ?? ArpeggioNoneContext), () => { ReplaceSelectionArpeggio(App.SelectedArpeggio, new Point(x, y), note.Arpeggio); }));
                         if (note.Instrument != null)
                             menu.Add(new ContextMenuOption("MenuEyedropper", MakeInstrumentCurrentContext, () => { Eyedrop(note); }));
+
+                        if (IsNoteSelected(mouseLocation))
+                            menu.Add(CreateStretchMenu());
 
                         var factor = GetBestSnapFactorForNote(noteLocation, note);
                         if (factor >= 0)
@@ -10068,9 +10166,14 @@ namespace FamiStudio
             return false;
         }
 
+        private bool IsInTopMargin(int y)
+        {
+            return y + scrollY - headerAndEffectSizeY < topMarginSizeY;
+        }
+
         private bool GetNoteValueForCoord(int x, int y, out byte noteValue)
         {
-            var rawNoteValue = ((y - headerAndEffectSizeY) + scrollY) / noteSizeY;
+            var rawNoteValue = ((y - headerAndEffectSizeY) + scrollY - topMarginSizeY) / noteSizeY;
             noteValue = (byte)(NumNotes - Utils.Clamp(rawNoteValue, 0, NumNotes - 1));
 
             // Allow to go outside the window when a capture is in progress.
@@ -10086,7 +10189,7 @@ namespace FamiStudio
                 absoluteNoteIndex = SnapNote(absoluteNoteIndex);
 
             location = Song.AbsoluteNoteIndexToNoteLocation(absoluteNoteIndex);
-            noteValue = (byte)(NumNotes - Utils.Clamp((y + scrollY - headerAndEffectSizeY) / noteSizeY, 0, NumNotes));
+            noteValue = (byte)(NumNotes - Utils.Clamp((y + scrollY - headerAndEffectSizeY - topMarginSizeY) / noteSizeY, 0, NumNotes));
 
             return (x > pianoSizeX && x < width && y > headerAndEffectSizeY && location.PatternIndex < Song.Length);
         }

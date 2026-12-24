@@ -1,0 +1,7 @@
+##### dma
+  CPU : 439,999 Hz, PCM level before / after the DPCM starts : 12725 / 12721
+        $4030 : frame 0: $08
+  DMA : 439,999 Hz, PCM level before / after the DPCM starts : 12725 / 32
+        $4030 : frame 0: $18, frame 190: $08
+ 1->1 2->17 16->17 17->17 18->33 4080->4081 4081->4081 4082->4082 4098->4098 4099->4114 10000->10003  (DMA lengths, transfers of 16 n + 1 bytes, 4081 max)
+      (952 ms)

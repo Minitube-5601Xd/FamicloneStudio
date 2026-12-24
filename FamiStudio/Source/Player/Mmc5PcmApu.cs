@@ -69,7 +69,6 @@ namespace FamiStudio
 
         public int  Dac => dac;
         public int  Mode => mode;
-        public bool IrqTripped => irqTripped;
         public bool IsPlaying => stream.Active;
 
         private const double StepLevel = DmcFullScaleLevel / 127.0;

@@ -1,0 +1,5 @@
+##### vt32rom
+  1896 samples of the ROM in the chip of the app : 1895 play until the end, 1863 end within 30 of 0
+      (17334 ms)
+##### vt32.bin
+      (0 ms)

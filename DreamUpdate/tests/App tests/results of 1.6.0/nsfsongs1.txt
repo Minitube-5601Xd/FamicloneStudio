@@ -1,0 +1,11 @@
+##### nsfsongs1
+  Lagrange Point.nsfe : 2 songs, 2 sound the same as alone (max difference 0). Same order: True. Instruments 14 instead of 14, samples 1 instead of 1
+      the last and the first: True; the same one twice: "Theme of Isis (Opening) (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  Mega Man 10.nsfe : 2 songs, 2 sound the same as alone (max difference 0). Same order: True. Instruments 11 instead of 18, samples 5 instead of 6
+      the last and the first: True; the same one twice: "King Of Blades - CV3 (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+  Shovel Knight.nsfe : 2 songs, 2 sound the same as alone (max difference 0). Same order: True. Instruments 6 instead of 8, samples 0 instead of 0
+      the last and the first: True; the same one twice: "Strike the Earth! (Plains of Passage) (2)"; one that doesn't exist: nothing; none: nothing
+      saved and opened again: True
+      (5503 ms)

@@ -1,0 +1,15 @@
+1896 samples, 14121623 bytes. 150 of them have 00 FF inside, so 00 FF is not the end. Fewest zeros before the last FF : 2
+  57 steps (up to 1552)                ends within 30 of 0 : 1862 of 1896, half of them within 2
+  55 steps (up to 1282)                ends within 30 of 0 : 1121 of 1896, half of them within 12
+  56 steps (up to 1411)                ends within 30 of 0 : 1342 of 1896, half of them within 4
+  58 steps (up to 1707)                ends within 30 of 0 : 1475 of 1896, half of them within 4
+  59 steps (up to 1878)                ends within 30 of 0 : 1480 of 1896, half of them within 4
+  89 steps (up to 32767)               ends within 30 of 0 : 1463 of 1896, half of them within 4
+  57 steps, index 2 4 6 8 like IMA     ends within 30 of 0 :  23 of 1896, half of them within 1065
+  57 steps, low nibble first           ends within 30 of 0 :  29 of 1896, half of them within 766
+  57 steps, 11 bits                    ends within 30 of 0 : 348 of 1896, half of them within 99
+  57 steps, 13 bits                    ends within 30 of 0 : 1487 of 1896, half of them within 7
+
+real	0m23.243s
+user	0m0.015s
+sys	0m0.000s

@@ -1,8 +1,50 @@
-# FamiStudio: Dream Update - versions
+# FamicloneStudio - versions
+
+Until 1.5.4 its name was FamiStudio: Dream Update.
 
 Based on FamiStudio 4.5.5. Made throughout December 2026.
 
 The second number goes up with new chips, and the third one with improvements and fixes.
+
+## 1.6.0
+
+New name, new logo, 2 more chips, and a lot of small things that people asked for in FamiStudio.
+
+- The app is now called FamicloneStudio. It's still an unofficial FamiStudio fork, and it keeps your settings and opens all your projects.
+- New logo, also in the small icons of the window and the taskbar.
+
+### Chips
+
+- New chip: TI TSP50C04, or LPC-D6. It's the Mandarin voice of the Subor V and the SB-97, two Famiclones with a keyboard. It was missing the shape of its pulse, and it was hidden in the manual all along. Checked with captures of a real SB-97 (0.94 to 0.99 alike).
+- New chip: UMC UM5100, the voices of a bootleg of Moero!! Pro Yakyuu. It's like the DPCM of the NES, 1 bit per sample, but its steps grow and shrink. It wasn't in 1.5.4 because 3 things weren't known. Its voice ROM answered most of them. It's still less proven than the others, because nobody has recorded that cartridge.
+- The ADPCM of the VT32 is corrected, with 1,896 samples from the ROM of a Lexibook console. It was the weakest chip. Its table has 57 steps and not 89, and 1,862 samples now end in silence like they should. Your samples change very little.
+- The speech chip of the Asder PC-95 is now checked with its whole cartridge: 1,074 words, 0 wrong. Before, it was worked out from only one. It sounds the same as before.
+- Research: the TV Pump Active has normal NES sound.
+
+### Asked for in FamiStudio
+
+The number is the one of its issue in the [GitHub of FamiStudio](https://github.com/BleuBleu/FamiStudio/issues).
+
+- Hear the stereo while you compose. Right click on a channel of the sequencer > "Stereo Panning...". The export uses the same positions ([#187](https://github.com/BleuBleu/FamiStudio/issues/187), [#451](https://github.com/BleuBleu/FamiStudio/issues/451)).
+- Import several songs from an NSF at once, with their real lengths. They share the instruments and the samples ([#159](https://github.com/BleuBleu/FamiStudio/issues/159), [#445](https://github.com/BleuBleu/FamiStudio/issues/445)).
+- Export every song to its own WAV, MP3 or OGG: "All the songs (1 file each)" ([#398](https://github.com/BleuBleu/FamiStudio/issues/398), [#461](https://github.com/BleuBleu/FamiStudio/issues/461)).
+- Stretch the selected notes: x2, x3, x1/2 and more. Right click on the selection > "Stretch Selection" ([#182](https://github.com/BleuBleu/FamiStudio/issues/182)).
+- Save one instrument to a file: right click on it > "Save Instrument to File..." ([#387](https://github.com/BleuBleu/FamiStudio/issues/387)).
+- The highest note isn't hidden under the icons of the effects anymore ([#379](https://github.com/BleuBleu/FamiStudio/issues/379)).
+- A double click with a key held doesn't write 2 notes ([#430](https://github.com/BleuBleu/FamiStudio/issues/430)).
+
+### Faster and smaller
+
+- Exporting the channels apart, in stereo or as a video is up to 17 times faster in songs with many chips. The sound is exactly the same.
+- The download is a third smaller: 48 MB, instead of 75. It doesn't include the parts of .NET that the app never uses.
+- Almost 900 lines of repeated or unused code are gone.
+
+### Fixed
+
+- The drums of an imported NSF could start too loud or too quiet. Also from the original.
+- 2 windows exporting at the same time broke each other's files. Also from the original.
+- The update check looked at the original FamiStudio, so one day it would have told you to "update" to a version without these chips. Now it looks at FamicloneStudio.
+- The title of the window and the welcome message show the version of FamicloneStudio, not the one of FamiStudio.
 
 ## 1.5.4
 

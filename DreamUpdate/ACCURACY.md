@@ -1,7 +1,7 @@
-# FamiStudio: Dream Update - how faithful is each chip?
+# FamicloneStudio - how faithful is each chip?
 
-For the Dream Update 1.5.4. Nothing was tested on a real console. Each result says what it was compared with, and that is as far as the claim goes.
-What does come from real hardware is data and recordings that other people made: Asder PC-95, M50805, 3-bit ADPCM, WR550400, 4-bit DAC (City Fighter IV), VT32, VT369, MSM6585 and uPD7756C. Most are YouTube videos, so they are compressed, and there is only one or a few
+For FamicloneStudio 1.6.0. Nothing was tested on a real console. Each result says what it was compared with, and that is as far as the claim goes.
+What does come from real hardware is data and recordings that other people made: Asder PC-95, LPC-D6, M50805, 3-bit ADPCM, WR550400, 4-bit DAC (City Fighter IV), VT32, VT369, MSM6585 and uPD7756C. Most are YouTube videos, so they are compressed, and there is only one or a few
 consoles of each. When something matches an emulator, we say "emulator", because that doesn't prove it matches the chip.
 The status of every NES chip, also the ones that are not in FamiStudio: `CHIPS.md`.
 
@@ -16,13 +16,15 @@ The status of every NES chip, also the ones that are not in FamiStudio: `CHIPS.m
 | uPD7756C / 7755C (corrected) | 5 recordings of real cartridges for the speed, the timing and the filter. NEC's manual for the start. MAME for the decoder | Speed within 0.3%, clock without pauses, like the real one | Faithful, and better than MAME in the timing |
 | MSM6585 (corrected) | A recording of a Rinco Talkman for the speed and the filter. Documents for the decoder | Speed within 0.5%. No filter, like the Talkman. The optional filter: within 0.8 dB of OKI's graph | Faithful to the documents |
 | VT369 ADPCM | Real music and the real sound program of a 240-in-1 console, the program of Zuma, Furbtendulator, and recordings of MiWi and Reactor consoles | Decoder confirmed with 194,400 real samples. Mixing: 480,000 ticks, 0 different. Both speeds found in real consoles, and a third one in a PAL console | Faithful to the dump. The decoder was never compared with the sound of a console |
-| VT32 | The sound program of a real console, recordings of 3 others, and Furbtendulator's rules | Speeds within 0.01% on the cleanest recording. 1,159,024 values, 0 different | PCM: faithful, and better than the emulators. ADPCM: only from an emulator |
-| M50805 (Bandai) | Recordings of the real chip (Sean Riddle) | Correlation 0.991-0.999, SNR 17.5-26.4 dB, half of the samples exactly equal | Very close, not bit-exact |
+| VT32 (ADPCM corrected) | The sound programs of 2 real consoles, recordings of 3 others, and 1,896 ADPCM samples from the ROM of a Lexibook | Speeds within 0.01% on the cleanest recording. 1,862 of the 1,896 samples end in silence, like they should (with the rules of the emulators, 1,480 at most) | Faithful, and better than the emulators. Its ADPCM was checked with data, not with a recording |
+| M50805 (Bandai) | Recordings of the real chip (Sean Riddle) | Correlation 0.991-0.999, SNR 17.5-26.4 dB, half of the samples exactly equal, 4 of 5 within 1 step of the DAC | Very close: only the rounding is missing |
 | M50805, circuit of the cartridge | 2 recordings of real cartridges | 0.88 alike in the first one, on average (chip alone: 0.66). 0.84 in the second (chip alone: 0.70) | Much closer than before, not perfect. Its loudness is measured |
 | 3-bit ADPCM | The sounds of the NJ033 cartridge, a recording of a real console, and Furbtendulator's rules | 25 of 41 sounds end at exactly 0; with any number of the table changed by 1, 12 or less. Clock measured | Decoder and speed: faithful. Loudness: unknown |
 | 4-bit DAC (City Fighter IV) | The drawing of the board, and a video of a real cartridge in 2 Famicoms | Speed: 3,605 Hz, between the 3,599 and 3,612 of the 2 consoles. Levels and filter within 0.03 dB of the calculation | Faithful. The capacitor is measured, but not exact |
 | TMS5220 (LPC-PE) | The code of MAME | 1,328,400 samples, 0 different | As faithful as MAME. Not compared with a real cartridge |
-| Asder PC-95 (its name is unknown) | The wires of the real chip while it says "apple" | 23.5 dB from the real chip, running alone from the bits. 390 words read and written again, 0 different | Very close, but proved with a single word. Loudness: unknown |
+| Asder PC-95 (its name is unknown) | The wires of the real chip while it says "apple", and the whole ROM of the cartridge | 23.5 dB from the real chip, running alone from the bits. 1,074 words of the ROM, 27,730 frames, 0 wrong | Very close. Loudness: unknown |
+| TSP50C04, or LPC-D6 (new) | The program printed in the manual of Texas Instruments, the ROM of a Subor V, and captures of a real SB-97 | 1,272 messages, the same as in a second version written apart. 0.94 to 0.99 alike to the 4 captures | Very close for the voice. Its noise is another one. Loudness: unknown |
+| UM5100 (new) | Its voice ROM against a recording of the original game, and a second decoder written apart | 8 of 16 voices found, all at 20,260 to 20,288 bits per second. 4 equal bits: 95% sure. 0.00014 from the second decoder | The least proven one. There is no recording of the cartridge |
 | DRIPGAME | The document of its designer | 8 of 8 rates right, volumes exact | Faithful to the document. Loudness: unknown |
 
 ## YM2413 (OPLL): 9 FM channels, 15 original instruments, 5 drums
@@ -62,7 +64,7 @@ Folder: `tests/MMC5 PCM in NSF and ROM` (`results.txt`).
 
 ## WR550400 and WR550402
 
-Tests: `App tests`, mode `wr`, and `tests/WR550400 and WR550402 vs the real chips`. Notes: `research` folder.
+Tests: `App tests`, mode `wr`, and `tests/WR550400 and WR550402 vs the real chips`. Notes: `research`.
 
 - Both ROMs were rebuilt from the captures of the pins. Played in FamiStudio: 602,506 values compared, 0 different.
 - The proof doesn't need any emulator: with the right rules, every ramp and every voice ends at exactly 2048 or exactly 0. With other rules, they miss by hundreds.
@@ -109,7 +111,7 @@ Test: `App tests`, mode `vt32`. Notes: `research/VT32 findings.md`.
 - Corrected in 1.4.1. 3 real consoles play channel 1 at 16,727 Hz and channel 2 at 15,980 Hz. The emulators, and FamiStudio 1.4.0, used 16,124 Hz for both.
   The program of a 4th console (NX-85) shows why: each channel has its own speed register. Scripts and numbers: `tests/VT32 vs a real console`.
 - 2 channels, 4-bit ADPCM or 8-bit PCM. Tuning within 0.10 cents. Speech at 16 kHz: 24 dB in ADPCM, 44 dB in PCM.
-- The ADPCM mode is now the weakest evidence of all the chips: it comes from one emulator author's work, and no program that uses it was found. We searched all the dumps again for 1.5.0, also with scrambled programs.
+- The ADPCM was corrected in 1.6.0 with the dump of a Lexibook console: its table has 57 steps, not 89, and the end mark is $00 $00 $FF. The proof needs no emulator: the samples start in silence, and with the right rules they come back to it. Script: `adpcm_rules.py`.
 
 ## M50805
 
@@ -125,7 +127,7 @@ Notes: `research/M50805 findings.md`.
 
 ## Asder PC-95
 
-Tests: `App tests`, modes `v154`, `asder` and `asdervoices`, and `tests/Asder PC-95 speech chip`. Notes: `research` folder. Listen: the demos "Daisy Bell" and "Paper Boats".
+Tests: `App tests`, modes `v154`, `asder` and `asdervoices`, and `tests/Asder PC-95 speech chip`. Notes: `research`. Listen: the demos "Daisy Bell" and "Paper Boats".
 
 - What changed since 1.5.3: the chip has a digital filter before its output pins, and it cuts the decimals of its multiplications. With both, the decoder went from 12.6 dB to 23.5. An error of 23.5 dB is 1/15 of the voice.
 - The converter: Windows understands 56 of 60 digits, and the spectrum is at 4.25 dB from the original voice (TMS5220: 55 and 4.52. M50805: 54 and 5.69). It's the best one, but with 60 digits the difference is too small to be sure.
@@ -133,16 +135,37 @@ Tests: `App tests`, modes `v154`, `asder` and `asdervoices`, and `tests/Asder PC
 - Its voice starts 43 ms after the note. The chip needs a complete frame before it can speak.
 - What isn't known: the pulse volumes 14 and 15 (that word doesn't have them, so FamiStudio never uses them), what the chip has inside before the first frame, the amplifier of the board, and how loud it is next to the music.
 
+- New in 1.6.0: the 1,074 words of the Korean cartridge, all in this format without one wrong frame. 4 of them (apple, rides, the, flower) also match a second recording of the console, between 0.62 and 0.82.
+
+## LPC-D6 (TSP50C04)
+
+Tests: `App tests`, mode `d6`, and `tests/Subor V speech (LPC-D6)`. Notes: `research`.
+
+- Everything comes from the program that Texas Instruments printed in the manual: the tables, the pulse and how the frames blend.
+- krzysiobal's captures of a real SB-97 have one word in Mandarin, the "2". Out of the 1,272 messages of the ROM it's the only one that fits. The logic analyzer is 0.99 alike, and the 3 captures of the oscilloscope 0.99, 0.98 and 0.94.
+- The speed was measured there too: 10,150 samples per second. The manual says 10,000.
+- The converter: the shape of the spectrum is 2.7 dB from the original voice, with 164 bytes per second. In the same test (5 voices) the TMS5220 gives 3.2, with 113 bytes.
+- What isn't known: its noise (for F, S and T), how it rounds inside, and how loud it is. And it's only one word.
+
+## UM5100
+
+Test: `App tests`, mode `um`, and `tests/UM5100 vs its voice ROM`. Notes: `research`.
+
+- The voices of the pirate cartridge were recorded from the original game. Comparing both gives the speed of the voices and how many equal bits make the steps grow. It says nothing about the cartridge itself, that nobody recorded.
+- The rest comes from the datasheet and from the parts of the board: the step grows and shrinks in 1 ms, and the filter is 1,539 Hz, two times.
+- The converter: 12.5 dB from the original voice at 20,276 bits per second, 9.7 dB at 9,897. It's 1 bit per sample, so don't expect clean sounds.
+- What isn't known: if it's 4 equal bits or 3 (95% against 5%), the exact speeds of the cartridge, the smallest step, and how loud it is.
+
 ## DRIPGAME
 
-Test: `App tests`, mode `v154`. Notes: `research` folder. Listen: the demo "Daisy Bell".
+Test: `App tests`, mode `v154`. Notes: `research`. Listen: the demo "Daisy Bell".
 
 - The volume isn't a multiplication: the chip turns each sample on and off very fast. What you hear is the average, and it matches the document exactly. Volume 0 is 1/16, not silence.
 - Not compared with a real one or with an emulator.
 
 ## 4-bit DAC (City Fighter IV)
 
-Tests: `App tests`, mode `v153`, and `tests/City Fighter IV vs real consoles`. Notes: `research` folder.
+Tests: `App tests`, mode `v153`, and `tests/City Fighter IV vs real consoles`. Notes: `research`.
 
 - The 4 resistors give 16 levels that aren't even, and a capacitor rounds them. The best match in the 2 Famicoms is a cut between 1.6 and 2.8 kHz. FamiStudio uses 1.84.
 - What it doesn't do: the real cartridge turns the music down to 3 - 5% of its volume. In FamiStudio you do that in the mixer, if you want it.
@@ -150,7 +173,7 @@ Tests: `App tests`, mode `v153`, and `tests/City Fighter IV vs real consoles`. N
 
 ## TMS5220 (LPC-PE)
 
-Tests: `App tests`, modes `tmsdump` and `tmsvoices`, `tests/TMS5220 vs MAME` and `M50805 voice test`. Notes: `research` folder.
+Tests: `App tests`, modes `tmsdump` and `tmsvoices`, `tests/TMS5220 vs MAME` and `M50805 voice test`. Notes: `research`.
 
 - 23 voices and 300 phrases with random bits, against the functions of MAME as they are: 0 different samples.
 - The converter is new: Windows understands 55 of 60 digits. Its spectrum is at 4.5 dB from the original voice. The M50805 is at 5.7.
@@ -169,9 +192,21 @@ Tests: `App tests`, mode `adpcm3`, and `tests/3-bit ADPCM vs a real console`. No
 
 - The 43 projects that come with FamiStudio were exported with the original version and with this one: NSF, ROM, WAV, assembly, text
   and register dumps. 282 files, 0 different. The 10 reference files of FamiStudio's own unit tests match too.
-- The last versions were also compared with the one before, with older songs and, in 1.5.4, with 20,000 random mixes of chips. Only the chips that were corrected on purpose sound different.
+- 1.6.0 against 1.5.4, with an older song and the demos: the same sound, except in a song that uses the ADPCM of the VT32, that was corrected. It changes very little (0.99995 alike).
+- The smaller ZIP: the same exports, byte by byte, and the same results in all the tests.
+- Every version was also compared with the one before, with older songs and, in 1.5.4, with 20,000 random mixes of chips. Only the chips that were corrected on purpose sound different.
 - Fixed in 1.5.4: from the command line, the channels after number 24 were silent. The original FamiStudio does it too. Now it's the same as the app, and there is a test for it.
 - The 259 sound engine binaries of the original FamiStudio are byte-identical. The PCM ones are 20 new files.
+
+## The new functions of 1.6.0
+
+Tests: `App tests`, modes `stereo0` to `2`, `onechip0` to `3`, `nsfsongs0` to `2`, `manysongs`, `saveinst`, `nsfdmc`, `regrows`, `update` and `ui160`.
+
+- Channels apart, faster: 163 channels of 15 demos exported alone, 0 different samples. "Paper Boats" takes 0.4 seconds instead of 7.1.
+- Stereo while composing: the same as the exported file in all the demos except 2. When many channels of the VT02 or the UM5100 are in the same position, you hear the mix of the console, that isn't a perfect sum. The export adds each channel on its own, like FamiStudio always did.
+- Several songs of an NSF: 28 songs of 12 files sound the same as when you import them one by one.
+- Save an instrument: 110 of 110 come back the same.
+- Stretch a selection: notes, releases, effects and undo, checked with 5 cases.
 
 ## Not tested
 

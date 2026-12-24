@@ -1,6 +1,6 @@
-# Licenses of other people's code in the Dream Update
+# Licenses of other people's code in FamicloneStudio
 
-FamiStudio is by BleuBleu, MIT license (see `LICENSE`). The changes of the Dream Update have the same license. These parts were adapted from other projects:
+FamiStudio is by BleuBleu, MIT license (see `LICENSE`). The changes of FamicloneStudio have the same license. These parts were adapted from other projects:
 
 | File | From | Copyright | License |
 |---|---|---|---|

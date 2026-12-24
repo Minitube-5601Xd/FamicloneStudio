@@ -20,6 +20,11 @@ Solved, and in FamiStudio since 1.5.4. See `Asder PC-95 research`.
 - UM5100: it has its own folder now, with its datasheet and the drawing of its board.
 - Air Blaster 14-in-1 ([mapper 600](https://www.nesdev.org/wiki/NES_2.0_Mapper_600)): a chip of effects. The game writes a number in $4026, bits 2 to 7.
   It's a separate chip: the [console itself](https://www.nesdev.org/wiki/UM6576/UM6578) (UM6578) only has the normal NES sound.
+  There is a real recording: [the video of pyrite](https://www.youtube.com/watch?v=NKHdu0a4PAg) (the logo at the start, 99 Layers, and Shark from 1:58 to 3:47). Measured in it:
+  - It plays 6,276 samples per second, with no filter. Each step of its DAC can be seen, so the sounds can be recovered almost clean.
+  - The jumps between steps have all sizes, so it isn't a coarse DAC of 4 or 5 bits. The bottom of the wave is cut flat, maybe by a transistor of the board.
+  - About 12 sounds are repeated in the video, and there are some more that we only found once.
+  - Not known: the name of the chip, and how it stores the sounds (PCM or ADPCM). That needs a dump, so it isn't in the app.
 
 ## Dumps that were checked
 

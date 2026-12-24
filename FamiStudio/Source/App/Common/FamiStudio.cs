@@ -4,7 +4,9 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 #if !FAMISTUDIO_ANDROID
@@ -917,7 +919,9 @@ namespace FamiStudio
         private void InitProject()
         {
             StopRecording();
-            ShutdownAudioPlayers(songStream != null && songStream.Stereo != project.OutputsStereoAudio);
+            ShutdownAudioPlayers(
+                (songStream != null && songStream.Stereo != SongOutputsStereo) ||
+                (instrumentStream != null && instrumentStream.Stereo != project.OutputsStereoAudio));
 
             StaticProject = project;
             song = project.Songs[0];
@@ -1331,55 +1335,38 @@ namespace FamiStudio
             ProjectExplorer.LayoutChanged();
         }
 
+    #if !FAMISTUDIO_MOBILE
+        // FamicloneStudio : looks at the releases of this version, and not at the ones of the original FamiStudio.
+        private const string LatestReleaseUrl = "https://api.github.com/repos/Minitube-5601Xd/FamiStudio-Dream-Update/releases/latest";
+
+        // The tags end with the version, like "dream-1.5.4". The release must have a file for this system.
+        private static bool IsNewRelease(string json, string currentVersion, string platform, out string version, out string url)
+        {
+            var release = JsonDocument.Parse(json).RootElement;
+
+            version = Regex.Match(release.GetProperty("tag_name").GetString(), @"\d+(\.\d+)+$").Value;
+            url     = release.GetProperty("html_url").GetString();
+
+            return Version.TryParse(version, out var v) && v > Version.Parse(currentVersion) &&
+                release.GetProperty("assets").EnumerateArray().Any(a => a.GetProperty("name").GetString().Contains(platform, StringComparison.OrdinalIgnoreCase));
+        }
+
         private void CheckForNewRelease()
         {
-        #if !FAMISTUDIO_MOBILE
             try
             {
                 using (var client = new HttpClient())
                 {
-                    client.BaseAddress = new Uri("https://api.github.com/repos/BleuBleu/FamiStudio/releases/latest");
-                    client.DefaultRequestHeaders.UserAgent.ParseAdd("FamiStudio");
-                    var response = client.GetAsync("").Result;
-                    if (response.IsSuccessStatusCode)
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("FamicloneStudio");
+
+                    var json = client.GetStringAsync(LatestReleaseUrl).Result;
+                    var platform = Platform.IsWindows ? "win" : (Platform.IsMacOS ? "macos" : "linux");
+
+                    if (IsNewRelease(json, AboutDialog.ProductVersion, platform, out var version, out var url))
                     {
-                        var json = response.Content.ReadAsStringAsync().Result;
-                        var release = JsonSerializer.Deserialize<dynamic>(json, new JsonSerializerOptions { Converters = { new DynamicJsonConverter() } });
-
-                        newReleaseString = release["tag_name"].ToString();
-                        newReleaseUrl = release["html_url"].ToString();
-
-                        var appVersion = Utils.SplitVersionNumber(Platform.ApplicationVersion, out var betaNumber);
-                        var versionComparison = string.Compare(newReleaseString, appVersion, StringComparison.OrdinalIgnoreCase);
-                        var newerVersionAvailable = versionComparison > 0;
-
-                        if (betaNumber > 0)
-                        {
-                            // If we were running a development version, but an official version of 
-                            // the same number appears on GitHub, prompt for update.
-                            if (!newerVersionAvailable && versionComparison == 0)
-                            {
-                                newerVersionAvailable = true;
-                            }
-                        }
-
-                        // Assume > alphabetical order means newer version.
-                        if (newerVersionAvailable)
-                        {
-                            // Make sure this release applies to our platform (eg. a hotfix for macos should not impact Windows).
-                            var assets = release["assets"];
-                            foreach (var asset in assets)
-                            {
-                                var name = (string)asset["name"];
-                                var token = Platform.IsWindows ? "win" : (Platform.IsMacOS ? "macos" : "linux");
-
-                                if (name != null && name.ToLower().Contains(token))
-                                {
-                                    newReleaseAvailable = true;
-                                    break;
-                                }
-                            }
-                        }
+                        newReleaseString = version;
+                        newReleaseUrl = url;
+                        newReleaseAvailable = true;
                     }
                 }
             }
@@ -1387,8 +1374,8 @@ namespace FamiStudio
             {
             }
             newReleaseCheckDone = true;
-        #endif
         }
+    #endif
 
         private void InitializeAutoSave()
         {
@@ -1500,14 +1487,13 @@ namespace FamiStudio
                 if (newReleaseAvailable)
                 {
                     newReleaseAvailable = false;
-                    Platform.ShowToast(window, NewVersionToast.Format(newReleaseString), true, () => Platform.OpenUrl("http://www.famistudio.org"));
+                    Platform.ShowToast(window, NewVersionToast.Format(newReleaseString), true, () => Platform.OpenUrl(newReleaseUrl));
                 }
                 else if (Settings.NewVersionCounter > 0)
                 {
-                    var version = Utils.SplitVersionNumber(Platform.ApplicationVersion, out _);
-                    Platform.ShowToast(window, NewVersionWelcome.Format(version), true, () =>
+                    Platform.ShowToast(window, NewVersionWelcome.Format($"{AboutDialog.ProductName} {AboutDialog.ProductVersion}"), true, () =>
                     {
-                        Platform.OpenUrl(Utils.GetReleaseUrl(Platform.ApplicationVersion));
+                        Platform.OpenUrl(AboutDialog.ChangelogUrl);
                         Settings.NewVersionCounter = 0;
                         Settings.Save();
                     });
@@ -1549,8 +1535,8 @@ namespace FamiStudio
             if (!string.IsNullOrEmpty(project.Filename))
                 projectFile = System.IO.Path.GetFileName(project.Filename);
 
-            var version = Utils.SplitVersionNumber(Platform.ApplicationVersion, out var betaNumber);
-            var title = $"FamiStudio: Dream Update ({version}) - {projectFile}";
+            Utils.SplitVersionNumber(Platform.ApplicationVersion, out var betaNumber);
+            var title = $"{AboutDialog.ProductName} {AboutDialog.ProductVersion} - {projectFile}";
 
             if (betaNumber > 0)
                 title += $" - BETA {betaNumber} - DEVELOPMENT VERSION DO NOT DISTRIBUTE!";
@@ -1639,12 +1625,12 @@ namespace FamiStudio
 
             if (songStream == null)
             {
-                songStream = Platform.CreateAudioStream(Settings.AudioAPI, NesApu.EmulationSampleRate, project.OutputsStereoAudio, Settings.AudioBufferSize);
+                songStream = Platform.CreateAudioStream(Settings.AudioAPI, NesApu.EmulationSampleRate, SongOutputsStereo, Settings.AudioBufferSize);
                 if (songStream == null)
                     DisplayNotification(AudioStreamError, true, true);
             }
 
-            songPlayer = new SongPlayer(songStream, palPlayback, NesApu.EmulationSampleRate, project.OutputsStereoAudio, Settings.NumBufferedFrames);
+            songPlayer = new SongPlayer(songStream, palPlayback, NesApu.EmulationSampleRate, project.OutputsStereoAudio, Settings.NumBufferedFrames, Settings.StereoPreview);
             songPlayer.AccurateSeek = Settings.AccurateSeek;
             songPlayer.SetMetronomeSound(metronome ? metronomeSound : null);
             songPlayer.SetSelectionRange(min, max);
@@ -2110,6 +2096,7 @@ namespace FamiStudio
                 lastPlayPosition = songPlayer.PlayPosition;
                 instrumentPlayer.ConnectOscilloscope(null);
                 songPlayer.ConnectOscilloscope(oscilloscope);
+                songPlayer.SetPanning(editedPanning ?? project.AudioExportConfig.GetPanning(song));
                 songPlayer.Start(song);
                 Platform.ForceScreenOn(true);
             }
@@ -2235,6 +2222,50 @@ namespace FamiStudio
                 ToolBar.MarkDirty();
                 PianoRoll.MarkDirty();
             }
+        }
+
+        private bool SongOutputsStereo => project.OutputsStereoAudio || Settings.StereoPreview;
+
+        // Hear the panning of the export dialog while editing.
+        public bool StereoPreview
+        {
+            get { return Settings.StereoPreview; }
+            set
+            {
+                if (value != Settings.StereoPreview)
+                {
+                    var wasPlaying = IsPlaying;
+                    var position = CurrentFrame;
+                    var mask = ChannelMask;
+                    var loop = LoopMode;
+                    var rate = PlayRate;
+
+                    StopSong();
+                    Settings.StereoPreview = value;
+                    RecreateAudioPlayers(true); // The stream of the song goes from mono to stereo, or back.
+
+                    if (songPlayer != null)
+                    {
+                        ChannelMask = mask;
+                        LoopMode = loop;
+                        PlayRate = rate;
+                        SeekSong(position);
+                        if (wasPlaying)
+                            PlaySong();
+                    }
+                }
+            }
+        }
+
+        // The panning that is being edited, null to go back to the one of the project. The song doesn't need to stop.
+        private int[] editedPanning;
+
+        public void PreviewPanning(int[] panning)
+        {
+            editedPanning = panning;
+
+            if (songPlayer != null && !songPlayer.SetPanning(panning ?? project.AudioExportConfig.GetPanning(song)) && songPlayer.IsPlaying)
+                SeekSong(songPlayer.PlayPosition);
         }
 
         public void ToggleMetronome()

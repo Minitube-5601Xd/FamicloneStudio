@@ -7,11 +7,11 @@ using Android.App;
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("FamiStudio")]
+[assembly: AssemblyTitle("FamicloneStudio")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("BleuBleu")]
-[assembly: AssemblyProduct("FamiStudio")]
+[assembly: AssemblyProduct("FamicloneStudio")]
 [assembly: AssemblyCopyright("Copyright © 2019-2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]

@@ -28,10 +28,6 @@ namespace FamiStudio
         protected const int ClockRateNTSC = 1789773; // Must match "Simple_Apu.cpp".
         protected const int ClockRatePAL  = 1662607;
 
-        // Small-signal level of one step of the 2A03 DMC DAC ($4011), in output units. This is
-        // the slope of the non-linear TND mixing at 0, the same formula as Simple_Apu.cpp.
-        public const double DmcStepLevel = 159.79 / 24329.0;
-
         // Full-scale level used for the chips whose loudness relative to the 2A03 isn't
         // documented (it depends on the board) : the same swing as the DMC going from 0 to 127.
         public const double DmcFullScaleLevel = 0.548;
@@ -138,6 +134,9 @@ namespace FamiStudio
             fifo.Clear();
         }
 
+        // A chip that isn't emulated still takes the writes, so that the other ones get theirs at the same time as always.
+        public bool Emulated { get; set; } = true;
+
         public void SetVolume(float vol)
         {
             volume = vol;
@@ -155,6 +154,12 @@ namespace FamiStudio
 
         public void EndFrame(int frameCycles, int numSamples, bool seeking)
         {
+            if (!Emulated)
+            {
+                events.Clear();
+                return;
+            }
+
             render = !seeking;
 
             foreach (var e in events)

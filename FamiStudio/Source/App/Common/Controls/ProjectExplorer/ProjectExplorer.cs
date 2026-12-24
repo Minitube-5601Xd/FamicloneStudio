@@ -183,6 +183,8 @@ namespace FamiStudio
         LocalizedString DuplicateConvertContext;
         LocalizedString ExportProcessedDmcDataContext;
         LocalizedString ExportSourceDataContext;
+        LocalizedString SaveInstrumentContext;
+        LocalizedString SaveInstrumentTooltip;
         LocalizedString ReplaceSampleContext;
         LocalizedString PasteRegisterValueContext;
         LocalizedString PropertiesArpeggioContext;
@@ -917,6 +919,9 @@ namespace FamiStudio
 
                         menu.Add(new ContextMenuOption("MenuDuplicate", DuplicateContext, () => { DuplicateInstrument(inst); }, ContextMenuSeparator.Before));
                         menu.Add(new ContextMenuOption("MenuReplace", ReplaceWithContext, () => { AskReplaceInstrument(inst); }, ContextMenuSeparator.After));
+
+                        if (Platform.IsDesktop)
+                            menu.Add(new ContextMenuOption("MenuSave", SaveInstrumentContext, SaveInstrumentTooltip, () => { SaveInstrument(inst); }));
 
                         if (App.Project.UsesAnyExpansionAudio)
                         {
@@ -2698,6 +2703,18 @@ namespace FamiStudio
             {
                 var filename = Platform.ShowOpenFileDialog("Open File", "All Instrument Files (*.fti;*.fms;*.txt;*.ftm;*.bti;*.opni)|*.fti;*.fms;*.txt;*.ftm;*.bti;*.opni|FamiTracker Instrument File (*.fti)|*.fti|BambooTracker Instrument File (*.bti)|*.bti|OPN Instrument File (*.opni)|*.opni|FamiStudio Files (*.fms)|*.fms|FamiTracker Files (*.ftm)|*.ftm|FamiTracker Text Export (*.txt)|*.txt|FamiStudio Text Export (*.txt)|*.txt", ref Settings.LastInstrumentFolder);
                 ImportInstrumentsAction(filename);
+            }
+        }
+
+        private void SaveInstrument(Instrument inst)
+        {
+            var filename = Platform.ShowSaveFileDialog("Save File", "FamiStudio Files (*.fms)|*.fms", ref Settings.LastInstrumentFolder);
+            if (filename != null)
+            {
+                App.BeginLogTask();
+                if (!new ProjectFile().Save(App.Project.CloneWithSingleInstrument(inst), filename))
+                    Log.LogMessage(LogSeverity.Error, $"Could not write the file {filename}.");
+                App.EndLogTask();
             }
         }
 

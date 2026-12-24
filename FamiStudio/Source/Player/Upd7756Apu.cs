@@ -46,7 +46,7 @@ namespace FamiStudio
     // ROM from your samples (see AdpcmEncoder.cs) : it is what the mask ROM of a chip made
     // for your game would contain. uPD7756C = 256 Kbit (32 KB) of ROM.
     // ------------------------------------------------------------------------------------
-    public class Upd7756Apu : ManagedExpansionApu
+    public class Upd7756Apu : SingleVoiceApu
     {
         public const int ChipClock = 640000;
         public const int RomSize     = 32768; // uPD7756C : 256 Kbit
@@ -63,9 +63,6 @@ namespace FamiStudio
         // (1344 clocks) of NEC's manual.
         private const int StateMachineStartClocks = 70 + 44 + 28 + 32 + 44 + 36 + 36 + 36;
         private const int SpeechStartClocks       = ChipClock * 21 / 10000;
-
-        private const int EventStartRom = -1;
-        private const int EventStop     = -2;
 
         private const int StateIdle        = 0;
         private const int StateDropDrq     = 1;
@@ -127,10 +124,7 @@ namespace FamiStudio
         private bool resetPin = true;
 
         private byte[] rom;
-        private bool loop;
-        private double nextClock; // CPU cycle (from the start of the frame) at which "clocksLeft" runs out.
         private double cpuCyclesPerClock;
-        private bool enabled = true;
 
         public Upd7756Apu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz)
         {
@@ -138,7 +132,6 @@ namespace FamiStudio
             Reset();
         }
 
-        public override int NumChannels => 1;
         public override bool IsRegister(int addr) => addr == RegPort || addr == RegControl;
 
         // Register viewer.
@@ -154,7 +147,7 @@ namespace FamiStudio
         // Size of the ROM with all the samples of the project, set by the player.
         public int  ProjectRomSize { get; set; }
 
-        protected override double CurrentLevel => enabled && state != StateIdle ? sample * (DmcFullScaleLevel / 512.0) : 0.0;
+        protected override double Level => state != StateIdle ? sample * (DmcFullScaleLevel / 512.0) : 0.0;
 
         protected override void ResetChip()
         {
@@ -164,7 +157,7 @@ namespace FamiStudio
             port = 0;
             startPin = true;
             resetPin = true;
-            nextClock = 0;
+            nextTick = 0;
         }
 
         // Same as upd775x_device::device_reset.
@@ -190,28 +183,7 @@ namespace FamiStudio
             drq = false;
         }
 
-        // Plays sample "index" of "romData" : what the game does, reset pulse, sample number
-        // on the port, then a pulse on /START.
-        public void StartSample(int time, byte[] romData, int index, bool loop)
-        {
-            PostEvent(time, EventStartRom, index | (loop ? 1 << 30 : 0), romData);
-        }
-
-        public void Stop(int time)
-        {
-            PostEvent(time, EventStop, 0, null);
-        }
-
-        public override void EnableChannel(int idx, bool enable)
-        {
-            if (enabled != enable)
-            {
-                enabled = enable;
-                ChangeLevelSilently();
-            }
-        }
-
-        private void Start()
+        private void StartPulse()
         {
             // Start on the falling edge of /START, when idle and not in reset.
             if (state == StateIdle && resetPin)
@@ -221,21 +193,27 @@ namespace FamiStudio
             }
         }
 
+        // A reset pulse, the number of the sample on the port ("param"), then a pulse on /START.
+        protected override void StartSample(int time, object sample, int param)
+        {
+            rom = (byte[])sample;
+            port = param & 0xff;
+            nextTick = time;
+            StartPulse();
+        }
+
+        protected override void StopSample()
+        {
+            loop = false;
+            DeviceReset();
+        }
+
         protected override void ApplyEvent(int time, int addr, int data, object obj)
         {
             switch (addr)
             {
-                case EventStartRom:
-                    rom = obj as byte[];
-                    loop = (data & (1 << 30)) != 0;
-                    port = data & 0xff;
-                    DeviceReset();
-                    nextClock = time;
-                    Start();
-                    break;
-                case EventStop:
-                    loop = false;
-                    DeviceReset();
+                default:
+                    base.ApplyEvent(time, addr, data, obj);
                     break;
                 case RegPort:
                     port = data & 0xff;
@@ -249,8 +227,8 @@ namespace FamiStudio
                     resetPin = newReset;
                     if (startPin && !newStart)
                     {
-                        nextClock = time;
-                        Start();
+                        nextTick = time;
+                        StartPulse();
                     }
                     startPin = newStart;
                     break;
@@ -414,28 +392,28 @@ namespace FamiStudio
 
         protected override void RunUntil(int time)
         {
-            while (state != StateIdle && nextClock + clocksLeft * cpuCyclesPerClock <= time)
+            while (state != StateIdle && nextTick + clocksLeft * cpuCyclesPerClock <= time)
             {
-                nextClock += clocksLeft * cpuCyclesPerClock;
+                nextTick += clocksLeft * cpuCyclesPerClock;
                 AdvanceState();
 
                 // The CPU notices that /BUSY went high and starts the sample again.
                 if (state == StateIdle && loop)
                 {
                     DeviceReset();
-                    Start();
+                    StartPulse();
                 }
 
-                SetOutput((int)nextClock, CurrentLevel);
+                SetOutput((int)nextTick, CurrentLevel);
             }
         }
 
         protected override void EndFrameChip(int frameCycles)
         {
             if (state != StateIdle)
-                nextClock -= frameCycles;
+                nextTick -= frameCycles;
             else
-                nextClock = 0;
+                nextTick = 0;
         }
     }
 }

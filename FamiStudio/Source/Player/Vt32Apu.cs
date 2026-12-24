@@ -15,18 +15,22 @@ namespace FamiStudio
     //   $4033 : bit 7 PCM, bit 6 ADPCM, bit 4 plays channel 1, bit 3 plays channel 2.
     //   $4014 : (read) the channels that are playing. $4037, $4038, $4039 stop them.
     //
-    // - ADPCM : IMA ADPCM, 4 bits per sample, high nibble first, with two differences. The value is
-    //   clamped to 12 bits, and the step index goes up by 1, 2, 4 or 6 (not 2, 4, 6 or 8).
-    //   The bytes $00 $FF end the sample.
+    // - ADPCM : IMA ADPCM, 4 bits per sample, high nibble first, with 3 differences. The value is
+    //   clamped to 12 bits, the step index goes up by 1, 2, 4 or 6 (not 2, 4, 6 or 8), and the table stops
+    //   at 1552, like the one of OKI. The bytes $00 $00 $FF end the sample.
     // - PCM : 8 bits, unsigned. $FF ends the sample.
     //
-    // There is no public datasheet of its sound. The registers and the decoder come from the reverse
-    // engineering work of NewRisingSun, in his Furbtendulator emulator (the VT32 page of the NESdev wiki is
-    // an older version of it, where $4031 / $4032 were thought to be volumes). This is a new implementation.
+    // There is no public datasheet of its sound. The registers come from the reverse engineering work of
+    // NewRisingSun, in the NintendulatorNRS emulator (the VT32 page of the NESdev wiki is an older version of it, where
+    // $4031 / $4032 were thought to be volumes), and of the author of Furbtendulator. This is a new implementation.
+    //
+    // The decoder was checked with the ADPCM samples in the ROM of a Lexibook console, that writes $50 to $4033 to play
+    // them. A sample starts and ends in silence, so with the right rules it must come back to 0 : 1862 of 1896 do. With the 89
+    // steps of IMA, or the 59 of the emulators, less than 1500 do.
     //
     // The rates are different from the emulators, which use $4032 for both channels. They come from the
     // sound driver of a VT32 console (NX-85) and were measured in recordings of 3 other ones, see
-    // "VT32 findings.md". Those games use PCM : the ADPCM mode hasn't been compared to a real console.
+    // "VT32 findings.md". Those games use PCM. Nobody has recorded a console that plays ADPCM.
     //
     // The addresses of the registers collide with the ones of the VT02 ($4031 to $4036), and both
     // can be used in the same project here, so the channels are driven by commands instead.
@@ -42,11 +46,9 @@ namespace FamiStudio
         public static readonly int[] Periods  = { 222, 160, 111, 84 };
         public const int DefaultRate = 2;
 
-        public const int MaxStepIndex = 88;
-
         public static readonly int[] IndexTable = { -1, -1, -1, -1, 1, 2, 4, 6 };
 
-        // Standard IMA ADPCM steps.
+        // The steps of IMA ADPCM, up to 1552.
         public static readonly int[] StepTable =
         {
             7, 8, 9, 10, 11, 12, 13, 14, 16, 17,
@@ -54,10 +56,7 @@ namespace FamiStudio
             50, 55, 60, 66, 73, 80, 88, 97, 107, 118,
             130, 143, 157, 173, 190, 209, 230, 253, 279, 307,
             337, 371, 408, 449, 494, 544, 598, 658, 724, 796,
-            876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066,
-            2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358,
-            5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899,
-            15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767
+            876, 963, 1060, 1166, 1282, 1411, 1552
         };
 
         // CPU cycles from one sample to the next. Always the NTSC table of the DMC : no known clone of the 2A03
@@ -83,7 +82,12 @@ namespace FamiStudio
             if ((nibble & 1) != 0) diff += size >> 2;
 
             newValue = Utils.Clamp((nibble & 8) != 0 ? value - diff : value + diff, -2048, 2047);
-            newStep  = Utils.Clamp(step + IndexTable[nibble & 7], 0, MaxStepIndex);
+            newStep  = Utils.Clamp(step + IndexTable[nibble & 7], 0, StepTable.Length - 1);
+        }
+
+        public static bool IsAdpcmEnd(byte[] data, int address)
+        {
+            return address + 2 < data.Length && data[address] == 0x00 && data[address + 1] == 0x00 && data[address + 2] == 0xff;
         }
 
         // One voice has the same swing as the 2A03 DMC going from 0 to 127. How loud the
@@ -141,7 +145,7 @@ namespace FamiStudio
                 if (address >= Data.Length)
                     return true;
 
-                return Pcm ? Data[address] == 0xff : Data[address] == 0x00 && address + 1 < Data.Length && Data[address + 1] == 0xff;
+                return Pcm ? Data[address] == 0xff : IsAdpcmEnd(Data, address);
             }
 
             public void Clock()

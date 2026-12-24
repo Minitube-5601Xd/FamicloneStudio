@@ -27,7 +27,10 @@ This is a behavioural model, recovered by comparing against Sean Riddle's digita
 
 ## How close it gets
 
-SNR 17.5 to 26.4 dB, correlation 0.991 to 0.999 over the 8 phrases. 51% of the samples are exactly the same, 79% within 1 step. It is not bit-exact: the rounding inside the multiplier is still a best fit.
+SNR 17.5 to 26.4 dB, correlation 0.991 to 0.999 over the 8 phrases. 51% of the samples are exactly the same, 79% within 1 step.
+
+The pitch, the noise, the timing and the tables are right. What is missing is how the chip rounds inside its multiplier:
+the errors are of 1 or 2 steps, and mostly in the quiet parts.
 
 The tables read from the photo of the chip are right: the 191 values that the 8 phrases use agree with the recordings.
 
