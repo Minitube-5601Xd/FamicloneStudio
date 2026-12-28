@@ -39,6 +39,12 @@ At 16 and 32 kHz the match is worse, up to 5 dB at 14 kHz, because it gets close
 
 It plays at 7,964.0 Hz. On paper, 8,000. That 0.5% is the clock of that console, so we didn't change it.
 
+## Overflow, checked for 1.7.0
+
+When a sample goes past the end of the DAC, the MSM6585 stops there, and its brother the MSM5205 jumps to the other end. OKI says both things in its [1994](https://www.bitsavers.org/components/oki/_dataBooks/1994_OKI_Voice_Synthesis_ICs.pdf) and [1987](https://www.bitsavers.org/components/oki/_dataBooks/1987_OKI_Voice_Synthesis_LSI_Data_Book.pdf) books. The app already stops, so nothing changed.
+
+OKI prints the formula of the steps but not the 49 numbers. Those come from emulators. The smallest one agrees with the 5 mV of the book (4.9).
+
 ## Not known
 
 - How loud it is next to the NES channels.

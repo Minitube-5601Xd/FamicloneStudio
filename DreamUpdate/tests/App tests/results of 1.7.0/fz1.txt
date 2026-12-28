@@ -1,0 +1,4 @@
+fuzz-900.txt VT32, VT369 and M50805 demo, seed 900: 3047 actions, 0 errors (0 different), 7 checks, 6 times undone to the start
+fuzz-901.txt all chips, seed 901: 2683 actions, 0 errors (0 different), 7 checks, 2 times undone to the start
+fuzz-902.txt Daisy Bell, seed 902: 1525 actions, 0 errors (0 different), 5 checks, 2 times undone to the start
+fuzz-903.txt Rust and Lightning, seed 903: 3269 actions, 0 errors (0 different), 9 checks, 6 times undone to the start

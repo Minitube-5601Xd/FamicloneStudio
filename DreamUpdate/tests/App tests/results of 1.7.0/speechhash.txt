@@ -1,0 +1,3 @@
+##### speechhash
+  48 voices, 26561 bytes, A239116D4F0D0484
+      (6125 ms)

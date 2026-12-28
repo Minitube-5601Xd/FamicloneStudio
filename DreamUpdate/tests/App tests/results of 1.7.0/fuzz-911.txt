@@ -1,0 +1,3 @@
+##### fuzz
+  Rust and Lightning, seed 911: 2233 actions, 0 errors (0 different), 5 checks, 3 times undone to the start
+exit 0

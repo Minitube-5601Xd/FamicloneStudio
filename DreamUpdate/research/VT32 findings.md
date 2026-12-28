@@ -67,7 +67,7 @@ Expansion "V.R. Technology VT32": 2 channels, ADPCM or PCM. In Project propertie
 | 16,727 / 15,980 Hz | $0C | 111 | The one of the games |
 | 21,056 / 21,056 Hz | $0D | 84 | Possible, not seen |
 
-Projects saved with 1.4.0 open normally. Notes, pitch and loudness stay the same: with "Alarm for Tapeworms", the VT32 channels are 0.997 alike and the others are identical.
+Projects saved with 1.4.0 open normally. Notes, pitch and loudness stay the same: with an older song, the VT32 channels are 0.997 alike and the others are identical.
 In PAL it uses the same numbers of cycles, because [no known clone has the PAL table](https://www.nesdev.org/wiki/CPU_variants).
 
 ## Checks

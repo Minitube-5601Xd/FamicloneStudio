@@ -1,0 +1,7 @@
+##### fuzz
+*** undoing everything isn't the original (236077, 236154 bytes, first difference at 224)
+      the text is the same: only the options of the last export, .romFdsExportConfig.type:  -> NES ROM
+*** undoing everything isn't the original (236077, 236291 bytes, first difference at 91)
+      the text is the same: only the options of the last export, .audioExportConfig.songId: -1 -> 100
+  Candy Circuit, seed 913: 7769 actions, 0 errors (0 different), 18 checks, 9 times undone to the start
+exit 0

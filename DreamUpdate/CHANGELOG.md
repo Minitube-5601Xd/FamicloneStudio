@@ -6,6 +6,60 @@ Based on FamiStudio 4.5.5. Made throughout December 2026.
 
 The second number goes up with new chips, and the third one with improvements and fixes.
 
+## 1.7.0
+
+DPCM polyphony: 3 more voices for a plain NES, without any sound chip.
+
+- New "expansion": DPCM Polyphony. The CPU mixes 3 voices and the samples, and plays the result through the DPCM channel, that is part of every NES. You draw the waves like in the FDS, up to 16 per instrument.
+- It exports to a NES ROM that plays it for real, with a picture of the wave, a light for each channel, and 4 sets of colors. The ROM plays the same bytes as the app, one by one, checked in an emulator with NTSC, PAL and Dendy consoles. No NSF, it needs all the time of the CPU.
+- It sounds a bit rough, that's how the DPCM channel is, and it goes well with distorted guitars, organs and basses. There is a demo, [Basement Amp](demos), with its ROM.
+
+### The famiclones, in the project properties
+
+- New option, "Console Sound": NES / Famicom (2A03), Dendy / Pegasus (UA6527P) or NES on a chip (UM6561). In the UA6527P, the squares of 25% and 50% are swapped. The UM6561 has its own sound now: it adds its channels in a straight line, so the squares and the noise are 3 to 5 dB louder against the triangle, and the triangle goes back to 0 with a click when it stops. Both chips were checked with recordings of real consoles. The UM6561 also plays the bits of the DPCM samples backwards, as a listener reported in the NESdev forum.
+- It only changes what you hear in the app. NSF files and ROMs don't need it, a real famiclone does it by itself.
+
+### Chips
+
+- The PCM of the 2A03 and the MMC5 was compared with a recording of a real console. The 7-bit PCM of the 2A03 was already right, 99.87% the same, and it doesn't change.
+- The PCM channel of the MMC5 is 4.2 dB quieter, like in the real cartridge. Until now it was too loud. If a song uses it and you miss the old balance, turn it up in the mixer or in the sample. NSF files and ROMs don't change: the console always played them like this.
+- uPD7756C: its DAC is now proven with the photos of an opened chip. It was right, nothing changes.
+- uPD7756C: new option to have the voices as loud as in the real cartridges, much louder than the music. Measured in 3 recordings. By default, nothing changes.
+- Asder PC-95: new option to hear it like the console, with the filters of its board. By default, the clean voice of the chip.
+- M50805: when a voice is too loud, its filter now fails like the one of the real chip, 12 bits that wrap around. Read from captures of the chip. Normal voices sound the same.
+- 4-bit DAC: the text of its option now has both numbers for how much it turns down the music, the one of the schematic and the one of a recording. They don't agree.
+
+### Crashes
+
+- Right click inside of a selection of notes closed the app. The menu asked for a picture that was only in the phone version. This was in 1.6.0 and 1.6.1 too.
+- Drawing a wavetable or an envelope: pressing a key in the middle of the drawing could break the app, for example one that opens another instrument. Now the drawing ends first.
+- Exporting over a file that is open in another program closed the app. Now it tells you.
+- A robot used the app for more than 100,000 clicks, keys, drags and undos, with 8 songs and all the chips, and what it broke is fixed: clicks in the grid of the mixer, the border under the last item of a list, Enter and arrows in a list with nothing chosen, Space in an empty table, assigning a sample to a key, and copying values without a selection. Several of these come from the original FamiStudio.
+
+### Your song is safer
+
+- If something fails, the app tells you, keeps the song open and lets you go on. If it can't go on, it saves a copy first.
+- While you work, a copy of the unsaved song is kept apart. If the app or the computer dies, the next time you open it, it offers that copy. Your own file is never touched.
+- Saving writes a new file first and changes it for the old one at the end, so a power cut or a full disk can't leave you with half a song.
+- Saving and undoing are 5 to 10 times faster in big songs.
+
+### Faster
+
+- Songs with many voices and samples start right away. Converting the samples for the chips is slow, and it was done again each time you opened the song: "Soft Focus" took 13 seconds the first time you pressed play. Now they are kept (in the settings folder, 64 MB at most), and the new ones are converted while you look at the song.
+- The converters are up to 5 times faster and give exactly the same, byte by byte: 2,570 conversions compared.
+- Big changes in a song with a lot of samples: from 0.6 to 0.06 seconds.
+
+### Undo
+
+- A drag that was interrupted can be undone. Before, that change stayed out of the history.
+- Undo also brings back the order of the lists after sorting them or renaming a sample.
+- Deleting an instrument left its arpeggio, slide and attack in the empty notes. They showed up when you wrote a note there again.
+
+### Sound
+
+- Stereo: the exported file is exactly what you hear in the app, sample by sample. Before, two channels in the same place were added in the file and mixed like the chip in the app, and the file could be a bit louder. It's also faster to export.
+- FDS: a very short click, the end of the last song, could be heard when you pressed play again and at the start of an exported file. It comes from the original FamiStudio.
+
 ## 1.6.1
 
 The YM2413 is now identical to the real chip's best emulator, drums included.

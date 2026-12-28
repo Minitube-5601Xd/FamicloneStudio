@@ -126,9 +126,9 @@ namespace FamiStudio
                     }
                     else
                     {
-                        Log.LogMessageConditional(log, LogSeverity.Info, $"Exporting channels individually due to custom panning or delay, this will take longer...");
+                        Log.LogMessageConditional(log, LogSeverity.Info, $"Exporting each position of the stereo on its own, this will take longer...");
 
-                        var channelSamples = GetIndividualChannelSamples(song, outputsStereo, channelMask, sampleRate, loopCount, project.PalMode, duration, log, allowAbort);
+                        var channelSamples = GetIndividualChannelSamples(song, outputsStereo, channelMask, sampleRate, loopCount, project.PalMode, duration, log, allowAbort, NesApu.TND_MODE_SEPARATE, pan);
                         if (channelSamples == null)
                             return;
 
@@ -241,18 +241,42 @@ namespace FamiStudio
             System.GC.Collect();
         }
 
-        private static short[][] GetIndividualChannelSamples(Song song, bool outputsStereo, long channelMask, int sampleRate, int loopCount, bool pal, int duration, bool log, bool allowAbort, int tndMode = NesApu.TND_MODE_SEPARATE)
+        // FamicloneStudio : the channels that are in the same place are played together and the first one has the sound of all of them. That
+        // way they are mixed like in the chip (2 squares together aren't as loud as the sum of both), and the file is what the app plays,
+        // see StereoPreview. It's also faster : a song is played once per position, not once per channel.
+        private static long[] GetChannelMasks(Song song, long channelMask, float[] pan)
         {
+            var masks = new long[song.Channels.Length];
+
+            for (int i = 0; i < masks.Length; i++)
+            {
+                var first = i;
+
+                if ((channelMask & (1L << i)) == 0)
+                    continue;
+
+                if (pan != null)
+                    first = Array.FindIndex(song.Channels, c => pan[c.Index] == pan[i] && (channelMask & (1L << c.Index)) != 0);
+
+                masks[first] |= 1L << i;
+            }
+
+            return masks;
+        }
+
+        private static short[][] GetIndividualChannelSamples(Song song, bool outputsStereo, long channelMask, int sampleRate, int loopCount, bool pal, int duration, bool log, bool allowAbort, int tndMode = NesApu.TND_MODE_SEPARATE, float[] pan = null)
+        {
+            var channelMasks = GetChannelMasks(song, channelMask, pan);
+
             // Get all the samples for all channels.
             var channelSamples = new short[song.Channels.Length][];
             var counter = new ThreadSafeCounter();
 
             Utils.NonBlockingParallelFor(song.Channels.Length, NesApu.NUM_WAV_EXPORT_APU, counter, (channelIdx, threadIndex) =>
             {
-                var channelBit = 1L << channelIdx;
-                if ((channelBit & channelMask) != 0)
+                if (channelMasks[channelIdx] != 0)
                 {
-                    var player = new WavPlayer(sampleRate, pal, outputsStereo, loopCount, channelBit, threadIndex, tndMode);
+                    var player = new WavPlayer(sampleRate, pal, outputsStereo, loopCount, channelMasks[channelIdx], threadIndex, tndMode);
                     channelSamples[channelIdx] = player.GetSongSamples(song, duration, false, allowAbort); // Cannot log, we are not on main thread.
 
                     if (Log.ShouldAbortOperation)

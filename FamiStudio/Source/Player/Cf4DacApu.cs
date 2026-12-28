@@ -28,7 +28,8 @@ namespace FamiStudio
     //   from 0.22 to 0.47 uF.
     // - Volume : the voices are as loud as the loudest music of a normal cartridge. But the 10K resistor turns
     //   down everything else, to 3% to 5% of its normal volume, and that's why the voices of this game are so loud. FamiStudio doesn't turn
-    //   down the rest of the song, for that there is the mixer of the project (2A03 at -28 dB).
+    //   down the rest of the song, for that there is the mixer of the project (2A03 at -28 dB). The resistors of the schematic give less,
+    //   9% to 11% (-19 to -21 dB) : 10K from the console against 1K and the 269 ohms of the ladder. Which one is right isn't known.
     //
     // The other speeds aren't used by the game, but the timer can do them (without starting it again each time).
     // ------------------------------------------------------------------------------------

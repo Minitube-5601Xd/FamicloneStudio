@@ -1,0 +1,12 @@
+##### um6561
+  NTSC, as alike as the 2A03 : square 1 0,9992 (-0,2 dB, 0 samples)  square 2 0,9995 (-0,1 dB, 0 samples)  triangle 0,2805 (-3,5 dB, 0 samples)  noise 0,9992 (+1,7 dB, 0 samples)  DPCM 0,9981 (+0,9 dB, 0 samples)  
+    all together against the sum of the 5 : 2 at most, peak 30180 (2A03 32767), DPCM bytes waiting 0, missing 0
+  PAL, as alike as the 2A03 : square 1 0,9992 (-0,2 dB, 0 samples)  square 2 0,9995 (-0,1 dB, 0 samples)  triangle -0,1576 (-3,6 dB, 0 samples)  noise 0,9992 (+1,7 dB, 0 samples)  DPCM 0,9981 (+0,9 dB, 0 samples)  
+    all together against the sum of the 5 : 2 at most, peak 29746 (2A03 27669), DPCM bytes waiting 0, missing 0
+  2A03     step against the triangle : square at 15 0,64, at 8 0,69, at 2 0,74 ; noise at 15 0,53, at 4 0,57
+  UM6561   step against the triangle : square at 15 1,00, at 8 1,00, at 2 1,00 ; noise at 15 1,01, at 4 1,01
+  2A03     level where the triangle stays after 16 notes, 0 to 15 : 12,4 13,2 10,5 10,5 -0,0 5,5 2,3 2,3 13,2 7,6 15,0 15,0 5,5 11,4 3,4 14,1 
+  UM6561   level where the triangle stays after 16 notes, 0 to 15 : 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 
+  from the second pattern : 234813 samples of 352219, level by thirds 6596/6404  4681/4790  0/0, DPCM bytes missing 0
+  from the second pattern, accurate seek : 234813 samples of 352219, level by thirds 6404/6404  4790/4790  0/0, DPCM bytes missing 0
+      (1579 ms)

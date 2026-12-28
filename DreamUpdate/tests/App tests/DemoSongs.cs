@@ -22,6 +22,7 @@ partial class Program
             switch (t[0])
             {
                 case "out": opt["out"] = t[1]; break;
+                case "rompoly": opt["rompoly"] = t[1]; break; // Only the ROM, the one of the DPCM polyphony.
                 case "rom": opt["rom"] = t[1]; break; // Also makes the NSF and the ROM.
                 case "solo": opt["solo " + t[1]] = t[2]; break; // solo <name> <channel types>.
                 case "project": p.Name = t[1]; p.Author = t[2]; p.Copyright = t[3]; break;
@@ -34,6 +35,8 @@ partial class Program
                 case "patch": ins[t[1]].Vrc7Patch = byte.Parse(t[2]); break;
                 case "env": // instrument, envelope, loop, release, values.
                     { var e = ins[t[1]].Envelopes[Const(typeof(EnvelopeType), t[2])]; var v = t[5].Split(' ').Select(int.Parse).ToArray(); e.Length = v.Length; for (int i = 0; i < v.Length; i++) e.Values[i] = (sbyte)v[i]; e.Loop = int.Parse(t[3]); e.Release = int.Parse(t[4]); break; }
+                case "wave": // instrument, frames of each wave, values of all of them (64 each).
+                    { var i = ins[t[1]]; var rep = t[2].Split(' ').Select(int.Parse).ToArray(); var v = t[3].Split(' ').Select(int.Parse).ToArray(); i.FdsWavePreset = WavePresetType.Custom; i.FdsWaveCount = (byte)rep.Length; for (int k = 0; k < v.Length; k++) i.FdsWaveformEnvelope.Values[k] = (sbyte)v[k]; for (int k = 0; k < rep.Length; k++) i.WaveformRepeatEnvelope.Values[k] = (sbyte)rep[k]; break; }
                 case "arp": { var a = p.CreateArpeggio(t[1]); arp[t[1]] = a; var v = t[2].Split(' ').Select(int.Parse).ToArray(); a.Envelope.Length = v.Length; for (int i = 0; i < v.Length; i++) a.Envelope.Values[i] = (sbyte)v[i]; a.Envelope.Loop = 0; break; }
                 case "sample": { var w = WaveFile.Load(Path.Combine(dir, t[2]), out var r); smp[t[1]] = p.CreateDPCMSampleFromWavData(t[1], w, r) ?? throw new Exception("sample " + t[1]); if (t.Length > 3) foreach (var kv in t.Skip(3).Select(x => x.Split('='))) { var pi = typeof(DPCMSample).GetProperty(kv[0]); pi.SetValue(smp[t[1]], Convert.ChangeType(kv[1], pi.PropertyType, inv)); } smp[t[1]].Process(); break; }
                 case "map": ins[t[1]].MapDPCMSample(Note.FromFriendlyName(t[2]), smp[t[3]], 15); break;
@@ -66,6 +69,7 @@ partial class Program
         var p = BuildSong(file, out var opt); var song = p.Songs[0]; var f = Path.Combine(Demos, opt["out"]); Directory.CreateDirectory(Path.GetDirectoryName(f)); new ProjectFile().Save(p, f + ".fms"); var w = Render(song); WaveFile.Save(w, f + ".wav", 44100, 1); Console.WriteLine($"  {"all",-20} {DbText(w)}");
         foreach (var kv in opt.Where(o => o.Key.StartsWith("solo "))) { var ty = kv.Value.Split(' ').Select(n => Const(typeof(ChannelType), n)).ToArray(); var m = song.Channels.Select((c, i) => ty.Contains(c.Type) ? 1L << i : 0).Aggregate((a, b) => a | b); var s = Render(song, m); WaveFile.Save(s, f + " - " + kv.Key[5..] + ".wav", 44100, 1); Console.WriteLine($"  {kv.Key[5..],-20} {DbText(s)}"); }
         if (opt.ContainsKey("rom")) ExportNes(p, f);
+        if (opt.ContainsKey("rompoly")) Console.WriteLine($"  ROM {new RomFile().Save(p, f + ".nes", new[] { song.Id }, p.Name, p.Author, false)}, {new FileInfo(f + ".nes").Length / 1024} KB");
         var back = new ProjectFile().Load(f + ".fms"); Console.WriteLine($"  loaded again : same sound {Render(back.Songs[0]).SequenceEqual(w)}, {new FileInfo(f + ".fms").Length / 1024} KB");
     }
 

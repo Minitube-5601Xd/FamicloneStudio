@@ -126,6 +126,19 @@ namespace FamiStudio
         private byte[] rom;
         private double cpuCyclesPerClock;
 
+        // How loud the cartridges are, measured in recordings of real consoles against the triangle of the 2A03, that always has
+        // the same volume. The widest swing of the voices is 5.3 triangles in Moero!! Pro Yakyuu (Twin Famicom) and 4.8 in Shin
+        // Moero!! Pro Yakyuu. An AV Famicom gave 18. Normally the app uses the swing of the 2A03 DMC, that is 2.3.
+        // There is no room for 5 triangles in a WAV file, so everything else goes down instead, see BasePlayer.cs.
+        public  const float  CartridgeLevelDb = 7.0f;
+        private double fullScaleLevel = DmcFullScaleLevel;
+
+        // Set once, before anything plays.
+        public void SetCartridgeLevel(bool enable)
+        {
+            fullScaleLevel = DmcFullScaleLevel * (enable ? Utils.DbToAmplitude(CartridgeLevelDb) : 1.0);
+        }
+
         public Upd7756Apu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz)
         {
             cpuCyclesPerClock = cpuClockRate / ChipClock;
@@ -147,7 +160,7 @@ namespace FamiStudio
         // Size of the ROM with all the samples of the project, set by the player.
         public int  ProjectRomSize { get; set; }
 
-        protected override double Level => state != StateIdle ? sample * (DmcFullScaleLevel / 512.0) : 0.0;
+        protected override double Level => state != StateIdle ? sample * (fullScaleLevel / 512.0) : 0.0;
 
         protected override void ResetChip()
         {

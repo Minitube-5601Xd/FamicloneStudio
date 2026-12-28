@@ -33,6 +33,7 @@ namespace FamiStudio
         LocalizedString Tsp50C04Feature;
         LocalizedString AsderFeature;
         LocalizedString DripGameFeature;
+        LocalizedString PolyDpcmFeature;
         LocalizedString Um5100Feature;
         LocalizedString FileFormatNote;
         LocalizedString BasedOnLabel;
@@ -42,7 +43,7 @@ namespace FamiStudio
         #endregion
 
         public const string ProductName = "FamicloneStudio"; // "FamiStudio: Dream Update" until the version 1.5.4.
-        public const string ProductVersion = "1.6.1"; // See CHANGELOG.md. The app keeps the number of the FamiStudio it is based on.
+        public const string ProductVersion = "1.7.0"; // See CHANGELOG.md. The app keeps the number of the FamiStudio it is based on.
         public const string UpstreamUrl = "https://famistudio.org";
         public const string ChangelogUrl = "https://github.com/Minitube-5601Xd/FamicloneStudio/blob/master/DreamUpdate/CHANGELOG.md";
 
@@ -72,7 +73,7 @@ namespace FamiStudio
 
             // Same order as in the list of expansions.
             var chips = dialog.AddPropertyPage(ChipsPage, "ProjectPropertiesExpansion", PageHeight);
-            foreach (var feature in new[] { Vt02Feature, Vt32Feature, Vt369Feature, Upd7756Feature, Msm6585Feature, Wr550400Feature, Adpcm3BitFeature, Um5100Feature, Cf4DacFeature, DripGameFeature, M50805Feature, Tms5220Feature, Tsp50C04Feature, AsderFeature, Ym2413Feature })
+            foreach (var feature in new[] { PolyDpcmFeature, Vt02Feature, Vt32Feature, Vt369Feature, Upd7756Feature, Msm6585Feature, Wr550400Feature, Adpcm3BitFeature, Um5100Feature, Cf4DacFeature, DripGameFeature, M50805Feature, Tms5220Feature, Tsp50C04Feature, AsderFeature, Ym2413Feature })
                 chips.AddLabel(null, feature, true);
             chips.Build();
 

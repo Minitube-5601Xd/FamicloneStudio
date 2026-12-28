@@ -1,0 +1,20 @@
+##### recover1
+  file of the song B72C70A7CA3284C0
+  taking the picture of the song : 13 ms
+  copy after 0,1 s : .fms, .session
+  song before dying 44DD4A62AC053D5D
+##### recover2
+  asked : FamicloneStudio closed unexpectedly the last time, but there is a copy of "song" from 28/12/2026 9:39 with the changes you hadn't saved.  Open it? If you don't, it stays in the AutoSaves fol
+  song after opening 44DD4A62AC053D5D, author "Changed before the crash", needs saving True, same file True
+  file of the song B72C70A7CA3284C0
+  kept with the automatic saves : Recovered song 2026-12-2...
+  closed True, asked about saving True, left in the folder : 0 files
+##### recover3
+  asked 0 times (0 is right), files .session
+  after closing : 0 files
+##### lockedfile
+  exporting a WAV over an open file : Error: The file couldn't be written. If it's open in another program (a music player, FL Studio...), close it there or choose another name. (The process cannot ac
+  the same with the file closed : 6199112 bytes, 
+  saving over an open file : needs saving True, the file is the same True, left over False
+  the same with the file closed : needs saving False, changed True, opens True
+  read-only file : needs saving True, author in the file New

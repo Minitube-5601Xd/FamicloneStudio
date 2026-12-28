@@ -1,0 +1,3 @@
+##### fuzz
+  Soft Focus, seed 912: 459 actions, 0 errors (0 different), 1 checks, 1 times undone to the start
+exit 0

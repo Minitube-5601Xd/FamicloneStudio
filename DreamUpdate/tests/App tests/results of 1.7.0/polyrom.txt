@@ -1,0 +1,6 @@
+##### polyrom
+  ROM_ntsc : True, 73744 bytes, 243 ms
+  expected : 248242 bytes, 1120 frames, loop at 640
+  expected : 295618 bytes, 1120 frames, loop at 640
+  ROM_pal : True, 73744 bytes, 74 ms
+  expected : 299313 bytes, 931 frames, loop at 532

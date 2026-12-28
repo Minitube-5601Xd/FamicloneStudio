@@ -1,0 +1,3 @@
+##### fuzz
+  Rust and Lightning, seed 943, undo: 692 actions, 0 errors (0 different), 1 checks, 0 times undone to the start
+exit 0

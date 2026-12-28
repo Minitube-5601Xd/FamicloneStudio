@@ -27,14 +27,14 @@ We compared `ROM3.BIN` with a recording of the original game, `JQAy6_ZLE3c`.
 - All 8 match at 20,260 to 20,288 bits per second. That is the speed of the recording, and Furbtendulator's guess of 20,338 was very close.
 - 4 equal bits explain the voices better than any other number. We repeated the test 4,000 times with random pieces of the data: 4 bits win 95.4% of the time and 3 bits 4.6%. 2, 5 and 6 never win.
 - The high bit of each byte goes first. The other way is only noise.
-- The other 8 sounds don't match anything in the recording. Some are probably different, like the crowd, as Great Hierophant said.
+- The other 8 sounds didn't match anything in that recording. In 1.7.0 we found 4 more, see below.
 
 ## What isn't proven
 
 1. 4 equal bits, or 3. 95% is a lot, but it isn't 100%. This measures the machine that made the data, and it's normal that the chip works the same way.
 2. The speed of the real cartridge. Nobody measured its clock. The fast one in the app (20,276) is the one that makes the voices sound right. The slow one (9,897) is a calculation from the resistors.
    It can be measured without a recording: pin 19 (CLK DRV) gives a square wave at the sampling rate while the chip speaks, says the data sheet of the VP-1000A, and a multimeter with Hz reads it
-   ([citylan's page of the chip](https://www.citylan.it/index.php/Um5100) has the pinout and the same trick). It has to read about 20,300 in the voices, and about 9,900 in the slow ones.
+   ([citylan's page of the chip](https://www.citylan.it/index.php/Um5100) has the pinout and the same trick). About 20,300 in the voices would confirm the fast one. The slow one could be anything from 5,000 to 14,000 (see "The clock" below).
 3. The smallest step. In the app it's 0. Any value up to 3% gives the same result in our tests, so we can't tell.
 4. How loud it is next to the NES channels.
 
@@ -60,8 +60,35 @@ A recording of the cartridge, even a bad one. With it, the 4 things above could 
 Maplin of February 1989, Electronique Pratique 166 (January 1993) and a Russian book by Patrick Gueulle. The three have a circuit with this chip, and all of them agree with the app:
 
 - It's a CVSD chip, with 1 bit per clock. Maplin gives 13.65 seconds for a full memory of 32 KB, and that is 1 bit for each clock of its circuit.
-- They run the clock at 40 kHz with 7.2 k and 4.7 nF. The same formula with the parts of the cartridge gives 9,897, the slow speed of the app.
+- They run the clock at 40 kHz with 7.2 k and 4.7 nF. The same formula with the parts of the cartridge gives 9,897, the slow speed of the app. (In 1.7.0 : it has to be divided by 2, see below.)
 - For the size of the step they use 3 k with 1 uF. The cartridge has 1 k with 1 uF, so its steps change 3 times faster. The app does it like the cartridge.
 - The two outputs carry the same sound upside down. Using both only adds a bit of very low bass.
 
 Nothing had to change in the app. They don't say how many equal bits make the steps grow, so that part is still 95% sure.
+
+## The 16 voices, one by one (1.7.0)
+
+Someone took the NEC chip out of the original cartridge and [played it alone](https://www.youtube.com/watch?v=2F98V_B4T74), message by message. [His page](http://kohacraft.com/archives/1073743020.html) has the list, and the pirate ROM has the same one in the same order:
+
+| Number | Message | In the pirate ROM |
+|---|---|---|
+| 0 to 11 | Strike, ball, time, out, safe, foul, fair, batter out, play ball, four balls, home run, change of pitcher | Found, all at the fast speed. In the video they come one after the other, in the order of the ROM |
+| 12 | "Ite!" (ouch) | Probably, also at the fast speed. It's very short |
+| 13, 14 | "Aho" (dummy), the bat | Not clear. Too short |
+| 15 | The crowd | Can't be compared, it's noise. The only one that fills its 2 KB to the end |
+
+Before, only 8 of them were found. Scripts: `voices_shape.py` and `voices_last4.py`.
+
+## The clock (1.7.0)
+
+The oscillator is divided by 2, not by 4, and it isn't used as it is either. Three sources agree:
+
+- VP-1000A (compatible chip), data sheet: an oscillator of 64 kHz is a sampling of 32 kHz.
+- UMC, data sheet: the example has an oscillator of 40 kHz. Divided by 2 it's 20 kbit/s, under its own limit of 28.
+- Maplin: with 10 nF and 4.92 k the oscillator runs at 27.5 kHz, and the article gives 20 seconds for 32 KB. That's 13.1 kbit/s, the half.
+
+So the calculation of the slow speed (9,897) was missing that division: with the parts of the drawing it would be about 4,950. But the same calculation gives 12,850 at most for the fast one, and the voices were recorded for 20,276. Something doesn't fit: a part of the drawing, or the pirates playing the voices slower than they recorded them.
+
+We didn't change the app. The fast speed is the right one for the voices, and nothing here is good enough to move the slow one. It only matters if you pick the slow speed, and what the chip does with the bits is the same at any speed. A multimeter with Hz on pin 19 of that cartridge would settle it.
+
+Also new, Elettronica 2000 number 123 (December 1989): a talking Santa Claus with this chip. Both outputs are used with 47 k, like in the cartridge, and the step uses 3.3 k with 1 uF, like in the French circuit.

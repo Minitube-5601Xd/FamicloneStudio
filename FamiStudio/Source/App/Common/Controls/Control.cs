@@ -898,6 +898,7 @@ namespace FamiStudio
             clone.ConfigName = ConfigName;
             //clone.AllowTwoShortcuts = AllowTwoShortcuts;
             clone.AllowModifiers = AllowModifiers;
+            clone.AllowDuringTransaction = AllowDuringTransaction;
             clone.KeyValues = KeyValues.Clone() as Keys[];
             clone.Modifiers = Modifiers.Clone() as ModifierKeys[];
             return clone;

@@ -46,6 +46,8 @@ namespace FamiStudio
             if (project.Copyright != "")    projectLine += GenerateAttribute("Copyright", project.Copyright);
             if (project.PalMode)            projectLine += GenerateAttribute("PAL", true);
             if (project.Tuning    != 440)   projectLine += GenerateAttribute("Tuning", project.Tuning);
+            if (project.ConsoleSound != ConsoleSoundType.Original)
+                projectLine += GenerateAttribute("ConsoleSound", ConsoleSoundType.InternalNames[project.ConsoleSound]);
 
             if (project.UsesAnyExpansionAudio)
             {
@@ -75,6 +77,11 @@ namespace FamiStudio
                     projectLine += GenerateAttribute("M50805Circuit", project.M50805Circuit);
                 if (project.UsesAdpcm3BitExpansion && project.Adpcm3BitRate != Adpcm3BitApu.DefaultRate)
                     projectLine += GenerateAttribute("ADPCM3Period", Adpcm3BitApu.Periods[project.Adpcm3BitRate]);
+                if (project.UsesUpd7756Expansion && project.Upd7756CartridgeLevel)
+                    projectLine += GenerateAttribute("UPD7756CartridgeLevel", project.Upd7756CartridgeLevel);
+
+                if (project.UsesAsderExpansion && project.AsderBoard)
+                    projectLine += GenerateAttribute("AsderBoard", project.AsderBoard);
                 if (project.UsesMsm6585Expansion && !project.Msm6585Filter)
                     projectLine += GenerateAttribute("MSM6585Filter", project.Msm6585Filter);
                 if (project.UsesWr550400Expansion && project.Wr550400Rate != Wr550400Apu.DefaultRate)
@@ -132,7 +139,7 @@ namespace FamiStudio
             foreach (var instrument in project.Instruments)
             {
                 if (instrument.IsN163 && instrument.N163WavePreset == WavePresetType.Resample && instrument.N163ResampleWaveData != null ||
-                    instrument.IsFds  && instrument.FdsWavePreset  == WavePresetType.Resample && instrument.FdsResampleWaveData  != null)
+                    instrument.HasFdsWave && instrument.FdsWavePreset == WavePresetType.Resample && instrument.FdsResampleWaveData  != null)
                 {
                     Log.LogMessage(LogSeverity.Warning, $"The instrument {instrument.Name} is resampled from WAV data. Discarding WAV data.");
                     instrument.DeleteFdsResampleWavData();
@@ -160,6 +167,11 @@ namespace FamiStudio
                             instrumentLine += GenerateAttribute("FdsAutoModDenom", instrument.FdsAutoModDenom);
                             instrumentLine += GenerateAttribute("FdsAutoModNumer", instrument.FdsAutoModNumer);
                         }
+                    }
+                    else if (instrument.IsPolyDpcm)
+                    {
+                        instrumentLine += GenerateAttribute("PolyDpcmWaveCount", instrument.FdsWaveCount);
+                        instrumentLine += GenerateAttribute("PolyDpcmWavePreset", WavePresetType.InternalNames[instrument.FdsWavePreset]);
                     }
                     else if (instrument.IsN163)
                     {
@@ -475,6 +487,7 @@ namespace FamiStudio
                             if (parameters.TryGetValue("TempoMode", out var tempoMode)) project.TempoMode = TempoType.GetValueForName(tempoMode);
                             if (parameters.TryGetValue("PAL", out var pal)) project.PalMode = bool.Parse(pal);
                             if (parameters.TryGetValue("Tuning", out var tuning)) project.Tuning = int.Parse(tuning);
+                            if (parameters.TryGetValue("ConsoleSound", out var consoleSoundStr)) project.ConsoleSound = ConsoleSoundType.GetValueForInternalName(consoleSoundStr);
                             if (parameters.TryGetValue("Expansions", out var expansions))
                             {
                                 var expansionMask = 0;
@@ -506,6 +519,8 @@ namespace FamiStudio
                                 if (parameters.TryGetValue("M50805Circuit", out var m50805CircuitStr)) project.M50805Circuit = bool.Parse(m50805CircuitStr);
                                 else if (project.UsesM50805Expansion) project.M50805Circuit = false; // Before this option.
                                 if (parameters.TryGetValue("ADPCM3Period", out var adpcm3PeriodStr)) project.Adpcm3BitRate = Utils.GetClosestIndex(Adpcm3BitApu.Periods, int.Parse(adpcm3PeriodStr));
+                                if (parameters.TryGetValue("AsderBoard", out var asderBoardStr)) project.AsderBoard = bool.Parse(asderBoardStr);
+                                if (parameters.TryGetValue("UPD7756CartridgeLevel", out var upd7756LevelStr)) project.Upd7756CartridgeLevel = bool.Parse(upd7756LevelStr);
                                 if (parameters.TryGetValue("MSM6585Filter", out var msm6585FilterStr)) project.Msm6585Filter = bool.Parse(msm6585FilterStr);
                                 else if (project.UsesMsm6585Expansion) project.Msm6585Filter = true; // Before this option.
                                 if (parameters.TryGetValue("WR550400Clock", out var wr550400ClockStr)) project.Wr550400Rate = Utils.GetClosestIndex(Wr550400Apu.ClocksHz, int.Parse(wr550400ClockStr));
@@ -587,6 +602,11 @@ namespace FamiStudio
                                     if (parameters.TryGetValue("FdsAutoModNumer", out var fdsAutoModNumerStr)) instrument.FdsAutoModNumer = byte.Parse(fdsAutoModNumerStr);
                                 }
                                 if (parameters.TryGetValue("FdsWaveCount",    out var wavCountStr))     instrument.FdsWaveCount    = byte.Parse(wavCountStr);
+                            }
+                            else if (instrument.IsPolyDpcm)
+                            {
+                                 if (parameters.TryGetValue("PolyDpcmWavePreset", out var polyPresetStr)) instrument.FdsWavePreset = (byte)WavePresetType.GetValueForInternalName(polyPresetStr);
+                                 if (parameters.TryGetValue("PolyDpcmWaveCount",  out var polyCountStr))  instrument.FdsWaveCount  = byte.Parse(polyCountStr);
                             }
                             else if (instrument.IsN163)
                             {

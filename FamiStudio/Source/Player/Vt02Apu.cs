@@ -81,7 +81,7 @@ namespace FamiStudio
             return duty == 1 ? 2 : duty == 2 ? 1 : duty;
         }
 
-        private static readonly byte[] LengthTable =
+        internal static readonly byte[] LengthTable =
         {
             0x0A, 0xFE, 0x14, 0x02, 0x28, 0x04, 0x50, 0x06,
             0xA0, 0x08, 0x3C, 0x0A, 0x0E, 0x0C, 0x1A, 0x0E,
@@ -89,17 +89,17 @@ namespace FamiStudio
             0xC0, 0x18, 0x48, 0x1A, 0x10, 0x1C, 0x20, 0x1E
         };
 
-        private static readonly short[,] NoisePeriods = new short[2, 16]
+        internal static readonly short[,] NoisePeriods = new short[2, 16]
         {
             { 0x004, 0x008, 0x010, 0x020, 0x040, 0x060, 0x080, 0x0A0, 0x0CA, 0x0FE, 0x17C, 0x1FC, 0x2FA, 0x3F8, 0x7F2, 0xFE4 }, // NTSC
             { 0x004, 0x008, 0x00E, 0x01E, 0x03C, 0x058, 0x076, 0x094, 0x0BC, 0x0EC, 0x162, 0x1D8, 0x2C4, 0x3B0, 0x762, 0xEC2 }  // PAL
         };
 
         // ------------------------------------------------------------------------
-        // Oscillators (straight ports of NesSndEmu's Nes_Oscs.cpp).
+        // Oscillators (straight ports of NesSndEmu's Nes_Oscs.cpp). Some are also used by Um6561Apu.cs.
         // ------------------------------------------------------------------------
 
-        private class Osc
+        internal class Osc
         {
             public byte[] Regs = new byte[4];
             public bool[] RegWritten = new bool[4];
@@ -127,7 +127,7 @@ namespace FamiStudio
             }
         }
 
-        private class EnvelopeOsc : Osc
+        internal class EnvelopeOsc : Osc
         {
             public int Envelope;
             public int EnvDelay;
@@ -159,7 +159,7 @@ namespace FamiStudio
             }
         }
 
-        private class Square : EnvelopeOsc
+        internal class Square : EnvelopeOsc
         {
             public int Phase;
             public int SweepDelay;
@@ -262,7 +262,7 @@ namespace FamiStudio
             }
         }
 
-        private class Noise : EnvelopeOsc
+        internal class Noise : EnvelopeOsc
         {
             public int Shift = 4141;
 

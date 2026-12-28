@@ -1,0 +1,19 @@
+##### slow
+  start and open         478 ms
+  load the file           10,6 ms, worst 10,7
+  copy the project         9,4 ms, worst 12,5
+  change a note            0,0 ms, worst 0,2
+  undo a note              0,0 ms, worst 0,1
+  redo a note              0,0 ms, worst 0,1
+  change the project       1,4 ms, worst 3,0
+  undo the project         2,0 ms, worst 2,2
+  redo the project         2,1 ms, worst 3,5
+  change everything       23,7 ms, worst 24,5
+  undo everything          6,9 ms, worst 8,2
+  redo everything          5,4 ms, worst 7,9
+  draw                    15,3 ms, worst 15,8
+  play                     0,8 ms, worst 31,2
+  save                     0,6 ms, worst 0,9
+      (1846 ms)
+##### <project>/Demos (.fms, .wav)/Candy Circuit - chiptune (2A03, MMC5, MMC5 PCM, also a NES ROM)/Candy Circuit.fms
+      (0 ms)

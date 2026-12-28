@@ -89,7 +89,9 @@ namespace FamiStudio
                         var img = g.GetTextureAtlasRef(option.Image);
                         Debug.Assert(img != null);
                         bmpContextMenu[i] = img;
-                        iconSizeX = Math.Max(img.ElementSize.Width, iconSizeX);
+
+                        // FamicloneStudio : an option without its picture is better than no app.
+                        iconSizeX = Math.Max(img != null ? img.ElementSize.Width : bmpMenuCheckOn.ElementSize.Width, iconSizeX);
                     }
                     else if (option.CheckState != null)
                     {
@@ -389,7 +391,7 @@ namespace FamiStudio
 
                 var bmp = bmpContextMenu[i];
 
-                if (bmp == null)
+                if (bmp == null && option.CheckState != null)
                 {
                     var checkState = option.CheckState();
                     switch (checkState)

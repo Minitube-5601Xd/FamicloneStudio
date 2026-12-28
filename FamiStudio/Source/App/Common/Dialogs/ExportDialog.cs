@@ -77,6 +77,8 @@ namespace FamiStudio
         LocalizedString ResetDefaultsLabel;
 
         // Export formats (for result message)
+        LocalizedString ExportFileError;
+        LocalizedString ExportOtherError;
         LocalizedString FormatAudioMessage;
         LocalizedString FormatVideoMessage;
         LocalizedString FormatNsfMessage;
@@ -516,25 +518,25 @@ namespace FamiStudio
                     }
                     break;
                 case ExportFormat.Nsf when project.UsesAppOnlyExpansion:
-                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                    page.AddLabel(null, Vt02NotSupportedLabel.Format(ExpansionType.GetLocalizedNames(project.ExpansionAudioMask & ExpansionType.AppOnlyMask)), true);
                     canExportToNsf = false;
                     break;
-                case ExportFormat.Rom when project.UsesAppOnlyExpansion:
-                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                case ExportFormat.Rom when project.UsesAppOnlyExpansion && !project.UsesOnlyPolyDpcmExpansion:
+                    page.AddLabel(null, Vt02NotSupportedLabel.Format(ExpansionType.GetLocalizedNames(project.ExpansionAudioMask & ExpansionType.AppOnlyMask)), true);
                     canExportToRom = false;
                     break;
                 case ExportFormat.FamiTracker when project.UsesAppOnlyExpansion:
-                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                    page.AddLabel(null, Vt02NotSupportedLabel.Format(ExpansionType.GetLocalizedNames(project.ExpansionAudioMask & ExpansionType.AppOnlyMask)), true);
                     canExportToFamiTracker = false;
                     break;
                 case ExportFormat.FamiTone2Music when project.UsesAppOnlyExpansion:
                 case ExportFormat.FamiStudioMusic when project.UsesAppOnlyExpansion:
-                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                    page.AddLabel(null, Vt02NotSupportedLabel.Format(ExpansionType.GetLocalizedNames(project.ExpansionAudioMask & ExpansionType.AppOnlyMask)), true);
                     canExportToFamiTone2 = false;
                     canExportToSoundEngine = false;
                     break;
                 case ExportFormat.VGM when project.UsesAppOnlyExpansion:
-                    page.AddLabel(null, Vt02NotSupportedLabel, true);
+                    page.AddLabel(null, Vt02NotSupportedLabel.Format(ExpansionType.GetLocalizedNames(project.ExpansionAudioMask & ExpansionType.AppOnlyMask)), true);
                     canExportToVgm = false;
                     break;
                 case ExportFormat.Nsf:
@@ -2103,6 +2105,27 @@ namespace FamiStudio
             if (!repeatLast)
                 lastExportFilename = null;
 
+            // FamicloneStudio : the usual reason is that the file is open in another program.
+            try
+            {
+                ExportFormatInternal(selectedFormat);
+            }
+            catch (Exception ex) when (CrashGuard.IsFileError(ex))
+            {
+                Log.LogMessage(LogSeverity.Error, ExportFileError.Format(ex.Message));
+            }
+            catch (Exception ex) when (CrashGuard.ShouldHandle)
+            {
+                CrashGuard.WriteLog(ex);
+                Log.LogMessage(LogSeverity.Error, ExportOtherError.Format(ex.Message));
+            }
+
+            if (Platform.IsDesktop)
+                app.EndLogTask();
+        }
+
+        private void ExportFormatInternal(ExportFormat selectedFormat)
+        {
             switch (selectedFormat)
             {
                 case ExportFormat.WavMp3: ExportWavMp3(); break;
@@ -2119,9 +2142,6 @@ namespace FamiStudio
                 case ExportFormat.VGM: ExportVGM(); break;
                 case ExportFormat.Share: ExportShare(); break;
             }
-
-            if (Platform.IsDesktop)
-                app.EndLogTask();
         }
 
         public void ShowDialogAsync()

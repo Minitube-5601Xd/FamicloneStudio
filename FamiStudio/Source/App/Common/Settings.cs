@@ -784,6 +784,17 @@ namespace FamiStudio
             return Path.Combine(Settings.GetConfigFilePath(), "AutoSaves");
         }
 
+        // Samples that are already converted for the ADPCM and speech chips.
+        public static string GetSampleCachePath()
+        {
+            return Path.Combine(Settings.GetConfigFilePath(), "Converted samples");
+        }
+
+        public static string GetCrashFilesPath()
+        {
+            return Path.Combine(Settings.GetConfigFilePath(), "Recovery");
+        }
+
         private static string GetConfigFilePath()
         {
             if (Platform.IsPortableMode)

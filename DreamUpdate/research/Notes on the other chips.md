@@ -2,7 +2,7 @@
 
 The status of all of them is in `CHIPS.md`. These are the details.
 
-The chips with a folder of their own: 2A03 and MMC5 PCM, 3-bit ADPCM, Asder PC-95, City Fighter IV, DRIPGAME, LPC speech, UM5100, M50805, MSM6585, uPD7756C, VT02, VT16, VT32, VT369, VT1682, WR550400 and YM2413.
+The chips with a folder of their own: 2A03 and MMC5 PCM, 3-bit ADPCM, Asder PC-95, City Fighter IV, DRIPGAME, LPC speech, UM5100, M50805, MSM6585, uPD7756C, VT02, VT16, VT32, VT369, VT1682, WR550400, YM2413, and the CPUs of the famiclones.
 
 ## Rainbow (mapper 682)
 

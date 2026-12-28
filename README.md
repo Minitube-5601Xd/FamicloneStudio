@@ -1,6 +1,6 @@
 # <img src="FamiStudio/Resources/Icons/FamiStudio_64.png" width="40" alt=""> FamicloneStudio
 
-I always wanted to use 7-bit PCM in [FamiStudio](https://github.com/BleuBleu/FamiStudio), the NES music editor by BleuBleu. That was the first version of this fork. Then I kept going, and now it has 15 sound chips that the original doesn't, most of them from forgotten Famicom cartridges, famiclones and plug & play consoles.
+I always wanted to use 7-bit PCM in [FamiStudio](https://github.com/BleuBleu/FamiStudio), the NES music editor by BleuBleu. That was the first version of this fork. Then I kept going, and now it has 15 sound chips that the original doesn't, most of them from forgotten Famicom cartridges, famiclones and plug & play consoles. It can also play chords on a plain NES, without any chip.
 
 Until version 1.5.4 its name was FamiStudio: Dream Update.
 
@@ -18,6 +18,7 @@ Windows 64 bits: get the ZIP from the [releases page](https://github.com/Minitub
 |---|---|
 | 2A03 7-bit PCM | The sound chip of the NES itself. Many games play samples this way |
 | MMC5 8-bit PCM | Shin 4-Nin Uchi Mahjong |
+| DPCM polyphony | Not a chip: the NES mixes 3 voices and your samples by itself, and plays them through the DPCM channel |
 | V.R. Technology VT02 | Famiclones and plug & play consoles |
 | V.R. Technology VT32 | Consoles like the FC Pocket, RS-20 and NX-85 |
 | V.R. Technology VT369 | 240-in-1 mini arcades |
@@ -34,15 +35,17 @@ Windows 64 bits: get the ZIP from the [releases page](https://github.com/Minitub
 | UMC UM5100 | Another pirate copy of Moero!! Pro Yakyuu |
 | DRIPGAME | The homebrew game Drip. The mapper is by Quietust |
 
-The PCM of the 2A03 and the MMC5 also works in NSF files and NES ROMs. The other chips only play in the app and in WAV, MP3 and video.
+The PCM of the 2A03 and the MMC5 also works in NSF files and NES ROMs, and the DPCM polyphony in NES ROMs. The other chips only play in the app and in WAV, MP3 and video.
 
 Other things that it adds:
 
 - Voices made from text (only on Windows), and samples of up to 8 seconds.
+- Hear your song like in two famiclones: a Dendy / Pegasus, or a NES on a chip.
 - Stereo that you can hear while you compose.
 - Import several songs from an NSF at once, and export every song to its own file.
 - Stretch the selected notes, and save one instrument to a file.
-- Click any chip to read what it is. Some bugs are fixed too.
+- Click any chip to read what it is.
+- If the app or the computer dies, it offers you the song back. Many bugs are fixed too, some of them from the original.
 
 - [How to use the new chips](DreamUpdate/GUIDE.md)
 - [Every NES sound chip I know of, and its status](DreamUpdate/CHIPS.md)
@@ -64,7 +67,7 @@ I just wanted it to be accurate, to the real hardware and not only to other emul
 
 ### Things that the emulators out there might have had wrong
 
-- uPD7756C. MAME stops the chip for a moment every 256 codes. In 5 recordings of real cartridges that doesn't happen, and without the pause the treble is cleaner. It also starts 2.1 ms after the signal, like NEC's manual says, and not 0.5.
+- uPD7756C. MAME stops the chip for a moment every 256 codes. In 5 recordings of real cartridges that doesn't happen, and without the pause the treble is cleaner. It also starts 2.1 ms after the signal, like NEC's manual says, and not 0.5. Its DAC, 9 bits with equal steps, was checked by counting the transistors in emu-russia's drawing of an opened chip.
 - VT32. The emulators I checked play both channels at 16,124 Hz. Three real consoles play the first one at 16,727 Hz and the second one at 15,980. The program of a fourth console shows why: each channel has its own speed register. Its ADPCM was different too: the table has 57 steps and not 89. With the 1,896 samples of a Lexibook console, 1,862 end in silence like they should. With the rules of the emulators, 1,480 at most.
 - 3-bit ADPCM. The documents say 4.09 MHz for its clock. In the recording of a real console it's about 3.985.
 - YM2413. It gives the same numbers as Nuked-OPLL, sample by sample, drums included. Nuked-OPLL comes from photos of the silicon. The code started from emu2413.
@@ -81,9 +84,11 @@ I could be wrong about some of these too. If you know better, please tell me.
 | 3-bit ADPCM | The sounds of a real cartridge | 25 of 41 end at exactly 0. Change any number of the table by 1, and it's 12 or less |
 | MSM6585 | A recording of a real Rinco Talkman, and OKI's databook | Speed within 0.5%. No filter by default, like the Talkman. The optional one is within 0.8 dB of OKI's graph |
 | TMS5220 | The code of MAME | 1,328,400 samples, 0 different |
+| 2A03 and MMC5 PCM | A recording of a real console that plays 256 known bytes, by rainwarrior | 99.87% and 99.90% the same |
+| DPCM polyphony | Its NES ROM, in the emulator Mesen 2 | 691,344 bytes, 0 different, in NTSC, PAL and Dendy |
 | 2A03 and MMC5 PCM, in NSF and ROM | The original samples | 4,506,252 samples, 0 wrong. Like in a real game, the CPU pauses them a bit in every frame, and that leaves a soft buzz |
 | VT02 | Its data sheet, and other emulators for the speed | A 440 Hz note plays at 439.999 Hz |
-| UM5100 | Its voice ROM, against a recording of the original game | 8 of its 16 voices found, all at the same speed. Nobody has recorded the cartridge yet |
+| UM5100 | Its voice ROM, against a recording of the original game | 12 of its 16 voices found, all at the same speed. Nobody has recorded the cartridge yet |
 | DRIPGAME | The document of its designer | 8 of 8 rates right, volumes exact |
 | Normal FamiStudio projects | The original FamiStudio | 282 exported files, 0 different |
 
@@ -117,7 +122,7 @@ Then open `FamiStudio/bin/Release/net8.0/FamiStudio.exe`.
 
 - FamiStudio is by BleuBleu and its contributors.
 - The idea, the research and the direction of FamicloneStudio are mine ([Minitube-5601Xd](https://github.com/Minitube-5601Xd)). The programming is by Claude, and so is a good part of the analysis.
-- None of this would exist without krzysiobal, NewRisingSun, lidnariq, Sean Riddle, Quietust, the NESdev community, MAME, emu2413, Nuked-OPLL, Furbtendulator and YukiNES. Thank you!
+- None of this would exist without krzysiobal, NewRisingSun, lidnariq, rainwarrior, Sean Riddle, emu-russia, Quietust, the NESdev community, MAME, emu2413, Nuked-OPLL, Furbtendulator and YukiNES. Thank you!
 
 License: MIT, like the original. Some parts come from MAME and emu2413, see [the licenses](DreamUpdate/THIRD-PARTY-LICENSES.md).
 

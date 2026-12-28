@@ -827,7 +827,7 @@ namespace FamiStudio
                     env.Dimmed = instrument.Envelopes[idx].IsEmpty(idx);
                     env.WhiteHighlight = highlightedObject == instrument;
                     env.UserData = EnvelopeType.InternalNames[idx];
-                    env.ToolTip = $"<MouseLeft> {EditEnvelopeTooltip.Format(EnvelopeType.LocalizedNames[idx].Value.ToLower())}\n<MouseLeft><Drag> {CopyEnvelopeTooltip} - <MouseRight> {MoreOptionsTooltip}";
+                    env.ToolTip = $"<MouseLeft> {EditEnvelopeTooltip.Format(EnvelopeType.GetLocalizedName(idx, instrument).ToLower())}\n<MouseLeft><Drag> {CopyEnvelopeTooltip} - <MouseRight> {MoreOptionsTooltip}";
                     env.Click += (s) => InstrumentEnvelope_Click(instrument, idx);
                     env.PointerDown += (s, e) => Instrument_PointerDown(s, e, instrument, idx, env.Image);
                     env.PointerUp += (s, e) => Instrument_PointerUp(e, instrument, idx);
@@ -900,12 +900,12 @@ namespace FamiStudio
                     }
                     else
                     {
-                        if (inst.IsN163 || inst.IsFds)
+                        if (inst.IsN163 || inst.HasFdsWave)
                         {
                             menu.Add(new ContextMenuOption("MenuWave", ResampleWavContext, () => { LoadN163FdsResampleWavFile(inst); }, ContextMenuSeparator.Before));
 
                             if (inst.IsN163 && inst.N163ResampleWaveData != null ||
-                                inst.IsFds && inst.FdsResampleWaveData != null)
+                                inst.HasFdsWave && inst.FdsResampleWaveData != null)
                             {
                                 menu.Add(new ContextMenuOption("MenuTrash", DiscardWavDataContext, () => { ClearN163FdsResampleWavData(inst); }));
                             }
@@ -1662,7 +1662,8 @@ namespace FamiStudio
                 {
                     var env = instrument.Envelopes[envType];
                     var button = FindInstrumentEnvelopeButton(instrument, envType);
-                    button.Dimmed = env.IsEmpty(envType);
+                    if (button != null)
+                        button.Dimmed = env.IsEmpty(envType);
                 }
                 else
                 {
@@ -1776,7 +1777,7 @@ namespace FamiStudio
         protected override void OnRender(Graphics g)
         {
             if (selectedTab == TabType.Registers && !window.IsAsyncDialogInProgress && !window.IsOutOfProcessDialogInProgress)
-                App.ActivePlayer.GetRegisterValues(registerValues);
+                App.ActivePlayer?.GetRegisterValues(registerValues);
 
             base.OnRender(g);
         }
@@ -2096,7 +2097,7 @@ namespace FamiStudio
                 {
                     if (instrumentSrc.Expansion == instrumentDst.Expansion)
                     {
-                        Platform.MessageBoxAsync(ParentWindow, CopyInstrumentEnvelopeMessage.Format(EnvelopeType.LocalizedNames[envelopeDragIdx], instrumentSrc.Name, instrumentDst.Name), CopyInstrumentEnvelopeTitle, MessageBoxButtons.YesNo, (r) =>
+                        Platform.MessageBoxAsync(ParentWindow, CopyInstrumentEnvelopeMessage.Format(EnvelopeType.GetLocalizedName(envelopeDragIdx, instrumentSrc), instrumentSrc.Name, instrumentDst.Name), CopyInstrumentEnvelopeTitle, MessageBoxButtons.YesNo, (r) =>
                         {
                             if (r == DialogResult.Yes)
                             {
@@ -2379,10 +2380,22 @@ namespace FamiStudio
             MarkDirty();
         }
 
+        public void CancelDrag()
+        {
+            if (captureOperation != null)
+                AbortCaptureOperation();
+        }
+
+        public void AbortAfterError()
+        {
+            AbortCaptureOperation();
+            RecreateAllControls();
+        }
+
         // TODO : This is never called? Suspicious. In 4.2.x, this was called on long press + double click.
         private void AbortCaptureOperation()
         {
-            if (App.UndoRedoManager.HasTransactionInProgress)
+            if (App.UndoRedoManager != null && App.UndoRedoManager.HasTransactionInProgress)
                 App.UndoRedoManager.AbortTransaction();
 
             MarkDirty();
@@ -2575,7 +2588,7 @@ namespace FamiStudio
 
         private void SortSongs()
         {
-            var scope = !App.Project.AutoSortSongs ? TransactionScope.ProjectNoDPCMSamples : TransactionScope.Application;
+            var scope = TransactionScope.ProjectNoDPCMSamples; // FamicloneStudio : turning it off can be undone too.
             App.UndoRedoManager.BeginTransaction(scope);
             App.Project.AutoSortSongs = !App.Project.AutoSortSongs;
             App.UndoRedoManager.EndTransaction();
@@ -2720,7 +2733,7 @@ namespace FamiStudio
 
         private void SortInstruments()
         {
-            var scope = !App.Project.AutoSortSongs ? TransactionScope.ProjectNoDPCMSamples : TransactionScope.Application;
+            var scope = TransactionScope.ProjectNoDPCMSamples; // FamicloneStudio : turning it off can be undone too.
             App.UndoRedoManager.BeginTransaction(scope);
             App.Project.AutoSortInstruments = !App.Project.AutoSortInstruments;
             App.UndoRedoManager.EndTransaction();
@@ -3074,7 +3087,7 @@ namespace FamiStudio
 
         private void SortArpeggios()
         {
-            var scope = !App.Project.AutoSortSongs ? TransactionScope.ProjectNoDPCMSamples : TransactionScope.Application;
+            var scope = TransactionScope.ProjectNoDPCMSamples; // FamicloneStudio : turning it off can be undone too.
             App.UndoRedoManager.BeginTransaction(TransactionScope.ProjectNoDPCMSamples);
             App.Project.AutoSortArpeggios = !App.Project.AutoSortArpeggios;
             App.UndoRedoManager.EndTransaction();
@@ -3235,7 +3248,7 @@ namespace FamiStudio
 
         private void SortSamples()
         {
-            var scope = !App.Project.AutoSortSongs ? TransactionScope.Project : TransactionScope.Application;
+            var scope = TransactionScope.Project; // FamicloneStudio : turning it off can be undone too.
             App.UndoRedoManager.BeginTransaction(scope);
             App.Project.AutoSortSamples = !App.Project.AutoSortSamples;
             App.UndoRedoManager.EndTransaction();
@@ -3645,15 +3658,16 @@ namespace FamiStudio
                     var changedAuthoringMachine = palAuthoring != project.PalMode;
                     var changedTuning = tuning != project.Tuning;
                     var changedExpMixer = dlg.MixerProperties.Changed;
+                    var changedConsole = dlg.ConsoleSound != project.ConsoleSound;
                     var changedChipOptions = dlg.Vt02PcmDma != project.Vt02PcmDma || dlg.Vt32Pcm != project.Vt32Pcm || dlg.Vt32Rate != project.Vt32Rate || dlg.Vt369Rate != project.Vt369Rate || dlg.Vt369Mix != project.Vt369Mix ||
-                        dlg.M50805Circuit != project.M50805Circuit || dlg.Adpcm3BitRate != project.Adpcm3BitRate || dlg.Msm6585Filter != project.Msm6585Filter || dlg.Wr550400Rate != project.Wr550400Rate ||
-                        dlg.Cf4DacRate != project.Cf4DacRate || dlg.Cf4DacFilter != project.Cf4DacFilter || dlg.DripGameRate != project.DripGameRate;
+                        dlg.M50805Circuit != project.M50805Circuit || dlg.Adpcm3BitRate != project.Adpcm3BitRate || dlg.Msm6585Filter != project.Msm6585Filter || dlg.Upd7756CartridgeLevel != project.Upd7756CartridgeLevel || dlg.Wr550400Rate != project.Wr550400Rate ||
+                        dlg.Cf4DacRate != project.Cf4DacRate || dlg.Cf4DacFilter != project.Cf4DacFilter || dlg.DripGameRate != project.DripGameRate || dlg.AsderBoard != project.AsderBoard;
 
                     var transFlags = TransactionFlags.None;
 
                     if (changedExpansion)
                         transFlags = TransactionFlags.RecreatePlayers | TransactionFlags.RecreateStreams; // Toggling EPSM will change mono/stereo and requires new audiostreams.
-                    else if (changedAuthoringMachine || changedNumChannels || changedExpMixer || changedTuning || changedChipOptions)
+                    else if (changedAuthoringMachine || changedNumChannels || changedExpMixer || changedTuning || changedConsole || changedChipOptions)
                         transFlags = TransactionFlags.RecreatePlayers;
                     else if (changedTempoMode)
                         transFlags = TransactionFlags.StopAudio;
@@ -3664,6 +3678,7 @@ namespace FamiStudio
                     project.Author = dlg.Author;
                     project.Copyright = dlg.Copyright;
                     project.Tuning = tuning;
+                    project.ConsoleSound = dlg.ConsoleSound;
                     project.Vt02PcmDma = dlg.Vt02PcmDma;
                     project.Vt32Pcm = dlg.Vt32Pcm;
                     project.Vt32Rate = dlg.Vt32Rate;
@@ -3672,10 +3687,12 @@ namespace FamiStudio
                     project.M50805Circuit = dlg.M50805Circuit;
                     project.Adpcm3BitRate = dlg.Adpcm3BitRate;
                     project.Msm6585Filter = dlg.Msm6585Filter;
+                    project.Upd7756CartridgeLevel = dlg.Upd7756CartridgeLevel;
                     project.Wr550400Rate = dlg.Wr550400Rate;
                     project.Cf4DacRate = dlg.Cf4DacRate;
                     project.Cf4DacFilter = dlg.Cf4DacFilter;
                     project.DripGameRate = dlg.DripGameRate;
+                    project.AsderBoard = dlg.AsderBoard;
 
                     project.SoundEngineUsesDpcmBankSwitching = dlg.DPCMBankswitching;
                     project.SoundEngineUsesExtendedDpcm = dlg.DPCMExtendedRange;
@@ -3899,7 +3916,7 @@ namespace FamiStudio
                 {
                     var newName = dlg.Properties.GetPropertyValue<string>(0).Trim();
 
-                    App.UndoRedoManager.BeginTransaction(TransactionScope.DPCMSample, sample.Id);
+                    App.UndoRedoManager.BeginTransaction(TransactionScope.Project, TransactionFlags.StopAudio); // FamicloneStudio : the new name can also change the order of the list.
 
                     if (App.Project.RenameSample(sample, newName))
                     {

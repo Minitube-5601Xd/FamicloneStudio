@@ -15,14 +15,13 @@ namespace FamiStudio
     //
     // There is no DMA, the CPU streams the samples. Only "Shin 4 Nin Uchi Mahjong" used it.
     //
-    // Level : "The PCM channel is similarly equivalent in volume to the APU with equivalent
-    // input, [...] but using the extra high bit of input it can become twice as loud" (NESdev
-    // Wiki, MMC5 audio, backed by the recordings of the "Famicom expansion hardware
-    // recordings" thread). So $5011 = $7F sounds as loud as $4011 = $7F (the full DMC swing,
-    // with the 2A03's non-linear mixing), and $FF twice as loud. The MMC5 DAC is linear (pin
-    // 2 voltage = value / 255 * 0.4 * AVcc + 0.1 * AVcc).
+    // Level : measured in a recording of a real console (rainwarrior's "mmc5_test_2", where the
+    // same 256 bytes go through $4011 and then through $5011). Next to $4011 and to the squares
+    // of both chips, $5011 is 4.2 dB quieter than the full DMC swing that was used until 1.6.1 :
+    // $5011 = $7F is a bit quieter than $4011 = $7F (0.8 times), and $FF is twice as loud as $7F.
+    // The MMC5 DAC is linear (pin 2 voltage = value / 255 * 0.4 * AVcc + 0.1 * AVcc).
     //
-    // The wiki also says that all the MMC5 channels are inverted compared to the APU. Like the
+    // All the MMC5 channels are inverted compared to the APU (the recording shows it too). Like the
     // MMC5 squares of NesSndEmu, the PCM is not inverted here (it only matters when mixing it
     // with the exact same sound on the 2A03).
     //
@@ -71,7 +70,8 @@ namespace FamiStudio
         public int  Mode => mode;
         public bool IsPlaying => stream.Active;
 
-        private const double StepLevel = DmcFullScaleLevel / 127.0;
+        private const double MeasuredLevel = 0.62; // -4.2 dB, see above.
+        private const double StepLevel = DmcFullScaleLevel * MeasuredLevel / 127.0;
 
         protected override double CurrentLevel => enabled ? dac * StepLevel : 0.0;
 

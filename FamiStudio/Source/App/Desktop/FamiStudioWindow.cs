@@ -85,6 +85,8 @@ namespace FamiStudio
         private static bool isWayland = false;
         private static float scaleModifier = 1f;
 
+        private int guardDepth;
+
         public FamiStudioWindow(FamiStudio app, IntPtr glfwWindow)
         {
             famistudio = app;
@@ -101,21 +103,41 @@ namespace FamiStudio
             RefreshLayout();
         }
 
+        // FamicloneStudio : everything that the user does goes through here. An error doesn't close the app.
+        private void Guarded(Action action)
+        {
+            guardDepth++;
+
+            try
+            {
+                action();
+            }
+            catch (Exception ex) when (CrashGuard.ShouldHandle)
+            {
+                dirty = false; // If the error was drawing, not again until something changes.
+                famistudio.RecoverFromError(ex, guardDepth == 1);
+            }
+            finally
+            {
+                guardDepth--;
+            }
+        }
+
         private void BindGLFWCallbacks()
         {
             errorCallback = new GLFWerrorfun(ErrorCallback);
-            windowSizeCallback = new GLFWwindowsizefun(WindowSizeCallback);
-            windowCloseCallback = new GLFWwindowclosefun(WindowCloseCallback);
-            windowRefreshCallback = new GLFWwindowrefreshfun(WindowRefreshCallback);
+            windowSizeCallback = new GLFWwindowsizefun((w, x, y) => Guarded(() => WindowSizeCallback(w, x, y)));
+            windowCloseCallback = new GLFWwindowclosefun((w) => Guarded(() => WindowCloseCallback(w)));
+            windowRefreshCallback = new GLFWwindowrefreshfun((w) => Guarded(() => WindowRefreshCallback(w)));
             windowContentScaleCallback = new GLFWwindowcontentscalefun(WindowContentScaleCallback);
-            mouseButtonCallback = new GLFWmousebuttonfun(MouseButtonCallback);
-            cursorPosCallback = new GLFWcursorposfun(CursorPosCallback);
-            cursorEnterCallback = new GLFWcursorenterfun(CursorEnterCallback);
-            scrollCallback = new GLFWscrollfun(ScrollCallback);
-            keyCallback = new GLFWkeyfun(KeyCallback);
-            charCallback = new GLFWcharfun(CharCallback);
+            mouseButtonCallback = new GLFWmousebuttonfun((w, b, a, m) => Guarded(() => MouseButtonCallback(w, b, a, m)));
+            cursorPosCallback = new GLFWcursorposfun((w, x, y) => Guarded(() => CursorPosCallback(w, x, y)));
+            cursorEnterCallback = new GLFWcursorenterfun((w, e) => Guarded(() => CursorEnterCallback(w, e)));
+            scrollCallback = new GLFWscrollfun((w, x, y) => Guarded(() => ScrollCallback(w, x, y)));
+            keyCallback = new GLFWkeyfun((w, k, s, a, m) => Guarded(() => KeyCallback(w, k, s, a, m)));
+            charCallback = new GLFWcharfun((w, c) => Guarded(() => CharCallback(w, c)));
             charModsCallback = new GLFWcharmodsfun(CharModsCallback);
-            dropCallback = new GLFWdropfun(DropCallback);
+            dropCallback = new GLFWdropfun((w, n, p) => Guarded(() => DropCallback(w, n, p)));
 
             #if DEBUG
             glfwSetErrorCallback(errorCallback);
@@ -720,6 +742,7 @@ namespace FamiStudio
             var controls = container.GetControlsForKeyboard(out var mainFamistudioControl);
             var down = action == GLFW_PRESS || action == GLFW_REPEAT;
             var e = new KeyEventArgs((Keys)key, modifiers, action == GLFW_REPEAT, scancode);
+            var previousDialog = container.TopDialog;
 
             if (mainFamistudioControl)
             {
@@ -733,6 +756,10 @@ namespace FamiStudio
             {
                 foreach (var ctrl in controls)
                     SendKeyUpOrDown(ctrl, e, down);
+
+                // FamicloneStudio : the key opened a window in the middle of a drag, that can't continue behind it.
+                if (captureControl != null && container.TopDialog != null && container.TopDialog != previousDialog)
+                    famistudio.CancelDrags();
             }
         }
 
@@ -989,9 +1016,9 @@ namespace FamiStudio
             {
                 if (!IsOutOfProcessDialogInProgress)
                 {
-                    Tick();
-                    RenderFrameAndSwapBuffer();
-                    ConditionalEmitDelayedRightClick();
+                    Guarded(Tick);
+                    Guarded(() => RenderFrameAndSwapBuffer());
+                    Guarded(() => ConditionalEmitDelayedRightClick());
                 }
 
                 if (allowSleep)

@@ -1,6 +1,6 @@
 # How to use the new chips
 
-For FamicloneStudio 1.6.1.
+For FamicloneStudio 1.7.0.
 
 ## Turn on a chip
 
@@ -20,6 +20,19 @@ Chips that play samples: all the others, the PCM channel of the VT02 and the one
 
 The same instrument works in all the sample channels, so you can move a drum from one chip to another and hear the difference.
 
+## DPCM polyphony: chords without any chip (new in 1.7.0)
+
+The program of the NES mixes 3 voices and your samples, and plays all of it through the DPCM channel. Every NES can do it, no cartridge chip needed.
+
+1. In "Expansions", tick DPCM Polyphony. You get 3 channels: Poly 1, 2 and 3.
+2. Make an instrument for it with the + of the instruments, and pick or draw its wave, like in the FDS. It can have up to 16 waves, one after another, for a sound that changes.
+3. The DPCM channel still plays your drums, in the same mix.
+4. To hear it on a real NES or an emulator: export, "NES ROM". It has to be the only expansion of the song.
+
+It sounds a little rough, so give it things that like that: distorted guitars, organs, basses, brass. For a clean melody, use the squares and the triangle, they stay free. High and quiet notes are its weak point.
+
+In the ROM, left and right change the song, A or Start begin it again, and the other buttons change the colors.
+
 ## Make a voice from text
 
 Click the + of "Samples" and pick "Make a Voice from Text...". Write something, pick a voice, its speed and its pitch, listen, and accept. It uses the voices of your Windows, so it needs no internet. You can add more voices and languages in the settings of Windows.
@@ -36,6 +49,7 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 | Dark, old and with hiss | UM5100 | 1 bit per sample, like the DPCM, but its steps change size |
 | Shouts, dirty and loud | 4-bit DAC (City Fighter IV) | 16 uneven levels |
 | A robot | Asder PC-95, LPC-D6, TMS5220, M50805 | They don't play samples. They make a voice from scratch |
+| Chords on a plain NES | DPCM polyphony | 3 voices and samples, no chip |
 | FM | YM2413 | 9 channels, or 6 and 5 drums |
 
 ## Tips for the speech chips
@@ -47,6 +61,15 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 - TMS5220: relative of the Speak & Spell. The classic robot.
 - M50805: the roughest one. In Project properties you can pick the sound of its cartridge, louder and distorted, or the chip alone.
 
+## Like the real machine, or easy to mix?
+
+Some options let you choose. None of them is needed to make music.
+
+- Project properties > Info > Console Sound: how your song sounds in a famiclone. Dendy / Pegasus swaps two of the square sounds. The NES on a chip has louder squares and drums, a bass that clicks when it stops, and dirty DPCM samples.
+- µPD7756C Balance: "Like the cartridges" has the voices much louder than the music, as in the baseball games.
+- Asder PC-95 Sound: "Like the console" adds the filters of its board, thinner and darker.
+- 4-bit DAC Sound and M50805 Sound: with the circuit of the cartridge, or the chip alone.
+
 ## New in 1.6.0, not about chips
 
 - Stereo: right click on a channel of the sequencer > "Stereo Panning...". You hear it right away, and WAV, MP3, OGG and videos use the same positions. NES files are always mono.
@@ -54,6 +77,14 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 - Several songs of an NSF: pick them in the list when you import it. If the file says how long they are, you don't have to write the duration.
 - One file per song: in the export window, choose "All the songs (1 file each)".
 - One instrument to a file: right click on it > "Save Instrument to File...". To load it, use the folder icon of the instruments.
+
+## If the app ever crashes (new in 1.7.0)
+
+- While you have changes that aren't saved, the app keeps a copy of the song apart, every 10 seconds. If something goes wrong, open the app again and it asks if you want that copy back. Save it with "Save as" or over your file, as you prefer.
+- Your own file isn't touched until you save.
+- If you say no, the copy isn't lost: it stays in the AutoSaves folder, and its name starts with "Recovered".
+- The option is the one of the automatic saves, in the settings.
+- What failed is written in `CrashLog.txt`, in the folder "Recovery" of the settings. Send it with your report.
 
 ## Good to know
 
@@ -71,5 +102,6 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 | Daisy Bell | Waltz of 1892. A computer sang it in 1961 | Asder PC-95, TMS5220, M50805, uPD7756C, DRIPGAME, YM2413 |
 | Soft Focus | Shoegaze | VT369, MSM6585, VT32, YM2413 |
 | Paper Boats | Slow alt rock, 6/8 | Asder PC-95, VT02, 3-bit ADPCM, WR550400 |
+| Basement Amp | Heavy rock, also a NES ROM | DPCM polyphony, no chip |
 
 They are in `demos`, as projects and MP3. The instruments and the lyrics were made for them, except Daisy Bell, which is public domain. The singing starts as a voice of Windows, and then the chips sing it.

@@ -156,7 +156,9 @@ namespace FamiStudio
                             return;
                         }
 
-                        SelectedIndex = listScroll + (e.Y - rowHeight) / rowHeight;
+                        // FamicloneStudio : the border under the last item isn't an item.
+                        if (items.Length > 0)
+                            SelectedIndex = Utils.Clamp(listScroll + (e.Y - rowHeight) / rowHeight, 0, items.Length - 1);
                     }
 
                     SetListOpened(!listOpened);
@@ -174,9 +176,15 @@ namespace FamiStudio
             }
             else if (e.Key == Keys.Enter || e.Key == Keys.KeypadEnter)
             {
-                selectedIndex = highlightedIndex;
-                SetListOpened(false);
-                e.Handled = true;
+                // FamicloneStudio : only an item that was really chosen, and telling the dialog that it changed.
+                if (listOpened)
+                {
+                    if (highlightedIndex >= 0 && highlightedIndex < items.Length)
+                        SelectedIndex = highlightedIndex;
+
+                    SetListOpened(false);
+                    e.Handled = true;
+                }
             }
             else
             {
@@ -187,13 +195,15 @@ namespace FamiStudio
                     Keys.Down     =>  1,
                     Keys.PageUp   => -MaxItemsInList,
                     Keys.PageDown =>  MaxItemsInList,
-                    Keys.Home     => -numItemsInList,
-                    Keys.End      =>  numItemsInList,
+                    Keys.Home     => -items.Length,
+                    Keys.End      =>  items.Length,
                     _             =>  0,
                 };
-                if (newIndex != 0)
+                if (newIndex != 0 && listOpened && items.Length > 0)
                 {
-                    highlightedIndex = Math.Clamp(highlightedIndex + newIndex, 0, numItemsInList - 1);
+                    // FamicloneStudio : through the whole list, and it scrolls to show the item.
+                    highlightedIndex = Math.Clamp(highlightedIndex + newIndex, 0, items.Length - 1);
+                    listScroll = Utils.Clamp(listScroll, Math.Max(0, highlightedIndex - numItemsInList + 1), Math.Min(highlightedIndex, maxListScroll));
                     e.Handled = true;
                     MarkDirty();
                 }
@@ -231,6 +241,7 @@ namespace FamiStudio
 
                 if (open)
                 {
+                    highlightedIndex = selectedIndex;
                     GrabDialogFocus();
                     height = rowHeight * numItemsInList;
                 }
@@ -244,7 +255,7 @@ namespace FamiStudio
             }
 
             height = rowHeight + (listOpened ? Math.Min(items.Length, MaxItemsInList) * rowHeight : 0);
-            listScroll = Math.Min(selectedIndex, maxListScroll);
+            listScroll = Utils.Clamp(selectedIndex, 0, maxListScroll);
         }
 
         private void UpdateScrollParams()
@@ -323,7 +334,7 @@ namespace FamiStudio
                 SetAndMarkDirty(ref listScroll, Utils.Clamp(listScroll + sign * largeStepSize, 0, maxListScroll));
                 UpdateListHover(e);
             }
-            else
+            else if (items.Length > 0)
             {
                 SelectedIndex = Utils.Clamp(selectedIndex + sign, 0, items.Length - 1);
             }
@@ -344,7 +355,7 @@ namespace FamiStudio
             
             c.DrawTextureAtlas(bmpArrow, width - bmpSize.Width - margin, (rowHeight - bmpSize.Height) / 2, 1, hover && enabled ? Theme.LightGreyColor2 : color);
 
-            if (selectedIndex >= 0)
+            if (selectedIndex >= 0 && selectedIndex < items.Length)
             {
                 c.DrawText(items[selectedIndex], Fonts.FontMedium, margin, 0, color, TextFlags.MiddleLeft | TextFlags.Ellipsis, width - bmpSize.Width - margin, rowHeight);
             }

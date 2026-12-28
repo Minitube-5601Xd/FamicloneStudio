@@ -166,6 +166,7 @@
     <Compile Include="Source\ChannelStates\ChannelStateMmc5Pcm.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateSample.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateDripGame.cs" />
+    <Compile Include="Source\ChannelStates\ChannelStatePolyDpcm.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateYm2413.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateVt369.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateVt32.cs" />
@@ -189,6 +190,7 @@
     <Compile Include="Source\IO\NsfFile.cs" />
     <Compile Include="Source\IO\ProjectFile.cs" />
     <Compile Include="Source\IO\RomFile.cs" />
+    <Compile Include="Source\IO\PolyDpcmRomFile.cs" />
     <Compile Include="Source\IO\RomFileBase.cs" />
     <Compile Include="Source\IO\TgaFile.cs" />
     <Compile Include="Source\IO\VgmFile.cs" />
@@ -210,6 +212,7 @@
     <Compile Include="Source\Player\RegisterViewer.cs" />
     <Compile Include="Source\Player\RegisterWriteOptimizer.cs" />
     <Compile Include="Source\Player\SongPlayer.cs" />
+    <Compile Include="Source\Player\SamplePreparer.cs" />
     <Compile Include="Source\Player\StereoPreview.cs" />
     <Compile Include="Source\Player\UnitTestPlayer.cs" />
     <Compile Include="Source\Player\WavPlayer.cs" />
@@ -225,8 +228,10 @@
     <Compile Include="Source\Player\Tms5220Apu.cs" />
     <Compile Include="Source\Player\Tsp50C04Apu.cs" />
     <Compile Include="Source\Player\AsderApu.cs" />
+    <Compile Include="Source\Player\Um6561Apu.cs" />
     <Compile Include="Source\Player\BandLimitedSynth.cs" />
     <Compile Include="Source\Player\DripGameApu.cs" />
+    <Compile Include="Source\Player\PolyDpcm.cs" />
     <Compile Include="Source\Player\Opll.cs" />
     <Compile Include="Source\Player\Ym2413Apu.cs" />
     <Compile Include="Source\Player\Vt369Apu.cs" />
@@ -244,9 +249,11 @@
     <Compile Include="Source\Project\Project.cs" />
     <Compile Include="Source\Project\ProjectBuffer.cs" />
     <Compile Include="Source\Project\Song.cs" />
+    <Compile Include="Source\Project\ConvertedSampleCache.cs" />
     <Compile Include="Source\Project\UndoRedo.cs" />
     <Compile Include="Source\App\Common\Cursors.cs" />
     <Compile Include="Source\App\Common\DpiScaling.cs" />
+    <Compile Include="Source\App\Common\CrashRecovery.cs" />
     <Compile Include="Source\App\Common\FamiStudio.cs" />
     <Compile Include="Source\App\Common\Init.cs" />
     <Compile Include="Source\App\Common\OscilloscopeGenerator.cs" />
@@ -1109,12 +1116,15 @@
     <EmbeddedResource Include="Resources\Atlas\InstrumentASDER@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentASDER@4x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentDRIPGAME.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentPOLYDPCM.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentUM5100.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentTSP50C04.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentDRIPGAME@2x.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentPOLYDPCM@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentUM5100@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentTSP50C04@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentDRIPGAME@4x.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentPOLYDPCM@4x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentUM5100@4x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentTSP50C04@4x.tga" />
   </ItemGroup>
@@ -1240,6 +1250,7 @@
     <EmbeddedResource Include="Rom\rom_vrc7_pal_famitracker.nes" />
     <EmbeddedResource Include="Rom\rom_vrc7_pal_famitracker.tbl" />
     <EmbeddedResource Include="Rom\rom_pcm_ntsc.nes" />
+    <EmbeddedResource Include="Rom\rom_poly.nes" />
     <EmbeddedResource Include="Rom\rom_pcm_ntsc.tbl" />
     <EmbeddedResource Include="Rom\rom_pcm_ntsc_famitracker.nes" />
     <EmbeddedResource Include="Rom\rom_pcm_ntsc_famitracker.tbl" />

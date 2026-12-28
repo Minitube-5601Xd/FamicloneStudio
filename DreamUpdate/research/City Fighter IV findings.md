@@ -30,7 +30,8 @@ The CPU writes 4 bits to $980C. A PAL chip keeps them, and 4 resistors turn them
 - 3,605 samples per second, 496.5 clocks of the CPU each. The wave of the rebuilt cartridge says 3,608.
 - The capacitor is about 0.33 uF (between 0.22 and 0.47), from the shape of the treble in the 2 Famicoms. It cuts from 1,840 Hz.
 - Why the voices are so loud: they aren't. They are as loud as the music of a normal cartridge. But this cartridge turns the sound of the console down to 3 - 5%, so everything else almost disappears.
-  In FamiStudio it doesn't happen by itself. If you want it, put the 2A03 at -28 dB in the mixer.
+  In FamicloneStudio it doesn't happen by itself. If you want it, turn down the 2A03 in the mixer.
+- By how much? The schematic says 19 to 21 dB, and the 3 - 5% of the video is 28 dB. We trust the schematic more (1.7.0), because a video has its own volume and compression. So start with -20.
 
 ## In FamiStudio
 

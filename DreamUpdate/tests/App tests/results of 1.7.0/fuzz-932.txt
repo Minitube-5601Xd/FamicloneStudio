@@ -1,0 +1,3 @@
+##### fuzz
+  VT32, VT369 and M50805 demo, seed 932: 2457 actions, 0 errors (0 different), 5 checks, 2 times undone to the start
+exit 0

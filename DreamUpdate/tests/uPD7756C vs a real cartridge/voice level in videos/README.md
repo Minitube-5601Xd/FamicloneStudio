@@ -1,0 +1,1 @@
+How loud the voice is against the triangle, in recordings of real consoles playing the Moero!! games. The audio isn't here, the videos are the ones in `uPD7756C and uPD7755C findings.md`. `level2.py` is the last version, `many.py` runs it for all the videos.

@@ -25,4 +25,6 @@ Its volume isn't a multiplication. Of every 16 CPU cycles, the sample is there f
 
 - How loud it is next to the 2A03. The document doesn't say, and we found no recording. In FamiStudio each channel is as loud as the DPCM. Change it in the mixer.
 - In [a forum post](https://forums.nesdev.org/viewtopic.php?p=16910) he describes the volume as a multiplier. The document gives more detail, so we followed the document. The difference would be the volume 0.
-- No emulator was used to check it. Our tests compare it with the document.
+- Looked at again for 1.7.0. The emulators, against a full DPCM channel: the one of the designer plays each channel 2.5 dB louder, NintendulatorNRS 2.3, puNES 2.7 and Mesen 2 12 dB. Ours is at 0. It's a matter of taste until somebody builds a cartridge: we found no trace of a real one.
+- The volume of the designer's own emulator is also (volume + 1) / 16, like ours.
+- The document says "cycles per sample". His emulator waits one cycle more, that's 15 cents at a period of 117. The app follows the document.

@@ -12,3 +12,7 @@ Voices found, correlation and bits per second:
 Not found: 2, 6, 9, 10, 11, 12, 13, 15 (0.24 to 0.54, at speeds that don't agree)
 
 The recording isn't here. The paths at the top of the scripts are the ones of my temporary folder: change them to run them again.
+
+1.7.0, against the chip alone (youtube 2F98V_B4T74 and JQAy6_ZLE3c, as 16 kHz mono WAVs next to the scripts; only numpy is needed):
+voices_shape.py : the 16 voices at 96 speeds, only by the shape of the sound. Finds 0 to 11, in order. voices_last4.py : the same for 12 to 15.
+voices_wave.py  : has the common parts. Its own comparison is worse, silences fool it.

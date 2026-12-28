@@ -1,0 +1,44 @@
+Recording: mmc5_test_2.flac, rainwarrior, a real console (http://rainwarrior.ca/projects/nes/swap_tests.zip). The same 256 bytes in the console and in the app, at 6,193 per second.
+
+=== FamicloneStudio 1.6.1
+pass 1 4011       match 99.87% (error -28.8 dB, 99% of the samples), same side
+pass 1 5011       match 99.90% (error -30.0 dB, 94% of the samples), upside down
+pass 1 5011 read  match 99.90% (error -29.8 dB, 94% of the samples), upside down
+   loudness, console minus app, with the 2A03 square as 0 dB:  $4011 -0.16  MMC5 square +0.19  $5011 -4.28  $5011 read -4.28 dB (at 7 kHz)
+   $5011 against $4011 at 1000 Hz: -4.25 dB
+   $5011 against $4011 at 2000 Hz: -4.13 dB
+   $5011 against $4011 at 4000 Hz: -3.94 dB
+pass 2 4011       match 99.87% (error -28.8 dB, 99% of the samples), same side
+pass 2 5011       match 99.90% (error -30.0 dB, 94% of the samples), upside down
+pass 2 5011 read  match 99.90% (error -29.8 dB, 94% of the samples), upside down
+   loudness, console minus app, with the 2A03 square as 0 dB:  $4011 -0.09  MMC5 square +0.32  $5011 -4.16  $5011 read -4.16 dB (at 7 kHz)
+   $5011 against $4011 at 1000 Hz: -4.18 dB
+   $5011 against $4011 at 2000 Hz: -4.06 dB
+   $5011 against $4011 at 4000 Hz: -3.89 dB
+
+=== FamicloneStudio 1.7.0 (loudness of the MMC5 PCM corrected)
+pass 1 4011       match 99.87% (error -28.8 dB, 99% of the samples), same side
+pass 1 5011       match 99.90% (error -30.0 dB, 94% of the samples), upside down
+pass 1 5011 read  match 99.90% (error -29.8 dB, 94% of the samples), upside down
+   loudness, console minus app, with the 2A03 square as 0 dB:  $4011 -0.16  MMC5 square +0.19  $5011 -0.13  $5011 read -0.13 dB (at 7 kHz)
+   $5011 against $4011 at 1000 Hz: -0.09 dB
+   $5011 against $4011 at 2000 Hz: +0.03 dB
+   $5011 against $4011 at 4000 Hz: +0.21 dB
+pass 2 4011       match 99.87% (error -28.8 dB, 99% of the samples), same side
+pass 2 5011       match 99.90% (error -30.0 dB, 94% of the samples), upside down
+pass 2 5011 read  match 99.90% (error -29.8 dB, 94% of the samples), upside down
+   loudness, console minus app, with the 2A03 square as 0 dB:  $4011 -0.09  MMC5 square +0.32  $5011 -0.01  $5011 read -0.01 dB (at 7 kHz)
+   $5011 against $4011 at 1000 Hz: -0.03 dB
+   $5011 against $4011 at 2000 Hz: +0.09 dB
+   $5011 against $4011 at 4000 Hz: +0.27 dB
+
+=== The other recording (mmc5_test.flac), height of the edges, only the console
+2A03 square 1 25%    up 0.0000 (0)  down -0.1601 (167)  spread 0.0000
+2A03 square 2 50%    up 0.1433 (111)  down -0.1596 (34)  spread 0.0007
+MMC5 square 1 25%    up 0.1801 (202)  down -0.1428 (32)  spread 0.0140
+MMC5 square 2 50%    up 0.1680 (95)  down -0.1675 (42)  spread 0.0096
+MMC5 PCM 7F-01       up 0.3154 (5)  down -0.2857 (4)  spread 0.0009
+MMC5 PCM FF-01       up 0.5760 (5)  down -0.2736 (4)  spread 0.0003
+MMC5 PCM 7F-00       up 0.0000 (0)  down -0.2861 (1)  spread 0.0000
+MMC5 PCM FF-00       up 0.0000 (0)  down -0.2846 (1)  spread 0.0000
+2A03 PCM 7F-00       up 0.3985 (5)  down -0.2768 (5)  spread 0.0039

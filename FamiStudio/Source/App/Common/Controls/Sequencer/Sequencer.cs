@@ -2695,12 +2695,26 @@ namespace FamiStudio
             }
         }
 
+        public void CancelDrag()
+        {
+            AbortCaptureOperation();
+        }
+
+        public void AbortAfterError()
+        {
+            captureOperation = CaptureOperation.None;
+            panning = false;
+            canFling = false;
+            InvalidatePatternCache();
+            MarkDirty();
+        }
+
         private void AbortCaptureOperation()
         {
             if (captureOperation != CaptureOperation.None)
             {
-                if (App.UndoRedoManager.HasTransactionInProgress)
-                    App.UndoRedoManager.AbortTransaction();
+                if (App.UndoRedoManager != null && App.UndoRedoManager.HasTransactionInProgress)
+                    App.UndoRedoManager.EndTransaction();
 
                 panning = false;
                 canFling = false;

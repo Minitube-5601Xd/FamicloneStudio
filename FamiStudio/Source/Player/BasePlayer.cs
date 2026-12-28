@@ -261,10 +261,15 @@ namespace FamiStudio
                     Settings.ExpansionMixerSettings[i];
             }
 
+            // With the balance of the cartridges, the voice of the uPD7756 stays where it is and the rest goes down.
+            var upd7756Balance = project.UsesUpd7756Expansion && project.Upd7756CartridgeLevel ? Upd7756Apu.CartridgeLevelDb : 0.0f;
+
+            NesApu.SetConsoleSound(apuIndex, project.ConsoleSound);
+
             NesApu.InitAndReset(
                 apuIndex, 
                 sampleRate, 
-                Settings.GlobalVolumeDb,
+                Settings.GlobalVolumeDb - upd7756Balance,
                 project.OverrideBassCutoffHz ? project.BassCutoffHz : Settings.BassCutoffHz, 
                 expMixerSettings,
                 palPlayback, 
@@ -286,7 +291,9 @@ namespace FamiStudio
                 vt369.Mix = project.Vt369Mix;
             }
 
+            NesApu.GetUpd7756Apu(apuIndex)?.SetCartridgeLevel(project.Upd7756CartridgeLevel);
             NesApu.GetM50805Apu(apuIndex)?.SetCircuit(project.M50805Circuit);
+            NesApu.GetAsderApu(apuIndex)?.SetBoardEnabled(project.AsderBoard);
             NesApu.GetMsm6585Apu(apuIndex)?.SetFilterEnabled(project.Msm6585Filter);
             NesApu.GetWr550400Apu(apuIndex)?.SetRate(project.Wr550400Rate);
 
@@ -343,6 +350,7 @@ namespace FamiStudio
             InitAndResetApu(song.Project);
             NesApu.SetEmulatedExpansions(apuIndex, GetEmulatedExpansionMask(song.Project));
             UpdateChannelsMuting();
+            NesApu.StartPolyDpcm(apuIndex);
 
             var upd7756 = NesApu.GetUpd7756Apu(apuIndex);
             if (upd7756 != null)
@@ -592,6 +600,7 @@ namespace FamiStudio
         private int  wr550400Rate;
         private int  cf4DacRate;
         private int  dripGameRate;
+        private bool usesPolyDpcm;
 
         private ChannelState CreateChannelState(int apuIdx, int channelType, int expNumChannels, int tuning, bool pal)
         {
@@ -605,7 +614,7 @@ namespace FamiStudio
                 case ChannelType.Noise:
                     return new ChannelStateNoise(this, apuIdx, channelType, tuning, pal);
                 case ChannelType.Dpcm:
-                    return new ChannelStateDpcm(this, apuIdx, channelType, tuning, pal);
+                    return usesPolyDpcm ? new ChannelStatePolyDpcmSample(this, apuIdx, channelType, tuning, pal) : new ChannelStateDpcm(this, apuIdx, channelType, tuning, pal);
                 case ChannelType.Vrc6Square1:
                 case ChannelType.Vrc6Square2:
                     return new ChannelStateVrc6Square(this, apuIdx, channelType, tuning, pal);
@@ -676,6 +685,10 @@ namespace FamiStudio
                 case ChannelType.DripGamePcm1:
                 case ChannelType.DripGamePcm2:
                     return new ChannelStateDripGame(this, apuIdx, channelType, tuning, pal);
+                case ChannelType.PolyDpcm1:
+                case ChannelType.PolyDpcm2:
+                case ChannelType.PolyDpcm3:
+                    return new ChannelStatePolyDpcm(this, apuIdx, channelType, tuning, pal);
             }
 
             if (ChannelType.IsYm2413FmChannel(channelType))
@@ -695,7 +708,19 @@ namespace FamiStudio
         {
             LoadChipOptions(s.Project);
 
-            var samples = new HashSet<(int channelType, DPCMSample sample, int pitch, bool loop)>();
+            // The speech chips and the VT369 take up to 0.8 seconds per second of sound, and no sample needs the others.
+            var options = new ParallelOptions() { MaxDegreeOfParallelism = NumConversionThreads };
+            Parallel.ForEach(GetChipSamples(s), options, i => GetChipSample(i.channelType, i.sample, i.pitch, i.loop, out _));
+        }
+
+        protected record struct ChipSample(int channelType, DPCMSample sample, int pitch, bool loop);
+
+        protected static int NumConversionThreads => Utils.Clamp(Environment.ProcessorCount / 2, 1, 8);
+
+        // All the samples that a song plays in the ADPCM and speech chips, once each.
+        protected static HashSet<ChipSample> GetChipSamples(Song s)
+        {
+            var samples = new HashSet<ChipSample>();
 
             foreach (var channel in s.Channels)
             {
@@ -711,14 +736,12 @@ namespace FamiStudio
                     {
                         var mapping = note.IsMusical && note.Instrument != null ? note.Instrument.GetDPCMMapping(note.Value) : null;
                         if (mapping != null && mapping.Sample != null)
-                            samples.Add((type, mapping.Sample, mapping.Pitch, mapping.Loop));
+                            samples.Add(new ChipSample(type, mapping.Sample, mapping.Pitch, mapping.Loop));
                     }
                 }
             }
 
-            // The speech chips and the VT369 take up to 0.3 seconds per second of sound, and no sample needs the others.
-            var options = new ParallelOptions() { MaxDegreeOfParallelism = Utils.Clamp(Environment.ProcessorCount / 2, 1, 8) };
-            Parallel.ForEach(samples, options, i => GetChipSample(i.channelType, i.sample, i.pitch, i.loop, out _));
+            return samples;
         }
 
         // The sample in the format of a chip. "param" is the other thing that the chip needs to play it, usually its speed. Null if there is
@@ -818,7 +841,7 @@ namespace FamiStudio
             return bits;
         }
 
-        private void LoadChipOptions(Project project)
+        protected void LoadChipOptions(Project project)
         {
             vt02PcmDma    = project.Vt02PcmDma;
             vt32Pcm       = project.Vt32Pcm;
@@ -829,6 +852,7 @@ namespace FamiStudio
             wr550400Rate  = project.Wr550400Rate;
             cf4DacRate    = project.Cf4DacRate;
             dripGameRate  = project.DripGameRate;
+            usesPolyDpcm  = project.UsesPolyDpcmExpansion;
         }
 
         protected ChannelState[] CreateChannelStates(Project project, int apuIdx, int tuning, bool pal, int expNumChannels)

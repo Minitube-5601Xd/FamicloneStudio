@@ -45,7 +45,7 @@ The tables of the mouth are the ones of a public standard, [FS-1016](https://www
 
 - Volumes 14 and 15 of the pulses. The cartridge uses them 306 times of 110,920, but not in the words that are recorded. FamicloneStudio never uses them.
 - What the chip has inside before the first frame.
-- The amplifier of the board (an LM386), and how loud the voice is next to the music.
+- How loud the voice is next to the music.
 
 ## In FamiStudio
 
@@ -68,6 +68,14 @@ The 2 videos of the Korean version from 2009 (`Gyu7RTl75Rk` and `dmsX-ep2m78`) n
 Namu.wiki says that NTDEC changed its name to Asder, that Woorim sold it in Korea as Little Com, and that it was also sold in Arab countries, Poland and Brazil. We didn't check that.
 
 Scripts: `tests/Asder PC-95 speech chip/the whole Korean ROM`.
+
+## New in 1.7.0: the board after the chip
+
+- [krzysiobal's schematic](https://forums.nesdev.org/viewtopic.php?t=18077): each pin goes through 10K to the amplifier (LM386), with 1K and 100 nF to ground. That's a low-pass at 1,751 Hz. After the amplifier there is another capacitor of 100 nF in series, and it takes the bass away. How much depends on what the console has there.
+- "Apple Rides The Flower" is a recording of the console. The words 194 (apple), 167 and 478 of the ROM are in it. Against them, the console has less bass: -9.6 dB at 156 Hz and -5 dB at 250 Hz, next to 500 Hz.
+- With the low-pass of the schematic, the best cut for the bass is 1,279 Hz: 1.05 dB of error, and 2.97 dB without any filter. Without the low-pass it's 800 Hz and 0.90 dB. So the bass cut is sure, and the low-pass can't be seen there: the recording is 8 bits at 8,000 Hz, with nothing useful above 1,800 Hz.
+- In the app it's an option, "Like the console". By default you hear the chip alone, like before.
+- Scripts: `tests/Asder PC-95 speech chip/the board (1.7.0)`.
 
 ## What would help
 

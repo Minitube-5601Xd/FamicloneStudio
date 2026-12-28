@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace FamiStudio
 {
@@ -41,6 +42,9 @@ namespace FamiStudio
             var resampled = new short[numSamples];
             WaveUtils.Resample(source, 0, source.Length, resampled);
 
+            if (tailSeconds <= 0.0f)
+                return resampled;
+
             // Fade to 0 so that the chip can end without a click.
             var tail = Math.Max(4, (int)(targetRate * tailSeconds));
             var result = new short[numSamples + tail];
@@ -52,13 +56,42 @@ namespace FamiStudio
             return result;
         }
 
-        // Beam search over the decoder states. "decode" gives the new value and step for a
+        // Beam search over the decoder states. "Decode" gives the new value and step for a
         // nibble, or returns false if the nibble is not allowed (out of range).
-        private delegate bool DecodeFunc(int value, int step, int nibble, out int newValue, out int newStep);
+        // These are structs so that each chip gets its own version of the search, that's twice as fast as calling a function for each nibble.
+        private interface INibbleDecoder
+        {
+            bool Decode(int value, int step, int nibble, out int newValue, out int newStep);
+        }
+
+        private struct Upd7756Nibbles : INibbleDecoder
+        {
+            public bool Decode(int value, int step, int nibble, out int newValue, out int newStep) => DecodeUpd7756(value, step, nibble, out newValue, out newStep);
+        }
+
+        private struct Msm6585Nibbles : INibbleDecoder
+        {
+            public bool Decode(int value, int step, int nibble, out int newValue, out int newStep) => DecodeMsm6585(value, step, nibble, out newValue, out newStep);
+        }
+
+        private struct Vt32Nibbles : INibbleDecoder
+        {
+            public bool Decode(int value, int step, int nibble, out int newValue, out int newStep) => DecodeVt32(value, step, nibble, out newValue, out newStep);
+        }
+
+        private struct Adpcm3BitNibbles : INibbleDecoder
+        {
+            public bool Decode(int value, int step, int nibble, out int newValue, out int newStep) => DecodeAdpcm3Bit(value, step, nibble, out newValue, out newStep);
+        }
+
+        private struct Wr550400Nibbles : INibbleDecoder
+        {
+            public bool Decode(int value, int step, int nibble, out int newValue, out int newStep) => DecodeWr550400(value, step, nibble, out newValue, out newStep);
+        }
 
         // "forbidden" has the nibbles that can't be used at some positions (bit mask).
         // "endValue" : if it isn't -1, the last value must be exactly that one, with the smallest step. Returns null if there is no way.
-        private static byte[] BeamSearch(int[] target, int startValue, int startStep, DecodeFunc decode, Dictionary<int, int> forbidden = null, int endValue = -1)
+        private static byte[] BeamSearch<T>(int[] target, int startValue, int startStep, T decoder, Dictionary<int, int> forbidden = null, int endValue = -1) where T : struct, INibbleDecoder
         {
             const int K = BeamWidth;
 
@@ -95,12 +128,16 @@ namespace FamiStudio
 
                 for (int b = 0; b < curCount; b++)
                 {
+                    // They are sorted, so nothing that comes from here on can be better than what there is.
+                    if (count == K && curCost[b] >= newCost[K - 1])
+                        break;
+
                     for (int nib = 0; nib < 16; nib++)
                     {
                         if ((skip & (1 << nib)) != 0)
                             continue;
 
-                        if (!decode(curValue[b], curStep[b], nib, out var v, out var s))
+                        if (!decoder.Decode(curValue[b], curStep[b], nib, out var v, out var s))
                             continue;
 
                         var err = (long)(t - v);
@@ -245,7 +282,7 @@ namespace FamiStudio
             for (int i = 0; i < target.Length; i++)
                 target[i] = Utils.Clamp((prepared[i] + 64) >> 7, -256, 255);
 
-            var nibbles = BeamSearch(target, 0, 0, DecodeUpd7756);
+            var nibbles = BeamSearch(target, 0, 0, new Upd7756Nibbles());
 
             // Header, offset table (byte offsets on the uPD7756), dummy byte, blocks, end.
             var rom = new List<byte>(nibbles.Length / 2 + 64);
@@ -323,7 +360,7 @@ namespace FamiStudio
             for (int i = 0; i < target.Length; i++)
                 target[i] = Utils.Clamp((prepared[i] + 8) >> 4, -2048, 2047);
 
-            var nibbles = BeamSearch(target, 0, 0, DecodeMsm6585);
+            var nibbles = BeamSearch(target, 0, 0, new Msm6585Nibbles());
 
             var bytes = new byte[(nibbles.Length + 1) / 2];
             for (int i = 0; i < nibbles.Length; i += 2)
@@ -358,7 +395,7 @@ namespace FamiStudio
 
             for (int pass = 0; ; pass++)
             {
-                var nibbles = BeamSearch(target, 0, 0, DecodeVt32, forbidden);
+                var nibbles = BeamSearch(target, 0, 0, new Vt32Nibbles(), forbidden);
                 for (int i = 0; i < nibbles.Length; i += 2)
                     bytes[i / 2] = (byte)((nibbles[i] << 4) | nibbles[i + 1]);
 
@@ -518,10 +555,10 @@ namespace FamiStudio
             return bytes;
         }
 
-        // 8-bit PCM, the middle is $80 (DRIPGAME).
-        public static byte[] EncodePcm8(short[] wave, float waveRate, float chipRate)
+        // 8-bit PCM, the middle is $80 (DRIPGAME). Without the fade at the end, a loop keeps its length.
+        public static byte[] EncodePcm8(short[] wave, float waveRate, float chipRate, bool fade = true)
         {
-            var prepared = Prepare(wave, waveRate, chipRate, 0.002f);
+            var prepared = Prepare(wave, waveRate, chipRate, fade ? 0.002f : 0.0f);
             var bytes = new byte[prepared.Length];
             for (int i = 0; i < prepared.Length; i++)
                 bytes[i] = (byte)Utils.Clamp(((prepared[i] + 128) >> 8) + 0x80, 0x00, 0xff);
@@ -560,7 +597,7 @@ namespace FamiStudio
                 for (int i = 0; i < prepared.Length; i++)
                     target[i] = Utils.Clamp((prepared[i] + 128) >> 8, -128, 127);
 
-                var codes = BeamSearch(target, 0, 0, DecodeAdpcm3Bit);
+                var codes = BeamSearch(target, 0, 0, new Adpcm3BitNibbles());
                 var bytes = new byte[numFrames * Adpcm3BitApu.BytesPerFrame];
                 var value = 0;
                 var step = 0;
@@ -631,7 +668,7 @@ namespace FamiStudio
             const int TailCodes = 64;
 
             var split = Math.Max(0, target.Count - TailCodes);
-            var body  = BeamSearch(target.GetRange(0, split).ToArray(), start, 0, DecodeWr550400);
+            var body  = BeamSearch(target.GetRange(0, split).ToArray(), start, 0, new Wr550400Nibbles());
             var tail  = target.GetRange(split, target.Count - split);
             var value = start;
             var step  = 0;
@@ -640,7 +677,7 @@ namespace FamiStudio
                 Wr550400Apu.Decode(value, step, code, out value, out step);
 
             byte[] codes;
-            while ((codes = BeamSearch(tail.ToArray(), value, step, DecodeWr550400, null, end)) == null)
+            while ((codes = BeamSearch(tail.ToArray(), value, step, new Wr550400Nibbles(), null, end)) == null)
                 tail.Add(end);
 
             var result = new byte[body.Length + codes.Length];
@@ -735,26 +772,70 @@ namespace FamiStudio
             public Vt369Path Prev;
         }
 
-        // Picks the code that gets the closest to "target". Returns the error.
-        private static int GetBestVt369Code(int mode, int row, int target, int y1, int y2, out int code, out int value)
+        // The closest that the chip can get to each target (-128 to 127), for each row of the step table and each prediction. Everything
+        // wraps at 8 bits, so 1 MB has all the answers. Looking for the best of the 16 codes every time was most of the work.
+        private static class Vt369Closest
         {
-            var best = int.MaxValue;
-            code = 0;
-            value = 0;
+            public static readonly sbyte[] Table = Build();
 
-            for (int c = 0; c < 16; c++)
+            private static sbyte[] Build()
             {
-                var y = Vt369Apu.Decode(mode, Vt369Apu.StepTable[row, c], y1, y2);
-                var err = Math.Abs(target - y);
-                if (err < best)
+                var table = new sbyte[16 * 256 * 256];
+                Span<int> values = stackalloc int[16];
+
+                for (int row = 0; row < 16; row++)
                 {
-                    best = err;
-                    code = c;
-                    value = y;
+                    for (int prediction = 0; prediction < 256; prediction++)
+                    {
+                        for (int c = 0; c < 16; c++)
+                            values[c] = (sbyte)(Vt369Apu.StepTable[row, c] + prediction);
+
+                        for (int target = -128; target < 128; target++)
+                        {
+                            var best = values[0];
+                            foreach (var v in values)
+                            {
+                                if (Math.Abs(target - v) < Math.Abs(target - best))
+                                    best = v;
+                            }
+
+                            table[(row << 16) | (prediction << 8) | (target + 128)] = (sbyte)best;
+                        }
+                    }
                 }
+
+                return table;
+            }
+        }
+
+        // What Vt369Apu.Decode adds the step to.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int PredictVt369(int mode, int y1, int y2)
+        {
+            switch (mode)
+            {
+                case 0:  return 0;
+                case 1:  return y1;
+                case 2:  return y1 * 2 - y2;
+                default: return y1 - (y2 >> 1);
+            }
+        }
+
+        // Follows the target with the best code each time. Returns the error.
+        private static long FollowVt369(int mode, int row, ReadOnlySpan<int> target, ref int y1, ref int y2)
+        {
+            var table = new ReadOnlySpan<sbyte>(Vt369Closest.Table, row << 16, 0x10000);
+            var cost = 0L;
+
+            foreach (var t in target)
+            {
+                int y = table[((PredictVt369(mode, y1, y2) & 0xff) << 8) | (t + 128)];
+                cost += (t - y) * (t - y);
+                y2 = y1;
+                y1 = y;
             }
 
-            return best;
+            return cost;
         }
 
         private static Vt369Path EncodeVt369Frame(int[] target, int offset, int header, Vt369Path prev)
@@ -768,20 +849,33 @@ namespace FamiStudio
             var cur = new (int y1, int y2, long cost)[K];
             var next = new (int y1, int y2, long cost)[K];
             var count = 1;
+            Span<int> steps = stackalloc int[16];
 
             cur[0] = (prev.Y1, prev.Y2, 0);
 
             for (int i = 0; i < N; i++)
             {
-                var row = Vt369Apu.GetRow(header, i / (N / 2));
                 var t = target[offset + i];
                 var newCount = 0;
 
+                if (i % (N / 2) == 0)
+                {
+                    var row = Vt369Apu.GetRow(header, i / (N / 2));
+                    for (int c = 0; c < 16; c++)
+                        steps[c] = Vt369Apu.StepTable[row, c];
+                }
+
                 for (int b = 0; b < count; b++)
                 {
-                    for (int c = 0; c < 16; c++)
+                    // They are sorted, so nothing that comes from here on can be better than what there is.
+                    if (newCount == K && cur[b].cost >= next[K - 1].cost)
+                        break;
+
+                    var prediction = PredictVt369(mode, cur[b].y1, cur[b].y2);
+
+                    for (int c = 0; c < steps.Length; c++)
                     {
-                        var y = Vt369Apu.Decode(mode, Vt369Apu.StepTable[row, c], cur[b].y1, cur[b].y2);
+                        int y = (sbyte)(steps[c] + prediction);
                         var cost = cur[b].cost + (t - y) * (t - y);
 
                         if (newCount == K && cost >= next[K - 1].cost)
@@ -863,15 +957,7 @@ namespace FamiStudio
                         var mode = low >> 4;
                         var midY1 = path.Y1;
                         var midY2 = path.Y2;
-                        var midCost = path.Cost;
-
-                        for (int i = 0; i < N / 2; i++)
-                        {
-                            long err = GetBestVt369Code(mode, low & 15, target[offset + i], midY1, midY2, out _, out var y);
-                            midCost += err * err;
-                            midY2 = midY1;
-                            midY1 = y;
-                        }
+                        var midCost = path.Cost + FollowVt369(mode, low & 15, target.AsSpan(offset, N / 2), ref midY1, ref midY2);
 
                         for (int high = 0; high < 4; high++) // Step size of the second half.
                         {
@@ -879,18 +965,9 @@ namespace FamiStudio
                             if (header == Vt369Apu.EndMarker)
                                 continue;
 
-                            var row = Vt369Apu.GetRow(header, 1);
                             var y1 = midY1;
                             var y2 = midY2;
-                            var cost = midCost;
-
-                            for (int i = N / 2; i < N; i++)
-                            {
-                                long err = GetBestVt369Code(mode, row, target[offset + i], y1, y2, out _, out var y);
-                                cost += err * err;
-                                y2 = y1;
-                                y1 = y;
-                            }
+                            var cost = midCost + FollowVt369(mode, Vt369Apu.GetRow(header, 1), target.AsSpan(offset + N / 2, N / 2), ref y1, ref y2);
 
                             tries.Add((cost, header, path));
                         }

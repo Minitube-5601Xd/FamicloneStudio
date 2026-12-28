@@ -92,6 +92,8 @@ namespace FamiStudio
         public bool IsN163    => expansion == ExpansionType.N163;
         public bool IsS5B     => expansion == ExpansionType.S5B;
         public bool IsEpsm    => expansion == ExpansionType.EPSM;
+        public bool IsPolyDpcm => expansion == ExpansionType.PolyDpcm;
+        public bool HasFdsWave => IsFds || IsPolyDpcm; // Same kind of wave, but the one of the DPCM polyphony only has 32 levels.
 
         public Envelope VolumeEnvelope          => envelopes[EnvelopeType.Volume];
         public Envelope PitchEnvelope           => envelopes[EnvelopeType.Pitch];
@@ -127,6 +129,10 @@ namespace FamiStudio
             {
                 UpdateFdsWaveEnvelope();
                 UpdateFdsModulationEnvelope();
+            }
+            else if (expansion == ExpansionType.PolyDpcm)
+            {
+                UpdateFdsWaveEnvelope();
             }
             else if (expansion == ExpansionType.N163)
             {
@@ -167,8 +173,12 @@ namespace FamiStudio
                        expansion == ExpansionType.Vrc6 ||
                        expansion == ExpansionType.Mmc5;
             }
-            else if (envelopeType == EnvelopeType.FdsWaveform ||
-                     envelopeType == EnvelopeType.FdsModulation)
+            else if (envelopeType == EnvelopeType.FdsWaveform)
+            {
+                return expansion == ExpansionType.Fds ||
+                       expansion == ExpansionType.PolyDpcm;
+            }
+            else if (envelopeType == EnvelopeType.FdsModulation)
             {
                 return expansion == ExpansionType.Fds;
             }
@@ -179,7 +189,8 @@ namespace FamiStudio
             else if (envelopeType == EnvelopeType.WaveformRepeat)
             {
                 return expansion == ExpansionType.N163 ||
-                       expansion == ExpansionType.Fds;
+                       expansion == ExpansionType.Fds  ||
+                       expansion == ExpansionType.PolyDpcm;
             }
             else if (envelopeType == EnvelopeType.S5BNoiseFreq ||
                      envelopeType == EnvelopeType.S5BMixer)
@@ -437,7 +448,7 @@ namespace FamiStudio
             if (fdsWavPreset == WavePresetType.Resample)
                 ResampleWaveform();
             else
-                wavEnv.SetFromPreset(EnvelopeType.FdsWaveform, fdsWavPreset);
+                wavEnv.SetFromPreset(EnvelopeType.FdsWaveform, fdsWavPreset, 0, this);
         }
 
         public void SetFdsResampleWaveData(short[] wav)
@@ -493,7 +504,7 @@ namespace FamiStudio
 
         private void ResampleWaveform()
         {
-            Debug.Assert(IsN163 || IsFds);
+            Debug.Assert(IsN163 || HasFdsWave);
 
             var wavData = IsN163 ? n163ResampleWavData : fdsResampleWavData;
 
@@ -541,6 +552,7 @@ namespace FamiStudio
                     UpdateN163WaveEnvelope(); // Safety
                     break;
                 case ExpansionType.Fds:
+                case ExpansionType.PolyDpcm:
                     FdsWaveformEnvelope.SetChunkMaxLengthUnsafe(64, FdsMaxWaveCount * 64);
                     UpdateFdsWaveEnvelope(); // Safety
                     break;
@@ -607,7 +619,7 @@ namespace FamiStudio
         // duplicated sub-waveforms.
         public void BuildWaveformsAndWaveIndexEnvelope(out byte[][] waves, out Envelope indexEnvelope, bool encode)
         {
-            Debug.Assert(IsFds || IsN163);
+            Debug.Assert(HasFdsWave || IsN163);
 
             var sourceWaveCount = IsN163 ? N163WaveCount : fdsWaveCount;
             var waveSize        = IsN163 ? N163WaveSize  : 64;
@@ -899,8 +911,8 @@ namespace FamiStudio
 
             if (IsN163 && n163WavPreset != WavePresetType.Custom && n163WavPreset != WavePresetType.Resample)
                 Debug.Assert(N163WaveformEnvelope.ValidatePreset(EnvelopeType.N163Waveform, n163WavPreset, n163WavSize));
-            if (IsFds && fdsWavPreset != WavePresetType.Custom && fdsWavPreset != WavePresetType.Resample)
-                Debug.Assert(FdsWaveformEnvelope.ValidatePreset(EnvelopeType.FdsWaveform, fdsWavPreset));
+            if (HasFdsWave && fdsWavPreset != WavePresetType.Custom && fdsWavPreset != WavePresetType.Resample)
+                Debug.Assert(FdsWaveformEnvelope.ValidatePreset(EnvelopeType.FdsWaveform, fdsWavPreset, 0, this));
             if (IsFds && fdsModPreset != WavePresetType.Custom)
                 Debug.Assert(FdsModulationEnvelope.ValidatePreset(EnvelopeType.FdsModulation, fdsModPreset));
 
@@ -986,6 +998,14 @@ namespace FamiStudio
                                 buffer.Serialize(ref fdsResampleWavNormalize);
                                 buffer.Serialize(ref fdsResampleWavData);
                             }
+                            break;
+                        case ExpansionType.PolyDpcm:
+                            buffer.Serialize(ref fdsWavPreset);
+                            buffer.Serialize(ref fdsWaveCount);
+                            buffer.Serialize(ref fdsResampleWavPeriod);
+                            buffer.Serialize(ref fdsResampleWavOffset);
+                            buffer.Serialize(ref fdsResampleWavNormalize);
+                            buffer.Serialize(ref fdsResampleWavData);
                             break;
                         case ExpansionType.N163:
                             buffer.Serialize(ref n163WavPreset);
@@ -1195,10 +1215,13 @@ namespace FamiStudio
                         if (n163WavPreset != WavePresetType.Custom && n163WavPreset != WavePresetType.Resample && !N163WaveformEnvelope.ValidatePreset(EnvelopeType.N163Waveform, n163WavPreset, n163WavSize))
                             n163WavPreset = WavePresetType.Custom;
                     }
+                    if (HasFdsWave)
+                    {
+                        if (fdsWavPreset != WavePresetType.Custom && fdsWavPreset != WavePresetType.Resample && !FdsWaveformEnvelope.ValidatePreset(EnvelopeType.FdsWaveform, fdsWavPreset, 0, this))
+                            fdsWavPreset = WavePresetType.Custom;
+                    }
                     if (IsFds)
                     {
-                        if (fdsWavPreset != WavePresetType.Custom && fdsWavPreset != WavePresetType.Resample && !FdsWaveformEnvelope.ValidatePreset(EnvelopeType.FdsWaveform, fdsWavPreset))
-                            fdsWavPreset = WavePresetType.Custom;
                         if (fdsModPreset != WavePresetType.Custom && !FdsModulationEnvelope.ValidatePreset(EnvelopeType.FdsModulation, fdsModPreset))
                             fdsModPreset = WavePresetType.Custom;
                     }
@@ -1355,6 +1378,10 @@ namespace FamiStudio
             ConvertMap.Add(new Tuple<int, int>(ExpansionType.Fds,  ExpansionType.N163), ConvertFdsToN163);
             ConvertMap.Add(new Tuple<int, int>(ExpansionType.N163, ExpansionType.Fds),  ConvertN163ToFds);
             ConvertMap.Add(new Tuple<int, int>(ExpansionType.S5B,  ExpansionType.EPSM), ConvertS5BToEPSM);
+            ConvertMap.Add(new Tuple<int, int>(ExpansionType.PolyDpcm, ExpansionType.N163), ConvertFdsToN163);
+            ConvertMap.Add(new Tuple<int, int>(ExpansionType.N163, ExpansionType.PolyDpcm), ConvertN163ToFds);
+            ConvertMap.Add(new Tuple<int, int>(ExpansionType.PolyDpcm, ExpansionType.Fds), ConvertFdsToPolyDpcm);
+            ConvertMap.Add(new Tuple<int, int>(ExpansionType.Fds, ExpansionType.PolyDpcm), ConvertFdsToPolyDpcm);
             ConvertMap.Add(new Tuple<int, int>(ExpansionType.EPSM, ExpansionType.S5B),  ConvertEPSMToS5B);
         }
 
@@ -1405,7 +1432,7 @@ namespace FamiStudio
                 if (e == EnvelopeType.Pitch)
                     dstEnv.Relative = srcEnv.Relative;
 
-                if (srcEnv != null && dstEnv != null)
+                if (srcEnv != null && dstEnv != null && srcEnv.ChunkLength == 1)
                 {
                     ConvertEnvelopeGeneric(srcInst, dstInst, e, e, srcEnv, dstEnv);
                 }
@@ -1447,6 +1474,24 @@ namespace FamiStudio
                 dst.FdsWaveformEnvelope.Length);
 
             dst.WaveformRepeatEnvelope.Length = dst.FdsWaveCount;
+        }
+
+        // Both ways, they have the same waves with a different number of levels.
+        private static void ConvertFdsToPolyDpcm(Instrument src, Instrument dst)
+        {
+            dst.FdsWaveCount = src.FdsWaveCount;
+            dst.FdsWavePreset = WavePresetType.Custom;
+
+            ConvertGeneric(src, dst);
+            ConvertEnvelopeValues(
+                src,
+                dst,
+                EnvelopeType.FdsWaveform,
+                EnvelopeType.FdsWaveform,
+                src.FdsWaveformEnvelope,
+                dst.FdsWaveformEnvelope,
+                src.FdsWaveformEnvelope.Length,
+                dst.FdsWaveformEnvelope.Length);
         }
 
         private static void ConvertS5BToEPSM(Instrument src, Instrument dst)

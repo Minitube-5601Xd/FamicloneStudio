@@ -47,6 +47,7 @@ namespace FamiStudio
         // Version 1026 = Version 1025 + 4-bit DAC (City Fighter IV) and TMS5220 expansions.
         // Version 1027 = Version 1026 + Asder PC-95 speech and DRIPGAME expansions.
         // Version 1028 = Version 1027 + UM5100 and TSP50C04 expansions.
+        // Version 1029 = Version 1028 + DPCM polyphony and the console model.
         public const int OfficialVersion = 19;
         public const int PcmEditionVersion = 1019;
         public const int DreamUpdate1Version = 1020;
@@ -57,7 +58,8 @@ namespace FamiStudio
         public const int DreamUpdate6Version = 1025;
         public const int DreamUpdate7Version = 1026;
         public const int DreamUpdate8Version = 1027;
-        public const int DreamUpdateVersion = 1028;
+        public const int DreamUpdate9Version = 1028;
+        public const int DreamUpdateVersion = 1029;
         public const int Version = DreamUpdateVersion; // Used for undo/redo, clipboard, etc.
         public const int MaxMappedSampleSize = 0x40000;
         public const int MaxDPCMBanks = 64;
@@ -89,6 +91,9 @@ namespace FamiStudio
         private int cf4DacRate = Cf4DacApu.DefaultRate; // For the 4-bit DAC of City Fighter IV only, index in Cf4DacApu.CyclesPerSample.
         private bool cf4DacFilter = true; // For the 4-bit DAC only, the capacitor of the cartridge.
         private int dripGameRate = DripGameApu.DefaultRate; // For the DRIPGAME only, how often the CPU fills its buffers.
+        private int consoleSound = ConsoleSoundType.Original; // The CPU that plays the song, for what famiclones do in another way.
+        private bool asderBoard = false; // For the Asder PC-95 only, with the filters of its board, see AsderApu.cs.
+        private bool upd7756CartridgeLevel = false; // For uPD7756 only, as loud against the music as in the cartridges, see Upd7756Apu.cs.
         private int tuning = 440;
         private bool sortSongs = true;
         private bool sortInstruments = true;
@@ -180,6 +185,9 @@ namespace FamiStudio
         public int  Vt369Mix  { get => vt369Mix;  set => vt369Mix  = Utils.Clamp(value, 0, Vt369Apu.NumMixes - 1); }
         public int  Vt369Rate { get => vt369Rate; set => vt369Rate = Utils.Clamp(value, 0, Vt369Apu.TimerDividers.Length - 1); }
         public bool M50805Circuit { get => m50805Circuit; set => m50805Circuit = value; }
+        public bool AsderBoard    { get => asderBoard;    set => asderBoard    = value; }
+        public bool Upd7756CartridgeLevel { get => upd7756CartridgeLevel; set => upd7756CartridgeLevel = value; }
+        public int  ConsoleSound  { get => consoleSound;  set => consoleSound  = Utils.Clamp(value, 0, ConsoleSoundType.Count - 1); }
         public int  Adpcm3BitRate { get => adpcm3BitRate; set => adpcm3BitRate = Utils.Clamp(value, 0, Adpcm3BitApu.Periods.Length - 1); }
         public bool Msm6585Filter { get => msm6585Filter; set => msm6585Filter = value; }
         public int  Wr550400Rate { get => wr550400Rate; set => wr550400Rate = Utils.Clamp(value, 0, Wr550400Apu.ClocksHz.Length - 1); }
@@ -216,9 +224,13 @@ namespace FamiStudio
         public bool UsesDripGameExpansion => (expansionMask & ExpansionType.DripGameMask) != 0;
         public bool UsesUm5100Expansion => (expansionMask & ExpansionType.Um5100Mask) != 0;
         public bool UsesTsp50C04Expansion => (expansionMask & ExpansionType.Tsp50C04Mask) != 0;
+        public bool UsesPolyDpcmExpansion => (expansionMask & ExpansionType.PolyDpcmMask) != 0;
 
         // FamiStudio: Dream Update : chips that are only emulated in the app (and in audio / video exports).
         public bool UsesAppOnlyExpansion => (expansionMask & ExpansionType.AppOnlyMask) != 0;
+
+        // The DPCM polyphony has its own ROMs, it doesn't need any chip.
+        public bool UsesOnlyPolyDpcmExpansion => expansionMask == ExpansionType.PolyDpcmMask;
 
         // To call before exporting to anything that isn't audio or video.
         public bool CheckExpansionsForExport(string exportName)
@@ -691,16 +703,16 @@ namespace FamiStudio
                         {
                             if (note.Instrument == instrumentOld)
                             {
+                                // FamicloneStudio : the arpeggio, slide and attack of the note stayed without a note.
                                 if (instrumentNew == null)
-                                {
-                                    note.HasRelease = false;
-                                    note.Value = Note.NoteInvalid;
-                                    note.Duration = 0;
-                                }
-
-                                note.Instrument = instrumentNew;
+                                    note.Clear();
+                                else
+                                    note.Instrument = instrumentNew;
                             }
                         }
+
+                        if (instrumentNew == null)
+                            pattern.DeleteEmptyNotes();
                     }
                 }
             }
@@ -2838,6 +2850,17 @@ namespace FamiStudio
                     DripGameRate = dripGameRate;
             }
 
+            // At version 1029 (FamicloneStudio) we added the DPCM polyphony and the sound of the famiclones.
+            if (buffer.Version >= Project.DreamUpdateVersion)
+            {
+                buffer.Serialize(ref consoleSound);
+                buffer.Serialize(ref upd7756CartridgeLevel);
+                buffer.Serialize(ref asderBoard);
+
+                if (buffer.IsReading)
+                    ConsoleSound = consoleSound;
+            }
+
             // DPCM samples
             var legacyMappings = (Dictionary<int, DPCMSampleMapping>)null;
             if (includeSamples)
@@ -3458,12 +3481,13 @@ namespace FamiStudio
         public const int DripGame = 20;  // FamiStudio: Dream Update, 8-bit PCM of the DRIPGAME mapper (homebrew, by Quietust)
         public const int Um5100 = 21;    // FamiStudio: Dream Update, UMC UM5100, 1-bit delta (bootleg of Moero!! Pro Yakyuu)
         public const int Tsp50C04 = 22;  // FamiStudio: Dream Update, Texas Instruments TSP50C04 speech (LPC-D6, Subor V and SB-97)
-        public const int End   = 22;
-        public const int Count = 23;
+        public const int PolyDpcm = 23;  // FamicloneStudio, 3 wave voices mixed by the CPU and played by the DPCM channel. Not a chip.
+        public const int End   = 23;
+        public const int Count = 24;
 
         // The values above are saved in the files, so new expansions are always added at the end. This is the
         // order used to display them, with the chips of the same family together (FamiStudio: Dream Update).
-        public static readonly int[] DisplayOrder = { None, Vrc6, Vrc7, Fds, Mmc5, N163, S5B, EPSM, VT02, Vt32, Vt369, Upd7756, Msm6585, Wr550400, Adpcm3Bit, Um5100, Cf4Dac, DripGame, M50805, Tms5220, Tsp50C04, Asder, Ym2413 };
+        public static readonly int[] DisplayOrder = { None, Vrc6, Vrc7, Fds, Mmc5, N163, S5B, EPSM, PolyDpcm, VT02, Vt32, Vt369, Upd7756, Msm6585, Wr550400, Adpcm3Bit, Um5100, Cf4Dac, DripGame, M50805, Tms5220, Tsp50C04, Asder, Ym2413 };
 
         public const int NoneMask = 0;
         public const int Vrc6Mask = (1 << 0);
@@ -3488,9 +3512,10 @@ namespace FamiStudio
         public const int DripGameMask = (1 << 19);
         public const int Um5100Mask = (1 << 20);
         public const int Tsp50C04Mask = (1 << 21);
+        public const int PolyDpcmMask = (1 << 22);
 
         // Expansions that are emulated in C# by FamiStudio: Dream Update only (no sound engine, NSF, etc.)
-        public const int AppOnlyMask = VT02Mask | Upd7756Mask | Msm6585Mask | Ym2413Mask | Vt369Mask | Vt32Mask | M50805Mask | Adpcm3BitMask | Wr550400Mask | Cf4DacMask | Tms5220Mask | AsderMask | DripGameMask | Um5100Mask | Tsp50C04Mask;
+        public const int AppOnlyMask = VT02Mask | Upd7756Mask | Msm6585Mask | Ym2413Mask | Vt369Mask | Vt32Mask | M50805Mask | Adpcm3BitMask | Wr550400Mask | Cf4DacMask | Tms5220Mask | AsderMask | DripGameMask | Um5100Mask | Tsp50C04Mask | PolyDpcmMask;
 
         // The ones of the original FamiStudio, and everything.
         public const int OriginalMask = Vrc6Mask | Vrc7Mask | FdsMask | Mmc5Mask | N163Mask | S5BMask | EPSMMask;
@@ -3527,7 +3552,8 @@ namespace FamiStudio
             "ASDER",
             "DRIPGAME",
             "UM5100",
-            "TSP50C04"
+            "TSP50C04",
+            "POLYDPCM"
         };
 
         // Same, but the chips that don't have a real name use something that can be understood. For the UI.
@@ -3538,6 +3564,7 @@ namespace FamiStudio
                 case Adpcm3Bit: return "3-bit ADPCM";
                 case Cf4Dac:    return "4-bit DAC";
                 case Asder:     return "PC-95";
+                case PolyDpcm:  return "Poly DPCM";
                 default:        return InternalNames[idx];
             }
         }
@@ -3567,7 +3594,8 @@ namespace FamiStudio
             "InstrumentASDER",
             "InstrumentDRIPGAME",
             "InstrumentUM5100",
-            "InstrumentTSP50C04"
+            "InstrumentTSP50C04",
+            "InstrumentPOLYDPCM"
         };
 
         public static LocalizedString NoneName;
@@ -3582,7 +3610,7 @@ namespace FamiStudio
 
         public static bool NeedsExpansionInstrument(int value)
         {
-            return value == Fds || value == N163 || value == Vrc6 || value == Vrc7 || value == S5B || value == EPSM || value == Ym2413;
+            return value == Fds || value == N163 || value == Vrc6 || value == Vrc7 || value == S5B || value == EPSM || value == Ym2413 || value == PolyDpcm;
         }
 
         // Makes sure all the bits set in "sub" are also set in "reference".
@@ -3633,6 +3661,12 @@ namespace FamiStudio
                 return LocalizedNames[idx];
         }
 
+        // The names of the expansions of a mask, in the order of the lists.
+        public static string GetLocalizedNames(int mask)
+        {
+            return string.Join(", ", DisplayOrder.Where(e => e != None && (GetMaskFromValue(e) & mask) != 0).Select(e => LocalizedNames[e].Value));
+        }
+
         public static int GetValueForInternalName(string str)
         {
             return Array.IndexOf(InternalNames, str);
@@ -3676,6 +3710,40 @@ namespace FamiStudio
         public static int GetValueForName(string str)
         {
             return Array.FindIndex(LocalizedNames, n => n.Value == str);
+        }
+    }
+
+    // The CPU of the famiclones isn't an exact copy of the 2A03. This only changes what is heard in the app and in the
+    // WAV / MP3 / video exports : a real famiclone does the same by itself with any NSF or ROM.
+    // Sources : https://www.nesdev.org/wiki/CPU_variants and
+    // https://github.com/emu-russia/breaks/blob/master/Docs/Famiclones/ChipFeatures.md
+    // The ones of the UM6561 are in Um6561Apu.cs.
+    public static class ConsoleSoundType
+    {
+        public const int Original = 0;
+        public const int Ua6527P  = 1; // Dendy, Pegasus, Micro Genius... The 25% and 50% duties are swapped.
+        public const int Um6561   = 2; // NES on a chip. Mixes its channels in another way, see Um6561Apu.cs.
+        public const int Count    = 3;
+
+        // Use these to display to user
+        public static LocalizedString[] LocalizedNames = new LocalizedString[Count];
+
+        // Use these to save in files, etc.
+        public static readonly string[] InternalNames =
+        {
+            "2A03",
+            "UA6527P",
+            "UM6561"
+        };
+
+        static ConsoleSoundType()
+        {
+            Localization.LocalizeStatic(typeof(ConsoleSoundType));
+        }
+
+        public static int GetValueForInternalName(string str)
+        {
+            return Math.Max(0, Array.IndexOf(InternalNames, str));
         }
     }
 
@@ -3748,7 +3816,8 @@ namespace FamiStudio
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // Asder PC-95
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // DRIPGAME
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // UM5100
-            new ExpansionMixer(0.0f,  -5.0f, 14000)     // TSP50C04
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // TSP50C04
+            new ExpansionMixer(0.0f,  -5.0f, 14000)     // DPCM polyphony (not used, it is the DPCM channel of the 2A03)
         };
     }
 }

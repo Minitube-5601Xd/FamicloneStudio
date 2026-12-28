@@ -427,8 +427,14 @@ namespace FamiStudio
             }
         }
 
+        // FamicloneStudio : with the keyboard, there may be no row selected yet.
+        private bool IsSelectedRowValid => selectedRow >= 0 && selectedRow < data.GetLength(0);
+
         private void KeyboardNavigateUpDown(int newIndex)
         {
+            if (ItemCount == 0)
+                return;
+
             var row = Math.Clamp(selectedRow + newIndex, 0, ItemCount - 1);
             UpdateSelectedRow(row);
         }
@@ -687,7 +693,7 @@ namespace FamiStudio
                     if (hasAnySliders)
                     {
                         var col = Array.FindIndex(columns, c => c.Type == ColumnType.Slider);
-                        if (col != -1)
+                        if (col != -1 && IsSelectedRowValid)
                         {
                             var sign  = e.Key == Keys.Left ? -1 : 1;
                             var value = sign * (ModifierKeys.IsShiftDown ? 10 : 1);
@@ -704,7 +710,7 @@ namespace FamiStudio
                     if (hasAnyCheckBoxes)
                     {
                         var col = Array.FindIndex(columns, c => c.Type == ColumnType.CheckBox);
-                        if (col != -1)
+                        if (col != -1 && IsSelectedRowValid)
                         {
                             ToggleCheckbox(selectedRow, col);
                         }
@@ -748,7 +754,8 @@ namespace FamiStudio
             GetCellSliderData(row, col, out var min, out var max, out _);
 
             var newValue = (int)data[row, col] + offset;
-            data[row, col] = Math.Clamp(newValue, min, max);
+            newValue = Math.Clamp(newValue, min, max);
+            data[row, col] = newValue;
 
             ValueChanged?.Invoke(this, row, col, newValue);
             MarkDirty();

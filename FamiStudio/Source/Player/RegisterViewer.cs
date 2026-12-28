@@ -113,6 +113,7 @@ namespace FamiStudio
                 case ExpansionType.Asder: return new AsderRegisterViewer(r);
                 case ExpansionType.DripGame: return new DripGameRegisterViewer(r);
                 case ExpansionType.Um5100: return new Um5100RegisterViewer(r);
+                case ExpansionType.PolyDpcm: return new PolyDpcmRegisterViewer(r);
             }
 
             Debug.Assert(false);
@@ -1022,6 +1023,75 @@ namespace FamiStudio
                     new RegisterViewerRow(BufferLabel, () => $"{state[o + 4]:000} bytes", true),
                     new RegisterViewerRow(OutputLabel, () => state[o + 3].ToString("+000;-000"), true)
                 };
+            }
+        }
+    }
+
+    // FamicloneStudio : DPCM polyphony. There are no registers, these are the variables of the mixer.
+    public class PolyDpcmRegisterViewer : RegisterViewer
+    {
+        LocalizedString WaveLabel;
+        LocalizedString OutputLabel;
+        LocalizedString DacLabel;
+        LocalizedString SampleLabel;
+        LocalizedString IdleOption;
+
+        private readonly NesApu.NesRegisterValues registers;
+
+        public PolyDpcmRegisterViewer(NesApu.NesRegisterValues r) : base(ExpansionType.PolyDpcm)
+        {
+            registers = r;
+            InterpreterLabels = new string[PolyDpcmMixer.NumVoices];
+            InterpreterIcons = new string[PolyDpcmMixer.NumVoices];
+            Localization.Localize(this);
+
+            var state = r.PolyDpcmState;
+            var o = PolyDpcmMixer.NumVoices * PolyDpcmStream.NumStateValues;
+
+            RegisterRows = new[]
+            {
+                new RegisterViewerRow(DacLabel, () => $"{state[o]:000}", true),
+                new RegisterViewerRow(SampleLabel, () => state[o + 1] != 0 ? $"{state[o + 2]:00000} / {state[o + 3]:00000}" : IdleOption, true),
+                new RegisterViewerRow(WaveLabel + " 1", (c, res, rect, video) => DrawWave(c, rect, 0, video), 32),
+                new RegisterViewerRow(WaveLabel + " 2", (c, res, rect, video) => DrawWave(c, rect, 1, video), 32),
+                new RegisterViewerRow(WaveLabel + " 3", (c, res, rect, video) => DrawWave(c, rect, 2, video), 32),
+            };
+
+            InterpeterRows = new RegisterViewerRow[PolyDpcmMixer.NumVoices][];
+
+            for (int j = 0; j < PolyDpcmMixer.NumVoices; j++)
+            {
+                var v = j * PolyDpcmStream.NumStateValues;
+
+                InterpreterLabels[j] = ChannelType.LocalizedNames[ChannelType.PolyDpcm1 + j];
+                InterpreterIcons[j] = IconWaveTable;
+                InterpeterRows[j] = new[]
+                {
+                    new RegisterViewerRow(PitchLabel,  () => GetPitchString(state[v], state[v] * PolyDpcmMixer.GetSampleRate(r.Pal) / 65536.0), true),
+                    new RegisterViewerRow(VolumeLabel, () => state[v + 1].ToString("00"), true),
+                    new RegisterViewerRow(OutputLabel, () => state[v + 2].ToString("+00;-00"), true)
+                };
+            }
+        }
+
+        private void DrawWave(CommandList c, Rectangle rect, int voice, bool video)
+        {
+            const int Length = PolyDpcmMixer.WaveLength;
+
+            var sx = rect.Width / Length;
+            var h = rect.Height;
+            var color = registers.InstrumentColors[ChannelType.PolyDpcm1 + voice];
+
+            if (color.A == 0)
+                color = Theme.LightGreyColor2;
+
+            for (int x = 0; x < Length; x++)
+                c.FillRectangle(x * sx, h - registers.PolyDpcmWaves[voice * Length + x] * h / (float)PolyDpcmMixer.MaxValue, (x + 1) * sx, h, color);
+
+            if (!video)
+            {
+                c.FillRectangle(Length * sx, 0, Length * sx, h, Theme.DarkGreyColor3);
+                c.DrawLine(Length * sx, 0, Length * sx, h, Theme.BlackColor);
             }
         }
     }

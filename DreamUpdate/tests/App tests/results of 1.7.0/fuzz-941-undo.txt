@@ -1,0 +1,3 @@
+##### fuzz
+  all chips, seed 941, undo: 2475 actions, 0 errors (0 different), 6 checks, 3 times undone to the start
+exit 0

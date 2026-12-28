@@ -53,6 +53,13 @@ What we learned about the rounding, with 5 phrases that start from silence, wher
 - With this rounding, 72 corrections of the smallest step are enough to follow the 1,240 samples exactly. The wrong ones need 98 to 140, or can't follow them at all.
 - More than 20 million combinations of multipliers were tried and none gives 100%. The best ones aren't closer to the whole recordings than the model of the app, so the app didn't change.
 
+## 14 more captures (1.7.0)
+
+Sean Riddle's page had 2 more files in the Wayback Machine: 14 captures of the real chip while it speaks words with some bits changed. All of them are decoded.
+
+- The adder of the chip wraps. When a word is too loud for the 12 bits, the number jumps from one end to the other. The app does that now. It only changes voices that were already too loud.
+- In 5 captures the filter is still for 985 samples, the cleanest test possible. We tried many ways of rounding with them and none gives the exact samples, so the last bit of the multiplier is still missing.
+
 ## The sound of the cartridge (new in 1.5.0)
 
 Sean Riddle's recordings are the pulses of the chip. In the game you hear them through 4 transistors, and that changes the sound a lot. The schematic was traced by Krzysiobal,

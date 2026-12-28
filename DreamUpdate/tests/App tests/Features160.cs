@@ -33,7 +33,7 @@ partial class Program
     static void StereoTest(string part)
     {
         var rnd = new Random(160);
-        foreach (var f in DemoFiles().Where((x, i) => i % 3 == int.Parse(part)))
+        foreach (var f in DemoFiles().Where((x, i) => i % 3 == int.Parse(part) && x.Contains(Environment.GetEnvironmentVariable("ONLY") ?? "")))
         {
             var p = LoadDemo(f); var song = p.Songs[0]; var n = song.Channels.Length; var name = Path.GetFileNameWithoutExtension(f); var center = Enumerable.Repeat(50, n).ToArray();
             var four = Enumerable.Range(0, n).Select(_ => new[] { 0, 30, 50, 100 }[rnd.Next(4)]).ToArray(); var many = Enumerable.Range(0, n).Select(_ => rnd.Next(101)).ToArray();

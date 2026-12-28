@@ -176,7 +176,7 @@ namespace FamiStudio
         {
             return
                 instrument.IsEnvelopeActive(EnvelopeType.Pitch) ||
-                instrument.IsFds  ||
+                instrument.HasFdsWave ||
                 instrument.IsN163 ||
                 instrument.IsVrc6 ||
                 instrument.IsEpsm ||
@@ -238,6 +238,19 @@ namespace FamiStudio
                         { GetValue = () => { return instrument.FdsAutoModNumer; }, SetValue = (v) => { instrument.FdsAutoModNumer = (byte)v; }, IsEnabled = () => instrument.FdsAutoMod });
                     paramInfos.Add(new InstrumentParamInfo(instrument, AutoModDenomLabel, 1, 32, 0)
                         { GetValue = () => { return instrument.FdsAutoModDenom; }, SetValue = (v) => { instrument.FdsAutoModDenom = (byte)v; }, IsEnabled = () => instrument.FdsAutoMod });
+                    paramInfos.Add(new InstrumentParamInfo(instrument, ResamplePeriodLabel, 2, 1024, 128)
+                        { GetValue = () => { return instrument.FdsResampleWavePeriod; }, SetValue = (v) => { instrument.FdsResampleWavePeriod = v; }, IsEnabled = () => { return instrument.FdsResampleWaveData != null && instrument.FdsWavePreset == WavePresetType.Resample; } });
+                    paramInfos.Add(new InstrumentParamInfo(instrument, ResampleOffsetLabel, 0, 0, 0)
+                        { GetValue = () => { return instrument.FdsResampleWaveOffset; }, SetValue = (v) => { instrument.FdsResampleWaveOffset = v; }, IsEnabled = () => { return instrument.FdsResampleWaveData != null && instrument.FdsWavePreset == WavePresetType.Resample; }, GetMaxValue = () => { return instrument.FdsResampleWaveData != null ? instrument.FdsResampleWaveData.Length - 1 : 100; } });
+                    paramInfos.Add(new InstrumentParamInfo(instrument, ResampleNormalize, 0, 1, 1)
+                        { GetValue = () => { return instrument.FdsResampleWavNormalize ? 1 : 0; }, SetValue = (v) => { instrument.FdsResampleWavNormalize = v != 0; }, IsEnabled = () => { return instrument.FdsResampleWaveData != null && instrument.FdsWavePreset == WavePresetType.Resample; } });
+                    break;
+
+                case ExpansionType.PolyDpcm:
+                    paramInfos.Add(new InstrumentParamInfo(instrument, WavePresetLabel, 0, WavePresetType.Count - 1, WavePresetType.Sine, null, true)
+                        { GetValue = () => { return instrument.FdsWavePreset; }, GetValueString = () => { return WavePresetType.LocalizedNames[instrument.FdsWavePreset]; }, SetValue = (v) => { instrument.FdsWavePreset = (byte)v; } });
+                    paramInfos.Add(new InstrumentParamInfo(instrument, WaveCountLabel, 1, instrument.Envelopes[EnvelopeType.FdsWaveform].Values.Length / 64, 1)
+                        { GetValue = () => { return instrument.FdsWaveCount; }, SetValue = (v) => { instrument.FdsWaveCount = (byte)v;}, GetMaxValue = () => { return instrument.FdsMaxWaveCount; } });
                     paramInfos.Add(new InstrumentParamInfo(instrument, ResamplePeriodLabel, 2, 1024, 128)
                         { GetValue = () => { return instrument.FdsResampleWavePeriod; }, SetValue = (v) => { instrument.FdsResampleWavePeriod = v; }, IsEnabled = () => { return instrument.FdsResampleWaveData != null && instrument.FdsWavePreset == WavePresetType.Resample; } });
                     paramInfos.Add(new InstrumentParamInfo(instrument, ResampleOffsetLabel, 0, 0, 0)

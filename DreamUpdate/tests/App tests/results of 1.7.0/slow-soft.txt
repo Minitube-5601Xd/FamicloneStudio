@@ -1,0 +1,19 @@
+##### slow
+  start and open         623 ms
+  load the file          134,5 ms, worst 142,4
+  copy the project       101,4 ms, worst 104,5
+  change a note            0,0 ms, worst 0,3
+  undo a note              0,0 ms, worst 0,1
+  redo a note              0,0 ms, worst 0,1
+  change the project       0,7 ms, worst 2,5
+  undo the project         2,6 ms, worst 4,3
+  redo the project         1,6 ms, worst 6,0
+  change everything      617,4 ms, worst 673,7
+  undo everything         68,0 ms, worst 71,8
+  redo everything         71,2 ms, worst 74,8
+  draw                    16,0 ms, worst 40,1
+  play                     0,6 ms, worst 13064,2
+  save                     4,2 ms, worst 4,9
+      (19169 ms)
+##### <project>/Demos (.fms, .wav)/Soft Focus - shoegaze (VT369, MSM6585, VT32, YM2413)/Soft Focus.fms
+      (0 ms)

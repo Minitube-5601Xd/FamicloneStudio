@@ -45,6 +45,7 @@ namespace FamiStudio
         public bool IsVt369Channel      => ChannelType.IsVt369Channel(type);
         public bool IsVt32Channel       => ChannelType.IsVt32Channel(type);
         public bool IsDripGameChannel   => ChannelType.IsDripGameChannel(type);
+        public bool IsPolyDpcmChannel   => ChannelType.IsPolyDpcmChannel(type);
         public bool HasSampleVolume     => ChannelType.HasSampleVolume(type);
         public bool IsEPSMChannel       => ChannelType.IsEPSMChannel(type);
         public bool IsEPSMSquareChannel => ChannelType.IsEPSMSquareChannel(type);
@@ -157,7 +158,7 @@ namespace FamiStudio
                         type == ChannelType.Square1 || type == ChannelType.Square2 || 
                         type == ChannelType.Mmc5Square1 || type == ChannelType.Mmc5Square2 || 
                         type == ChannelType.Vt02Square1 || type == ChannelType.Vt02Square2 || 
-                        IsVrc6Channel || IsFdsChannel || IsN163Channel;
+                        IsVrc6Channel || IsFdsChannel || IsN163Channel || IsPolyDpcmChannel;
                 case Note.EffectEnvelopePeriod: return IsS5BChannel || IsEPSMSquareChannel;
             }
 
@@ -454,6 +455,12 @@ namespace FamiStudio
                 // EPSM has large pitch values
                 slideShift = 3;
                 pitchShift = 3;
+            }
+            else if (ChannelType.IsPolyDpcmChannel(type))
+            {
+                // Almost the same pitch values as the N163 with 8 channels.
+                slideShift = 5;
+                pitchShift = 5;
             }
             else if (type >= ChannelType.N163Wave1 && type <= ChannelType.N163Wave8)
             {
@@ -1707,7 +1714,10 @@ namespace FamiStudio
         public const int DripGamePcm2 = 78;
         public const int Um5100Sample = 79; // FamiStudio: Dream Update, UMC UM5100 (bootleg of Moero!! Pro Yakyuu).
         public const int Tsp50C04Speech = 80; // FamiStudio: Dream Update, Texas Instruments TSP50C04 (LPC-D6).
-        public const int Count = 81;
+        public const int PolyDpcm1 = 81; // FamicloneStudio, DPCM polyphony.
+        public const int PolyDpcm2 = 82;
+        public const int PolyDpcm3 = 83;
+        public const int Count = 84;
 
         // Use these to display to user
         public static LocalizedString[] LocalizedNames = new LocalizedString[Count];
@@ -1795,7 +1805,10 @@ namespace FamiStudio
             "DRIPGAMEPCM1", // DRIPGAME
             "DRIPGAMEPCM2", // DRIPGAME
             "UM5100Sample", // UM5100
-            "TSP50C04Speech" // TSP50C04,
+            "TSP50C04Speech", // TSP50C04
+            "PolyDPCM1", // DPCM polyphony
+            "PolyDPCM2", // DPCM polyphony
+            "PolyDPCM3" // DPCM polyphony
         };
 
         // TODO: This is really UI specific, move somewhere else...
@@ -1882,6 +1895,9 @@ namespace FamiStudio
             "InstrumentDRIPGAME",
             "InstrumentUM5100",
             "InstrumentTSP50C04",
+            "InstrumentPOLYDPCM",
+            "InstrumentPOLYDPCM",
+            "InstrumentPOLYDPCM",
         };
 
         public static readonly int[] ExpansionTypes =
@@ -1967,6 +1983,9 @@ namespace FamiStudio
             ExpansionType.DripGame,
             ExpansionType.Um5100,
             ExpansionType.Tsp50C04,
+            ExpansionType.PolyDpcm,
+            ExpansionType.PolyDpcm,
+            ExpansionType.PolyDpcm,
         };
 
         public static readonly int[] ExpansionChannelIndex =
@@ -2051,7 +2070,10 @@ namespace FamiStudio
             0, // DRIPGAME
             1, // DRIPGAME
             0, // UM5100
-            0 // TSP50C04,
+            0, // TSP50C04
+            0, // DPCM polyphony
+            1, // DPCM polyphony
+            2 // DPCM polyphony
         };
 
         // Channels of each expansion. The N163 has all of its 8 here.
@@ -2115,6 +2137,7 @@ namespace FamiStudio
         public static bool IsAdpcmChannel(int type) => type == Upd7756Adpcm || type == Msm6585Adpcm || IsVt369Channel(type) || IsVt32Channel(type) || type == M50805Speech || type == Adpcm3BitSample || type == Wr550400Adpcm || type == Cf4DacSample || type == Tms5220Speech || type == AsderSpeech || type == Um5100Sample || type == Tsp50C04Speech || IsDripGameChannel(type); // Plays samples that are converted to the format of the chip.
         public static bool HasSampleVolume(int type) => IsVt369Channel(type) || IsDripGameChannel(type); // Sample channels with a volume, all the others play as is.
         public static bool IsDripGameChannel(int type) => type == DripGamePcm1 || type == DripGamePcm2;
+        public static bool IsPolyDpcmChannel(int type) => type >= PolyDpcm1 && type <= PolyDpcm3; // Wave voices.
         public static bool IsVt32Channel(int type) => type == Vt32Sample1 || type == Vt32Sample2;
         public static bool IsVt369Channel(int type) => type >= Vt369Adpcm1 && type <= Vt369Adpcm4;
         public static bool IsYm2413Channel(int type) => type >= Ym2413Fm1 && type <= Ym2413HiHat;

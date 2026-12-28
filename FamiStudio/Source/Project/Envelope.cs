@@ -449,9 +449,9 @@ namespace FamiStudio
             return env;
         }
 
-        public void SetFromPreset(int type, int preset, int n163WavSize = 0)
+        public void SetFromPreset(int type, int preset, int n163WavSize = 0, Instrument instrument = null)
         {
-            GetMinMaxValueForType(null, type, out var min, out var max);
+            GetMinMaxValueForType(instrument, type, out var min, out var max);
 
             var len = (type == EnvelopeType.N163Waveform && n163WavSize > 0) ? n163WavSize : chunkLength;
 
@@ -513,10 +513,10 @@ namespace FamiStudio
             }
         }
 
-        public bool ValidatePreset(int type, int preset, int n163WavSize = 0)
+        public bool ValidatePreset(int type, int preset, int n163WavSize = 0, Instrument instrument = null)
         {
             var oldValues = values.Clone() as sbyte[];
-            SetFromPreset(type, preset, n163WavSize);
+            SetFromPreset(type, preset, n163WavSize, instrument);
             var matches = true;
 
             for (int i = 0; i < length; i++)
@@ -652,12 +652,12 @@ namespace FamiStudio
             else if (type == EnvelopeType.FdsWaveform)
             {
                 min = 0;
-                max = 63;
+                max = instrument != null && instrument.IsPolyDpcm ? PolyDpcmMixer.MaxValue : 63;
             }
             else if (type == EnvelopeType.WaveformRepeat)
             {
                 min = 1;
-                max = 15; // Arbitrary.
+                max = instrument != null && instrument.IsPolyDpcm ? 63 : 15; // Arbitrary. The recorded notes of the DPCM polyphony are longer.
             }
             else if (type == EnvelopeType.S5BMixer)
             {
@@ -784,6 +784,7 @@ namespace FamiStudio
 
         // Use these to display to user
         public static readonly LocalizedString[] LocalizedNames = new LocalizedString[Count];
+        private static LocalizedString WaveformName;
 
         // Use these to save in files, etc.
         public static readonly string[] InternalNames =
@@ -817,6 +818,12 @@ namespace FamiStudio
         static EnvelopeType()
         {
             Localization.LocalizeStatic(typeof(EnvelopeType));
+        }
+
+        // The voices of the DPCM polyphony share the wave of the FDS, but they are not one.
+        public static string GetLocalizedName(int type, Instrument instrument)
+        {
+            return type == FdsWaveform && instrument.IsPolyDpcm ? WaveformName : LocalizedNames[type];
         }
 
         public static int GetValueForInternalName(string str)

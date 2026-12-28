@@ -735,8 +735,17 @@ namespace FamiStudio
                 pianoSizeX = 0;
         }
 
+        // FamicloneStudio : a key can open something else in the middle of a drag, that can't continue there.
+        private void ConditionalAbortCaptureBeforeNewView()
+        {
+            if (Platform.IsDesktop)
+                AbortCaptureOperation();
+        }
+
         public void StartEditChannel(int channelIdx, int patternIdx = 0)
         {
+            ConditionalAbortCaptureBeforeNewView();
+
             editMode = EditionMode.Channel;
             editChannel = channelIdx;
             noteTooltip = "";
@@ -766,6 +775,7 @@ namespace FamiStudio
 
         public void StartEditInstrument(Instrument instrument, int envelope)
         {
+            ConditionalAbortCaptureBeforeNewView();
             SaveChannelScroll();
 
             editMode = EditionMode.Envelope;
@@ -787,6 +797,7 @@ namespace FamiStudio
 
         public void StartEditArpeggio(Arpeggio arpeggio)
         {
+            ConditionalAbortCaptureBeforeNewView();
             SaveChannelScroll();
 
             editMode = EditionMode.Arpeggio;
@@ -808,6 +819,7 @@ namespace FamiStudio
 
         public void StartEditDPCMSample(DPCMSample sample)
         {
+            ConditionalAbortCaptureBeforeNewView();
             SaveChannelScroll();
 
             editMode = EditionMode.DPCM;
@@ -827,6 +839,7 @@ namespace FamiStudio
 
         public void StartEditDPCMMapping(Instrument instrument)
         {
+            ConditionalAbortCaptureBeforeNewView();
             SaveChannelScroll();
 
             editMode = EditionMode.DPCMMapping;
@@ -2587,6 +2600,9 @@ namespace FamiStudio
         {
             var values = GetSelectedEnvelopeValues();
 
+            if (values == null)
+                return;
+
             if (text)
                 Platform.SetClipboardString(string.Join(" ", values));
             else
@@ -3270,7 +3286,7 @@ namespace FamiStudio
             var env = EditEnvelope;
             var resampled = editMode == EditionMode.Envelope && 
                            (editInstrument.IsN163 && editEnvelope == EnvelopeType.N163Waveform && editInstrument.N163ResampleWaveData != null && editInstrument.N163WavePreset == WavePresetType.Resample ||
-                            editInstrument.IsFds  && editEnvelope == EnvelopeType.FdsWaveform  && editInstrument.FdsResampleWaveData  != null && editInstrument.FdsWavePreset  == WavePresetType.Resample);
+                            editInstrument.HasFdsWave && editEnvelope == EnvelopeType.FdsWaveform  && editInstrument.FdsResampleWaveData  != null && editInstrument.FdsWavePreset  == WavePresetType.Resample);
             var spacing = editEnvelope == EnvelopeType.DutyCycle || editEnvelope == EnvelopeType.S5BMixer ? 4 : (editEnvelope == EnvelopeType.Arpeggio ? 12 : 16);
             var color = editMode == EditionMode.Envelope ? editInstrument.Color : editArpeggio.Color;
             var brush = Color.FromArgb(resampled ? 100 : 255, color);
@@ -3349,7 +3365,7 @@ namespace FamiStudio
             }
 
             var highlightRect = RectangleF.Empty;
-            var center = editEnvelope == EnvelopeType.FdsWaveform ? 32 : 0;
+            var center = editEnvelope == EnvelopeType.FdsWaveform ? (envTypeMaxValue + 1) / 2 : 0;
             var bias = Platform.IsMobile ? -envTypeMinValue : midValue;
 
             if (editEnvelope == EnvelopeType.Arpeggio)
@@ -3489,7 +3505,7 @@ namespace FamiStudio
 
             if (editMode == EditionMode.Envelope)
             {
-                string envelopeString = EnvelopeType.LocalizedNames[editEnvelope];
+                string envelopeString = EnvelopeType.GetLocalizedName(editEnvelope, editInstrument);
 
                 if (editEnvelope == EnvelopeType.Pitch)
                     envelopeString = (editInstrument.Envelopes[editEnvelope].Relative ? EnvelopeRelativeLabel : EnvelopeAbsoluteLabel) + " " + envelopeString;
@@ -5071,15 +5087,37 @@ namespace FamiStudio
             }
         }
 
+        public void CancelDrag()
+        {
+            AbortCaptureOperation();
+        }
+
+        public void AbortAfterError()
+        {
+            captureOperation = CaptureOperation.None;
+            panning = false;
+            canFling = false;
+            draggedSample = null;
+            ManyPatternChanged?.Invoke();
+            MarkDirty();
+        }
+
         private void AbortCaptureOperation(bool restore = false)
         {
             if (captureOperation != CaptureOperation.None)
             {
-                if (App.UndoRedoManager.HasTransactionInProgress)
+                if (App.UndoRedoManager != null && App.UndoRedoManager.HasTransactionInProgress)
                 {
+                    // FamicloneStudio : what was already changed stays, so it must be possible to undo it.
                     if (restore)
+                    {
                         App.UndoRedoManager.RestoreTransaction(false);
-                    App.UndoRedoManager.AbortTransaction();
+                        App.UndoRedoManager.AbortTransaction();
+                    }
+                    else
+                    {
+                        App.UndoRedoManager.EndTransaction();
+                    }
                 }
 
                 MarkDirty();
@@ -5771,7 +5809,7 @@ namespace FamiStudio
 
         public void DeleteRecording(int frame)
         {
-            if (App.IsRecording && editMode == EditionMode.Channel)
+            if (App.IsRecording && editMode == EditionMode.Channel && !App.UndoRedoManager.HasTransactionInProgress)
             {
                 var endFrame = frame;
                 var startFrame = SnapNote(frame, false, true);
@@ -5811,7 +5849,7 @@ namespace FamiStudio
 
         public void AdvanceRecording(int frame, bool doTransaction = false)
         {
-            if (App.IsRecording && editMode == EditionMode.Channel)
+            if (App.IsRecording && editMode == EditionMode.Channel && !(doTransaction && App.UndoRedoManager.HasTransactionInProgress))
             {
                 if (doTransaction)
                     App.UndoRedoManager.BeginTransaction(TransactionScope.Application);
@@ -5828,7 +5866,8 @@ namespace FamiStudio
 
         public void RecordNote(Note note)
         {
-            if (App.IsRecording && editMode == EditionMode.Channel && note.IsMusical)
+            // FamicloneStudio : not in the middle of a drag, that is already changing the pattern.
+            if (App.IsRecording && editMode == EditionMode.Channel && note.IsMusical && !App.UndoRedoManager.HasTransactionInProgress)
             {
                 var currentFrame = SnapNote(App.CurrentFrame, false, true);
                 var location = NoteLocation.FromAbsoluteNoteIndex(Song, currentFrame);
@@ -7435,6 +7474,10 @@ namespace FamiStudio
         private void SetEnvelopeLoopRelease(int x, int y, bool release)
         {
             var env = EditEnvelope;
+
+            if (env == null)
+                return;
+
             var idx = Utils.RoundDown(GetAbsoluteNoteIndexForPixelX(x - pianoSizeX), env.ChunkLength);
 
             if (editMode == EditionMode.Envelope)
@@ -8393,13 +8436,16 @@ namespace FamiStudio
                 dlg.Properties.AddCheckBox(PlayAsPcmLabel.Colon, false, PlayAsPcmTooltip); // 3
                 dlg.Properties.Build();
 
+                var instrument = editInstrument;
+
                 dlg.ShowDialogAsync((r) =>
                 {
-                    if (r == DialogResult.OK)
+                    var selectedSample = App.Project.GetSample(dlg.Properties.GetPropertyValue<string>(0));
+
+                    if (r == DialogResult.OK && selectedSample != null && instrument != null && instrument.GetDPCMMapping(noteValue) == null)
                     {
-                        App.UndoRedoManager.BeginTransaction(TransactionScope.Instrument, editInstrument.Id, -1, TransactionFlags.StopAudio);
-                        var sampleName = dlg.Properties.GetPropertyValue<string>(0);
-                        var mapping = editInstrument.MapDPCMSample(noteValue, App.Project.GetSample(sampleName));
+                        App.UndoRedoManager.BeginTransaction(TransactionScope.Instrument, instrument.Id, -1, TransactionFlags.StopAudio);
+                        var mapping = instrument.MapDPCMSample(noteValue, selectedSample);
                         mapping.Pitch = dlg.Properties.GetSelectedIndex(1);
                         mapping.Loop = dlg.Properties.GetPropertyValue<bool>(2);
                         mapping.Pcm = dlg.Properties.GetPropertyValue<bool>(3);

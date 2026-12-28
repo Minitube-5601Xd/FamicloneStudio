@@ -64,6 +64,7 @@ namespace FamiStudio
             lastReleaseTime = DateTime.Now;
 
             InitAndResetApu(project);
+            NesApu.StartPolyDpcm(apuIndex);
 
             for (int i = 0; i < channelStates.Length; i++)
                 EnableChannelType(channelStates[i].InnerChannelType, false);

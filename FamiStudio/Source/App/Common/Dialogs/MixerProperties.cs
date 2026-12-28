@@ -82,8 +82,14 @@ namespace FamiStudio
 
             var expansionMixerSettings = projectSettings ? project.ExpansionMixerSettings : Settings.ExpansionMixerSettings;
 
+            Array.Fill(chipOverrideIndices, -1);
+            Array.Fill(chipGridIndices, -1);
+
             foreach (var i in ExpansionType.DisplayOrder)
             {
+                if (!HasSettings(i))
+                    continue;
+
                 var mixerSetting = Settings.ExpansionMixerSettings[i];
                 var overridden = false;
 
@@ -158,6 +164,9 @@ namespace FamiStudio
             {
                 for (var i = 1; i < ExpansionType.LocalizedChipNames.Length; i++)
                 {
+                    if (!HasSettings(i))
+                        continue;
+
                     var bit = 1 << i;
                     var expEnabled = (bit & (expansionMask << 1)) != 0;
                     props.SetPropertyEnabled(chipOverrideIndices[i], expEnabled);
@@ -166,12 +175,18 @@ namespace FamiStudio
             }
         }
 
+        // The DPCM polyphony is the DPCM channel of the 2A03, it has its settings.
+        private static bool HasSettings(int expansion) => expansion != ExpansionType.PolyDpcm;
+
         public void SetExpansionMask(int expansionMask)
         {
             Debug.Assert(project != null);
 
             for (var i = 1; i < ExpansionType.LocalizedChipNames.Length; i++)
             {
+                if (!HasSettings(i))
+                    continue;
+
                 var bit = 1 << i;
                 var expEnabled = (bit & (expansionMask << 1)) != 0;
                 if (!expEnabled)
@@ -196,6 +211,9 @@ namespace FamiStudio
 
             for (var i = 0; i < ExpansionType.LocalizedChipNames.Length; i++)
             {
+                if (!HasSettings(i))
+                    continue;
+
                 var def = settings[i];
 
                 props.SetPropertyValue(chipGridIndices[i], 0, 1, (int)(def.VolumeDb * 10));
@@ -251,6 +269,9 @@ namespace FamiStudio
 
             for (var i = 0; i < ExpansionType.LocalizedChipNames.Length; i++)
             {
+                if (!HasSettings(i))
+                    continue;
+
                 if (chipOverrideIndices[i] < 0 || props.GetPropertyValue<bool>(chipOverrideIndices[i]))
                 {
                     target[i].Override = project != null;

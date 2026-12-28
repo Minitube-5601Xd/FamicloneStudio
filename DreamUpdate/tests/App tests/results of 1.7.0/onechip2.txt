@@ -1,0 +1,10 @@
+##### onechip2
+  Basement Amp : 8 channels alone, 0 different (max 0)
+0,30 s with all the chips, 0,22 s now ms)
+  LPC-D6 demo : 6 channels alone, 0 different (max 0)
+0,78 s with all the chips, 0,11 s now ms)
+  7-bit PCM demo : 5 channels alone, 0 different (max 0)
+0,26 s with all the chips, 0,28 s now ms)
+  VT02 demo : 10 channels alone, 0 different (max 0)
+0,67 s with all the chips, 0,44 s now ms)
+      (3682 ms)

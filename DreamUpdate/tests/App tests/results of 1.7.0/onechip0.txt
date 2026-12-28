@@ -1,0 +1,12 @@
+##### onechip0
+  3-bit ADPCM and M50805 demo : 7 channels alone, 0 different (max 0)
+0,84 s with all the chips, 0,15 s now ms)
+  Daisy Bell : 25 channels alone, 0 different (max 0)
+12,91 s with all the chips, 3,45 s now ms)
+  Paper Boats : 13 channels alone, 0 different (max 0)
+5,76 s with all the chips, 0,31 s now ms)
+  Soft Focus : 26 channels alone, 0 different (max 0)
+11,78 s with all the chips, 2,55 s now ms)
+  WR550400 demo : 6 channels alone, 0 different (max 0)
+0,14 s with all the chips, 0,07 s now ms)
+      (38726 ms)

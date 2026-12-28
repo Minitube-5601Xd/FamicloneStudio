@@ -89,6 +89,8 @@ The real chip. krzysiobal connected a logic analyzer and an oscilloscope to a re
 
 The converter. It's the one of the TMS5220 with the tables of this chip. 164 bytes per second of voice. The shape of the spectrum is 2.7 dB from the original voice, and with the TMS5220 it's 3.2 (113 bytes).
 
+The board of the SB-97 (1.7.0): the 2 halves of the wave go out through 2 pins, with 2 different filters: 12.7 and 1.27 kHz, from [the schematic](https://obrazki.elektroda.pl/9566607700_1546654504.png). The voice joins the sound of the NES without a resistor between them, so its loudness can't be calculated. It isn't in the app.
+
 ### Not known
 
 - The noise of the chip, for F, S and T. The app uses another random generator, so it sounds alike but the samples aren't the same.

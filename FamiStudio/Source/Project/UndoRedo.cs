@@ -2,6 +2,8 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace FamiStudio
 {
@@ -27,6 +29,64 @@ namespace FamiStudio
         RecreateStreams = 4 // Should only be used along with RecreatePlayers.
     };
 
+    // FamicloneStudio : the project, or a part of it, before or after a change. With big samples, compressing it takes much longer than anything
+    // else, so that is done in another thread while the app goes on.
+    public class TransactionState
+    {
+        private const int MinBackgroundSize = 256 * 1024;
+        private const int MaxPending = 4;
+
+        private static int numPending;
+
+        private byte[] data;
+        private bool compressed;
+
+        public TransactionState(byte[] bytes)
+        {
+            if (bytes.Length >= MinBackgroundSize && Interlocked.Increment(ref numPending) <= MaxPending)
+            {
+                data = bytes;
+                Task.Run(() =>
+                {
+                    try { SetCompressed(bytes); } finally { Interlocked.Decrement(ref numPending); }
+                });
+            }
+            else
+            {
+                SetCompressed(bytes);
+
+                if (bytes.Length >= MinBackgroundSize)
+                    Interlocked.Decrement(ref numPending);
+            }
+        }
+
+        private void SetCompressed(byte[] bytes)
+        {
+            var result = Compression.CompressBytes(bytes, CompressionLevel.Fastest);
+
+            lock (this)
+            {
+                data = result;
+                compressed = true;
+            }
+        }
+
+        public byte[] GetBytes()
+        {
+            byte[] bytes;
+
+            lock (this)
+            {
+                if (!compressed)
+                    return data;
+
+                bytes = data;
+            }
+
+            return Compression.DecompressBytes(bytes);
+        }
+    }
+
     public class Transaction
     {
         private FamiStudio app;
@@ -34,15 +94,13 @@ namespace FamiStudio
         private TransactionScope scope;
         private TransactionFlags flags;
         private int objectId;
-        private byte[] stateBefore;
-        private byte[] stateAfter;
+        private TransactionState stateBefore;
+        private TransactionState stateAfter;
         private int subIdx;
 
         public TransactionScope Scope { get => scope; private set => scope = value; }
         public TransactionFlags Flags { get => flags; }
         public int ObjectId { get => objectId; private set => objectId = value; }
-        public byte[] StateBefore { get => stateBefore; private set => stateBefore = value; }
-        public byte[] StateAfter { get => stateAfter; private set => stateAfter = value; }
 
         public Transaction(Project project, FamiStudio app, TransactionScope scope, TransactionFlags flags, int objectId, int subIdx = -1)
         {
@@ -72,6 +130,11 @@ namespace FamiStudio
         public void Redo()
         {
             RestoreState(stateAfter);
+        }
+
+        public bool IsStarted
+        {
+            get { return stateBefore != null; }
         }
 
         public bool IsEnded
@@ -117,16 +180,16 @@ namespace FamiStudio
                 app.Serialize(buffer);
         }
 
-        private byte[] CaptureState()
+        private TransactionState CaptureState()
         {
             var buffer = new ProjectSaveBuffer(project, ProjectBufferFlags.UndoRedo);
             Serialize(buffer);
-            return Compression.CompressBytes(buffer.GetBuffer(), CompressionLevel.Fastest);
+            return new TransactionState(buffer.GetBuffer());
         }
 
-        private void RestoreState(byte[] state, bool serializeAppState = true)
+        private void RestoreState(TransactionState state, bool serializeAppState = true)
         {
-            var buffer = new ProjectLoadBuffer(project, Compression.DecompressBytes(state), Project.Version, ProjectBufferFlags.UndoRedo);
+            var buffer = new ProjectLoadBuffer(project, state.GetBytes(), Project.Version, ProjectBufferFlags.UndoRedo);
             Serialize(buffer, serializeAppState);
         }
     };
@@ -169,6 +232,10 @@ namespace FamiStudio
         {
             Debug.Assert(transactions.Count == 0 || transactions.Last().IsEnded);
 
+            // FamicloneStudio : this shouldn't happen, but a change without an end can't be redone.
+            if (HasTransactionInProgress)
+                transactions.Last().End();
+
             if (index != transactions.Count)
             {
                 transactions.RemoveRange(index, transactions.Count - index);
@@ -187,7 +254,6 @@ namespace FamiStudio
             Debug.Assert(!transactions.Last().IsEnded);
             Debug.Assert(index == transactions.Count);
             var trans = transactions[transactions.Count - 1];
-            Debug.Assert(trans.StateAfter == null);
             trans.End();
             TransactionEnded?.Invoke(trans.Scope, trans.Flags);
             Updated?.Invoke();
@@ -204,6 +270,17 @@ namespace FamiStudio
             TransactionEnded?.Invoke(trans.Scope, trans.Flags);
             Updated?.Invoke();
             project.ValidateIntegrity();
+        }
+
+        // FamicloneStudio : after an error in the middle of a change, puts everything back like it was before it.
+        public void RollbackTransaction()
+        {
+            var trans = transactions[transactions.Count - 1];
+
+            if (trans.IsStarted)
+                trans.Undo();
+
+            AbortTransaction();
         }
 
         public void AbortOrEndTransaction(bool success)

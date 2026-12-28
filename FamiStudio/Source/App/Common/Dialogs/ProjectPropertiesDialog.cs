@@ -29,11 +29,13 @@ namespace FamiStudio
         LocalizedString TempoModeLabel;
         LocalizedString MachineLabel;
         LocalizedString TuningLabel;
+        LocalizedString ConsoleSoundLabel;
 
         // Information tooltips
         LocalizedString TempoModeTooltip;
         LocalizedString AuthoringMachineTooltip;
         LocalizedString TuningTooltip;
+        LocalizedString ConsoleSoundTooltip;
 
         // Expansion labels
         LocalizedString N163ChannelsLabel;
@@ -51,6 +53,9 @@ namespace FamiStudio
         LocalizedString Vt369Mix8Option;
         LocalizedString Vt369Mix8X2Option;
         LocalizedString Adpcm3BitRateLabel;
+        LocalizedString Upd7756LevelLabel;
+        LocalizedString Upd7756BalancedOption;
+        LocalizedString Upd7756CartridgeOption;
         LocalizedString Msm6585OutputLabel;
         LocalizedString Msm6585DirectOption;
         LocalizedString Msm6585FilterOption;
@@ -65,6 +70,9 @@ namespace FamiStudio
         LocalizedString M50805SoundLabel;
         LocalizedString M50805CircuitOption;
         LocalizedString M50805ChipOption;
+        LocalizedString AsderSoundLabel;
+        LocalizedString AsderChipOption;
+        LocalizedString AsderBoardOption;
         LocalizedString UsedByGamesOption;
         LocalizedString UsedByTheGameOption;
 
@@ -77,11 +85,13 @@ namespace FamiStudio
         LocalizedString Vt369RateTooltip;
         LocalizedString Vt369MixTooltip;
         LocalizedString Adpcm3BitRateTooltip;
+        LocalizedString Upd7756LevelTooltip;
         LocalizedString Msm6585OutputTooltip;
         LocalizedString Wr550400RateTooltip;
         LocalizedString Cf4DacRateTooltip;
         LocalizedString Cf4DacSoundTooltip;
         LocalizedString DripGameRateTooltip;
+        LocalizedString AsderSoundTooltip;
         LocalizedString M50805SoundTooltip;
 
         // Expansion warnings
@@ -90,6 +100,8 @@ namespace FamiStudio
         LocalizedString SelectExpansionInfo;
         LocalizedString SampleChipInfo;
         LocalizedString AppOnlyInfo;
+        LocalizedString PolyDpcmRomInfo;
+        LocalizedString PolyDpcmExportWarning;
 
         // Sound engine labels
         LocalizedString SoundEngineSettingsLabel;
@@ -118,12 +130,14 @@ namespace FamiStudio
         private int vt32RateOption;
         private int vt369RateOption;
         private int vt369MixOption;
+        private int upd7756LevelOption;
         private int msm6585OutputOption;
         private int wr550400RateOption;
         private int adpcm3BitRateOption;
         private int cf4DacRateOption;
         private int cf4DacSoundOption;
         private int dripGameRateOption;
+        private int asderSoundOption;
         private int m50805SoundOption;
 
         public PropertyPage InfoPage        => dialog.GetPropertyPage((int)ProjectSection.Info);
@@ -136,6 +150,7 @@ namespace FamiStudio
         public int    TempoMode => InfoPage.GetSelectedIndex(3);
         public int    Machine   => InfoPage.GetSelectedIndex(4);
         public int    Tuning    => InfoPage.GetPropertyValue<int>(5);
+        public int    ConsoleSound => InfoPage.GetSelectedIndex(6);
 
         public MixerProperties MixerProperties => mixerProperties;
 
@@ -146,11 +161,13 @@ namespace FamiStudio
         public int  Vt32Rate      => ExpansionPage.GetSelectedIndex(vt32RateOption);
         public int  Vt369Rate     => ExpansionPage.GetSelectedIndex(vt369RateOption);
         public int  Vt369Mix      => ExpansionPage.GetSelectedIndex(vt369MixOption);
+        public bool Upd7756CartridgeLevel => ExpansionPage.GetSelectedIndex(upd7756LevelOption) == 1;
         public bool Msm6585Filter => ExpansionPage.GetSelectedIndex(msm6585OutputOption) == 1;
         public int  Wr550400Rate  => ExpansionPage.GetSelectedIndex(wr550400RateOption);
         public int  Adpcm3BitRate => ExpansionPage.GetSelectedIndex(adpcm3BitRateOption);
         public int  Cf4DacRate    => ExpansionPage.GetSelectedIndex(cf4DacRateOption);
         public bool Cf4DacFilter  => ExpansionPage.GetSelectedIndex(cf4DacSoundOption) == 0;
+        public bool AsderBoard    => ExpansionPage.GetSelectedIndex(asderSoundOption) == 1;
         public int  DripGameRate  => ExpansionPage.GetSelectedIndex(dripGameRateOption);
         public bool M50805Circuit => ExpansionPage.GetSelectedIndex(m50805SoundOption) == 0;
 
@@ -189,6 +206,7 @@ namespace FamiStudio
                     page.AddDropDownList(TempoModeLabel.Colon, TempoType.Names, TempoType.Names[project.TempoMode], TempoModeTooltip); // 3
                     page.AddDropDownList(MachineLabel.Colon, Localization.ToStringArray(MachineType.LocalizedNames, MachineType.CountNoDual), MachineType.LocalizedNames[project.PalMode ? MachineType.PAL : MachineType.NTSC], AuthoringMachineTooltip); // 4
                     page.AddNumericUpDown(TuningLabel, project.Tuning, 300, 580, 1, TuningTooltip); // 5
+                    page.AddDropDownList(ConsoleSoundLabel.Colon, Localization.ToStringArray(ConsoleSoundType.LocalizedNames), ConsoleSoundType.LocalizedNames[project.ConsoleSound], ConsoleSoundTooltip); // 6
                     page.SetPropertyEnabled(4, project.UsesFamiStudioTempo);
                     page.PropertyChanged += Info_PropertyChanged;
                     break;
@@ -323,7 +341,7 @@ namespace FamiStudio
             {
                 if (ChannelType.IsAdpcmChannel(Array.IndexOf(ChannelType.ExpansionTypes, exp)))
                     info += " " + SampleChipInfo;
-                info += "\n" + AppOnlyInfo;
+                info += "\n" + (exp == ExpansionType.PolyDpcm ? PolyDpcmRomInfo : AppOnlyInfo);
             }
 
             return info;
@@ -359,12 +377,14 @@ namespace FamiStudio
             vt32RateOption      = AddOption(ExpansionType.Vt32,      Vt32RateLabel,      CreateNames(Vt32Apu.Periods.Length, i => $"{Vt32Apu.GetSampleRate(0, i, pal):0} / {Vt32Apu.GetSampleRate(1, i, pal):0} Hz{UsedBy(i == Vt32Apu.DefaultRate, UsedByGamesOption)}"), project.Vt32Rate, Vt32RateTooltip);
             vt369RateOption     = AddOption(ExpansionType.Vt369,     Vt369RateLabel,     CreateNames(Vt369Apu.TimerDividers.Length, i => $"{Vt369Apu.GetSampleRate(i, pal):0} Hz"), project.Vt369Rate, Vt369RateTooltip);
             vt369MixOption      = AddOption(ExpansionType.Vt369,     Vt369MixLabel,      new string[] { Vt369Mix16Option, Vt369Mix8Option, Vt369Mix8X2Option }, project.Vt369Mix, Vt369MixTooltip); // Same order as Vt369Apu.
+            upd7756LevelOption  = AddOption(ExpansionType.Upd7756,   Upd7756LevelLabel,  new string[] { Upd7756BalancedOption, Upd7756CartridgeOption }, project.Upd7756CartridgeLevel ? 1 : 0, Upd7756LevelTooltip);
             msm6585OutputOption = AddOption(ExpansionType.Msm6585,   Msm6585OutputLabel, new string[] { Msm6585DirectOption, Msm6585FilterOption }, project.Msm6585Filter ? 1 : 0, Msm6585OutputTooltip);
             wr550400RateOption  = AddOption(ExpansionType.Wr550400,  Wr550400RateLabel,  CreateNames(Wr550400Apu.ClocksHz.Length, i => $"{Wr550400Apu.GetSampleRate(i):0} Hz, WR55040{i * 2}"), project.Wr550400Rate, Wr550400RateTooltip);
             adpcm3BitRateOption = AddOption(ExpansionType.Adpcm3Bit, Adpcm3BitRateLabel, CreateNames(Adpcm3BitApu.Periods.Length, i => $"{Adpcm3BitApu.GetSampleRate(i):0} Hz{UsedBy(i < Adpcm3BitApu.NumRatesUsedByGames, UsedByGamesOption)}"), project.Adpcm3BitRate, Adpcm3BitRateTooltip);
             cf4DacRateOption    = AddOption(ExpansionType.Cf4Dac,    Cf4DacRateLabel,    CreateNames(Cf4DacApu.CyclesPerSample.Length, i => $"{Cf4DacApu.GetSampleRate(i, pal):0} Hz{UsedBy(i == Cf4DacApu.DefaultRate, UsedByTheGameOption)}"), project.Cf4DacRate, Cf4DacRateTooltip);
             cf4DacSoundOption   = AddOption(ExpansionType.Cf4Dac,    Cf4DacSoundLabel,   new string[] { Cf4DacFilterOption, Cf4DacDirectOption }, project.Cf4DacFilter ? 0 : 1, Cf4DacSoundTooltip);
             dripGameRateOption  = AddOption(ExpansionType.DripGame,  DripGameRateLabel,  new string[] { DripGameFrameOption.Format($"{DripGameApu.GetSampleRate(DripGameApu.GetShortestPeriod(pal), pal):0}"), DripGameAnyOption }, project.DripGameRate, DripGameRateTooltip); // Same order as DripGameApu.
+            asderSoundOption    = AddOption(ExpansionType.Asder,     AsderSoundLabel,    new string[] { AsderChipOption, AsderBoardOption }, project.AsderBoard ? 1 : 0, AsderSoundTooltip);
             m50805SoundOption   = AddOption(ExpansionType.M50805,    M50805SoundLabel,   new string[] { M50805CircuitOption, M50805ChipOption }, project.M50805Circuit ? 0 : 1, M50805SoundTooltip);
         }
 
@@ -379,8 +399,10 @@ namespace FamiStudio
         {
             var expansionMask = GetSelectedExpansionMask();
 
-            if ((expansionMask & ExpansionType.AppOnlyMask) != 0)
-                props.SetPropertyWarning(0, CommentType.Warning, Vt02ExportWarning);
+            if (expansionMask == ExpansionType.PolyDpcmMask)
+                props.SetPropertyWarning(0, CommentType.Warning, PolyDpcmExportWarning);
+            else if ((expansionMask & ExpansionType.AppOnlyMask) != 0)
+                props.SetPropertyWarning(0, CommentType.Warning, Vt02ExportWarning.Format(ExpansionType.GetLocalizedNames(expansionMask & ExpansionType.AppOnlyMask)));
             else if (Utils.NumberOfSetBits(expansionMask) > 1)
                 props.SetPropertyWarning(0, CommentType.Warning, MultipleExpansionsROMWarning);
             else

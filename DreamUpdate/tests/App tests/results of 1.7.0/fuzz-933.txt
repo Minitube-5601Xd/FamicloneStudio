@@ -1,0 +1,3 @@
+##### fuzz
+  all chips, seed 933: 1789 actions, 0 errors (0 different), 6 checks, 4 times undone to the start
+exit 0

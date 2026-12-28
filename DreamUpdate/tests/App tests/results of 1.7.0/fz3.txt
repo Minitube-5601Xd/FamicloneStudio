@@ -1,0 +1,4 @@
+fuzz-930.txt Paper Boats, seed 930: 2356 actions, 0 errors (0 different), 8 checks, 6 times undone to the start
+fuzz-931.txt Basement Amp, seed 931: 3560 actions, 0 errors (0 different), 7 checks, 5 times undone to the start
+fuzz-932.txt VT32, VT369 and M50805 demo, seed 932: 2457 actions, 0 errors (0 different), 5 checks, 2 times undone to the start
+fuzz-933.txt all chips, seed 933: 1789 actions, 0 errors (0 different), 6 checks, 4 times undone to the start

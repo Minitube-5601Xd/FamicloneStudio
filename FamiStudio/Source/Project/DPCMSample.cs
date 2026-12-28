@@ -56,6 +56,8 @@ namespace FamiStudio
         public Folder Folder => string.IsNullOrEmpty(folderName) ? null : project.GetFolder(FolderType.Sample, folderName);
         public string NameWithFolder => (string.IsNullOrEmpty(folderName) ? "" : $"{folderName}\\") + name;
 
+        public int ProcessedPcmLength => processedPcm16Data.Length;
+
         public string SourceFilename => sourceFilename;
         public bool SourceDataIsWav { get => sourceData is DPCMSampleWavSourceData; }
         public IDPCMSampleSourceData  SourceData { get => sourceData; }
@@ -376,7 +378,7 @@ namespace FamiStudio
         // ------------------------------------------------------------------------------------
         // FamiStudio: Dream Update : the sample converted for the ADPCM chips. A key played at
         // "pitch" must sound like the processed PCM data played at that DMC rate. Encoding is
-        // done on first use, then cached until the sample is processed again.
+        // done on first use, then cached until the sample is processed again (see ConvertedSampleCache too).
         // ------------------------------------------------------------------------------------
 
         // The ADPCM data is encoded the first time it is needed (the players call these before
@@ -397,7 +399,7 @@ namespace FamiStudio
                 cache = adpcmCache;
             }
 
-            var encoded = pcm16 != null && pcm16.Length > 0 ? encode(pcm16) : null;
+            var encoded = pcm16 != null && pcm16.Length > 0 ? ConvertedSampleCache.Get(pcm16, key, encode) : null;
 
             lock (ProcessedDataLock)
             {
@@ -490,6 +492,13 @@ namespace FamiStudio
         {
             var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
             return GetAdpcmData(0xe00 | (pal ? 0x10 : 0) | pitch, pcm => Tsp50C04Encoder.Encode(pcm, rate));
+        }
+
+        // Values from 0 to 31, one for each byte that the DPCM channel plays.
+        public byte[] GetPolyDpcmData(int pitch, bool pal, bool loop)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            return GetAdpcmData(0xf00 | (loop ? 0x20 : 0) | (pal ? 0x10 : 0) | pitch, pcm => PolyDpcmMixer.ConvertSample(AdpcmEncoder.EncodePcm8(pcm, rate, (float)PolyDpcmMixer.GetSampleRate(pal), !loop)));
         }
 
         public void ChangeId(int newId)

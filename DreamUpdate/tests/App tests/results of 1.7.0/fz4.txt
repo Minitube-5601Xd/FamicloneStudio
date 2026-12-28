@@ -1,0 +1,4 @@
+fuzz-940-undo.txt VT32, VT369 and M50805 demo, seed 940, undo: 2024 actions, 0 errors (0 different), 4 checks, 3 times undone to the start
+fuzz-941-undo.txt all chips, seed 941, undo: 2475 actions, 0 errors (0 different), 6 checks, 3 times undone to the start
+fuzz-942-undo.txt Daisy Bell, seed 942, undo: 423 actions, 0 errors (0 different), 0 checks, 0 times undone to the start
+fuzz-943-undo.txt Rust and Lightning, seed 943, undo: 692 actions, 0 errors (0 different), 1 checks, 0 times undone to the start

@@ -1,0 +1,3 @@
+##### fuzz
+  Daisy Bell, seed 902: 1525 actions, 0 errors (0 different), 5 checks, 2 times undone to the start
+exit 0

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -59,6 +60,7 @@ namespace FamiStudio
         private int autoSaveIndex = 0;
         private float averageTickRateMs = 8.0f;
         private DateTime lastAutoSave;
+        private RecoveryCopy recoveryCopy;
 
         private volatile bool   newReleaseCheckDone = false;
         private volatile bool   newReleaseAvailable = false;
@@ -146,6 +148,11 @@ namespace FamiStudio
         LocalizedString IncompatibleExpRequiredError;
         LocalizedString AudioDeviceChanged;
         LocalizedString AudioStreamError;
+        LocalizedString ErrorUndoneMessage;
+        LocalizedString FileErrorMessage;
+        LocalizedString FatalErrorMessage;
+        LocalizedString RecoverProjectMessage;
+        LocalizedString RecoverProjectTitle;
 
         #endregion
 
@@ -161,6 +168,7 @@ namespace FamiStudio
             InitializeMidi();
             InitializeDeviceChangeEvent();
             ApplySettings();
+            ConvertedSampleCache.UseFolder(Settings.GetSampleCachePath());
 
             if (string.IsNullOrEmpty(filename) && Platform.IsDesktop && Settings.OpenLastProjectOnStart && !string.IsNullOrEmpty(Settings.LastProjectFile) && File.Exists(Settings.LastProjectFile))
                 filename = Settings.LastProjectFile;
@@ -487,6 +495,7 @@ namespace FamiStudio
             if (progress)
             {
                 progressLogDialog = new LogProgressDialog(window, title, text);
+                Log.ClearLastMessages();
                 Log.SetLogOutput(progressLogDialog);
             }
             else 
@@ -505,6 +514,10 @@ namespace FamiStudio
 
         public void AbortLogTask()
         {
+        #if !FAMISTUDIO_MOBILE
+            progressLogDialog?.Abort();
+        #endif
+            progressLogDialog = null;
             logDialog = null;
             Log.ClearLogOutput();
         }
@@ -515,7 +528,8 @@ namespace FamiStudio
             {
                 if (progressLogDialog.HasMessages)
                 {
-                    Log.LogMessage(LogSeverity.Info, "Done!");
+                    if (string.IsNullOrEmpty(Log.lastMessage[(int)LogSeverity.Error])) // FamicloneStudio : not after an error.
+                        Log.LogMessage(LogSeverity.Info, "Done!");
                     Log.ReportProgress(1.0f);
                 }
 
@@ -686,9 +700,136 @@ namespace FamiStudio
             #endif
 
             Initialize(win, filename);
+
+            InitializeCrashRecovery();
             window.Run();
 
             return true;
+        }
+
+        private void InitializeCrashRecovery()
+        {
+            recoveryCopy = new RecoveryCopy();
+            recoveryCopy.Start();
+
+            // The errors of the main thread are handled by the window. This is for the rest, where the app can't go on.
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                CrashGuard.WriteLog(e.ExceptionObject);
+                recoveryCopy.Copy(project, false);
+            };
+
+            CrashGuard.Enabled = true;
+
+            window.Refresh();
+            OfferRecoveredProjects(RecoveryCopy.FindCopies());
+        }
+
+        // The last time, the app died with changes that weren't saved.
+        private void OfferRecoveredProjects(List<RecoveryCopy.FoundCopy> copies)
+        {
+            if (copies.Count == 0)
+                return;
+
+            var copy = copies[0];
+            var name = string.IsNullOrEmpty(copy.ProjectFilename) ? NewProjectTitle.ToString() : Path.GetFileNameWithoutExtension(copy.ProjectFilename);
+
+            Platform.MessageBoxAsync(window, RecoverProjectMessage.Format(name, copy.Time.ToString("g")), RecoverProjectTitle, MessageBoxButtons.YesNo, (r) =>
+            {
+                if (r == DialogResult.Yes)
+                    OpenRecoveredProject(copy);
+
+                foreach (var c in copies)
+                    RecoveryCopy.KeepCopy(c);
+            });
+        }
+
+        private void OpenRecoveredProject(RecoveryCopy.FoundCopy copy)
+        {
+            var recoveredProject = new ProjectFile().Load(copy.CopyFilename);
+
+            if (recoveredProject != null)
+            {
+                UnloadProject();
+
+                // Same file as always, but nothing is written there until the user saves.
+                project = recoveredProject;
+                project.Filename = string.IsNullOrEmpty(copy.ProjectFilename) ? null : copy.ProjectFilename;
+                InitProject();
+
+                undoRedoManager.ForceDirty();
+                recoveryCopy?.NotifyChanged();
+                UpdateTitle();
+                window.Refresh();
+            }
+        }
+
+        // FamicloneStudio : something failed in the main thread. Leaves everything like it was before it and goes on.
+        public void RecoverFromError(Exception ex, bool abortTasks)
+        {
+            void Try(Action action)
+            {
+                try { action(); } catch (Exception ex2) { CrashGuard.WriteLog(ex2); }
+            }
+
+            CrashGuard.Report(ex);
+
+            // The window stopped working. Better to close with everything saved than to stay like that.
+            if (CrashGuard.TooManyErrors)
+            {
+                CrashGuard.Enabled = false;
+                recoveryCopy?.Copy(project, false);
+                Platform.MessageBox(null, FatalErrorMessage.Format(CrashGuard.LogFilename), "Error", MessageBoxButtons.OK);
+                Environment.Exit(-1);
+            }
+
+            Try(() => window.Graphics.AbortDrawFrame());
+            Try(() => window.ReleasePointer());
+            Try(() => window.HideContextMenu());
+
+            Try(() => 
+            {
+                if (undoRedoManager != null && undoRedoManager.HasTransactionInProgress)
+                    undoRedoManager.RollbackTransaction();
+            });
+
+            if (project != null)
+            {
+                Try(() => PianoRoll.AbortAfterError());
+                Try(() => Sequencer.AbortAfterError());
+                Try(() => ProjectExplorer.AbortAfterError());
+
+                // It keeps failing. Maybe it's something that is on the screen, go back to the usual view.
+                if (CrashGuard.RecentErrors == 5)
+                    Try(ResetEverything);
+            }
+
+            if (abortTasks)
+            {
+                Try(AbortLogTask);
+
+                // It failed while opening a project. Finishes, or goes back to a new one.
+                if (project == null || undoRedoManager == null || songPlayer == null || instrumentPlayer == null)
+                {
+                    Try(() =>
+                    {
+                        if (project != null && undoRedoManager == null)
+                            InitProject();
+                    });
+
+                    if (project == null || undoRedoManager == null || songPlayer == null || instrumentPlayer == null)
+                    {
+                        Try(UnloadProject);
+                        project = null;
+                        Try(() => NewProject());
+                    }
+                }
+            }
+
+            Try(() => MarkEverythingDirty());
+            Try(() => Platform.ShowToast(window, CrashGuard.IsFileError(ex) ? FileErrorMessage.Format(ex.Message) : ErrorUndoneMessage, true));
+
+            recoveryCopy?.Copy(project, true);
         }
 
         public void ShowContextMenuAsync(ContextMenuOption[] options)
@@ -730,6 +871,11 @@ namespace FamiStudio
 
         private void InitializeMidi()
         {
+        #if !FAMISTUDIO_MOBILE
+            if (Unattended.Enabled)
+                return;
+        #endif
+
             Midi.Initialize();
 
             Midi.Close();
@@ -812,7 +958,23 @@ namespace FamiStudio
                 songPlayer.ForceInstrumentsReload();
             }
 
+            PrepareSamples(scope);
+            recoveryCopy?.NotifyChanged();
             ConditionalAutoSave();
+        }
+
+        public void CancelDrags()
+        {
+            PianoRoll.CancelDrag();
+            Sequencer.CancelDrag();
+            ProjectExplorer.CancelDrag();
+        }
+
+        private void PrepareSamples(TransactionScope scope)
+        {
+            // These are the changes that can need a sample in a new format. A new note can too, but one sample is fast.
+            if (scope == TransactionScope.Project || scope == TransactionScope.ProjectNoDPCMSamples || scope == TransactionScope.DPCMSample || scope == TransactionScope.Instrument)
+                SamplePreparer.Start(project, song, palPlayback);
         }
 
         private void UndoRedoManager_Updated()
@@ -881,6 +1043,7 @@ namespace FamiStudio
                 FreeExportDialog();
                 ShutdownUndoRedoManager();
                 StopEverything();
+                SamplePreparer.Stop();
                 project = null;
                 song = null;
                 selectedInstrument = null;
@@ -935,6 +1098,8 @@ namespace FamiStudio
             InitializeUndoRedoManager();
             FixMobileProjectFilename();
             SaveLastOpenProjectFile();
+            recoveryCopy?.Clear();
+            SamplePreparer.Start(project, song, palPlayback);
             SaveWorkInProgress();
             MarkEverythingDirty();
             UpdateTitle();
@@ -1190,6 +1355,7 @@ namespace FamiStudio
                     undoRedoManager.Clear();
 
                 undoRedoManager.NotifySaved();
+                recoveryCopy?.Clear();
                 DisplayNotification(ProjectSaveSuccess, false);
             }
             else
@@ -1302,6 +1468,7 @@ namespace FamiStudio
             // This only runs on desktop and desktop doesnt run anything async.
             TrySaveProjectAsync(() =>
             {
+                recoveryCopy?.Stop();
                 UnloadProject();
 
                 Midi.NotePlayed -= Midi_NotePlayed;
@@ -2483,6 +2650,7 @@ namespace FamiStudio
             CheckNewReleaseDone();
             HighlightPlayingInstrumentNote();
             CheckStopInstrumentNote(deltaTime);
+            recoveryCopy?.Tick(project, undoRedoManager != null && !undoRedoManager.HasTransactionInProgress);
         }
 
         public void TickAsyncDialog(float deltaTime)

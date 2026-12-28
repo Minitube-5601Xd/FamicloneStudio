@@ -26,7 +26,12 @@ namespace FamiStudio
     // bit of the step of the period. So the ROM isn't exactly what the chip gets.
     //
     // Not known : the volumes 14 and 15 of the pulses (the ROM uses them 306 times of 110920, but not in the word of the
-    // capture. AsderEncoder never does), what is on the board after the pins, and the loudness.
+    // capture. AsderEncoder never does), and the loudness.
+    //
+    // The board, an option of the project : krzysiobal's schematic has a low-pass before the amplifier (10K and 1K to a capacitor of 100 nF, 1751
+    // Hz), and another capacitor of 100 nF after it, that takes bass away. How much depends on the console. With 3 words of a recording of the
+    // console ("board_filter2.py" in the tests), it is 1279 Hz, and the difference from them goes from 3.0 dB to 1.1 dB. The recording can't tell
+    // the low-pass, it has nothing useful above 1800 Hz, so that one comes from the schematic only.
     // ------------------------------------------------------------------------------------
     public class AsderSynth : ISpeechSynth
     {
@@ -403,10 +408,46 @@ namespace FamiStudio
 
         private const double OutputScale = DmcFullScaleLevel / (AsderSynth.MaxOutput * 2.0); // Same swing as the 2A03 DMC going from 0 to 127.
 
+        // The board, see above.
+        public const double BoardLowPassHz  = 1751.0;
+        public const double BoardHighPassHz = 1279.0;
+        public const double BoardGain       = (BoardLowPassHz + BoardHighPassHz) / BoardLowPassHz; // Same level as the bare chip in the middle, 1500 Hz.
+
+        private readonly double lowPassAlpha;
+        private readonly double highPassAlpha;
+
         private int    numBytes;
+        private bool   boardEnabled;
+        private double lowPassState;
+        private double highPassState;
 
         public AsderApu(bool pal, int sampleRate, int bassFreq, float trebleDb, int trebleRolloffHz) : base(pal, sampleRate, bassFreq, trebleDb, trebleRolloffHz, AsderSynth.PwmRateHz)
         {
+            lowPassAlpha  = 1.0 - Math.Exp(-2.0 * Math.PI * BoardLowPassHz  / sampleRate);
+            highPassAlpha = 1.0 - Math.Exp(-2.0 * Math.PI * BoardHighPassHz / sampleRate);
+        }
+
+        // Set once, before anything plays.
+        public void SetBoardEnabled(bool enable)
+        {
+            boardEnabled = enable;
+        }
+
+        protected override double Filter(double x)
+        {
+            if (!boardEnabled)
+                return x;
+
+            lowPassState  += (x - lowPassState) * lowPassAlpha;
+            var bass = highPassState;
+            highPassState += (lowPassState - highPassState) * highPassAlpha;
+            return (lowPassState - (bass + highPassState) * 0.5) * BoardGain;
+        }
+
+        protected override void SettleFilter(double x)
+        {
+            lowPassState  = x;
+            highPassState = x;
         }
 
         // Register viewer.

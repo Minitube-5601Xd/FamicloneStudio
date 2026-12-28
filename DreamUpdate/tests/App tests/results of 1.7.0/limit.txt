@@ -1,0 +1,4 @@
+##### limit
+  all expansions, 8 N163 channels : 84 channels (limit 64) ; list 84
+  16777216 expansion combinations, 0 with a wrong channel index
+      (81232 ms)

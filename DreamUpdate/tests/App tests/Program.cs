@@ -30,6 +30,9 @@ partial class Program
         OwnSettings();
         if (args.Length > 1 && args[0] == "ui152") { Ui152(args[1]); return 0; }
         if (args.Length > 2 && args[0] == "ui160") { Ui160(args[1], args[2]); return 0; }
+        if (args.Length > 1 && args[0] == "stereotnd") { Init.InitializeBaseSystems(true); StereoTnd(args[1]); return 0; }
+        if (args.Length > 1 && args[0] == "same") { Init.InitializeBaseSystems(true); SameTwice(args[1]); return 0; }
+        if (args.Length > 1 && args[0] == "ui170") { Ui170(args[1]); return 0; }
         if (args.Length > 2 && args[0] == "uivideo") { UiVideo(args[1], args[2]); return 0; }
         if (args.Length > 0 && args[0] == "ui") { UiShots(args.Skip(1).ToArray()); return 0; }
         Init.InitializeBaseSystems(true);
@@ -92,6 +95,23 @@ partial class Program
                 case "tables":   Tables154(args.Length > 1 ? args[1] : null); break;
                 case "demohash": DemoHashes(args.Length > 1 ? args[1] : null); break;
                 case "speed":    Speed(); break;
+                case "poly":     Poly(); break;
+                case "console":  ConsoleSounds(); break;
+                case "um6561":   Um6561Test(); break;
+                case "polystereo": PolyStereo(); break;
+                case "allchips": AllChips(args[1]); break;
+                case "recover1": case "recover2": case "recover3": Recover(m[7] - '0', args.Length > 1 ? args[1] : null); break;
+                case "lockedfile": LockedFile(args[1]); break;
+                case "selectionmenu": SelectionMenu(args[1]); break;
+                case "encoders": EncodersTest(args.Skip(1).ToArray()); break;
+                case "slow": SlowThings(args[1]); break;
+                case "integrity": Integrity(args.Skip(1).ToArray()); break;
+                case "fuzz":     Fuzz(args[1], args.Length > 2 ? int.Parse(args[2]) : 1, args.Length > 3 ? int.Parse(args[3]) : 40, args.Length > 4 ? args[4] : null); break;
+                case "updlevel": UpdLevel(); break;
+                case "asderboard": AsderBoardTest(); break;
+                case "polydbg":  PolyDebug(); break;
+                case "polyrom":  PolyRom(args.Length > 1 ? args[1] : null); return 0;
+                case "polysongs": PolySongs(); return 0;
                 case "voice":    VoiceFromText(); break;
                 case "asder":    AsderApple(args.Length > 1 ? args[1] : null); break;
                 case "asdervoices": AsderVoices(args.Length > 1 ? int.Parse(args[1]) : 0, args.Length > 2 ? int.Parse(args[2]) : 1); break;

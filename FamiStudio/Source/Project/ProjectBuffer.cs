@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace FamiStudio
@@ -49,7 +50,7 @@ namespace FamiStudio
     public class ProjectSaveBuffer : ProjectBuffer
     {
         private Project project;
-        private List<byte> buffer = new List<byte>();
+        private byte[] buffer = new byte[16384];
         private int idx = 0;
         private ProjectBufferFlags flags = ProjectBufferFlags.None;
         private int version = Project.Version;
@@ -63,67 +64,83 @@ namespace FamiStudio
 
         public byte[] GetBuffer()
         {
-            return buffer.ToArray();
+            return buffer.AsSpan(0, idx).ToArray();
+        }
+
+        // FamicloneStudio : in blocks. It was byte by byte, and big songs (samples, WAV data) felt it in every undo step.
+        private Span<byte> Reserve(int size)
+        {
+            if (idx + size > buffer.Length)
+                Array.Resize(ref buffer, (int)Math.Min(Array.MaxLength, Math.Max((long)idx + size, buffer.Length * 2L)));
+
+            var span = buffer.AsSpan(idx, size);
+            idx += size;
+            return span;
+        }
+
+        private void WriteArray<T>(T[] values) where T : struct
+        {
+            var length = values.Length;
+            Serialize(ref length);
+
+            var bytes = MemoryMarshal.AsBytes(values.AsSpan());
+            bytes.CopyTo(Reserve(bytes.Length));
+        }
+
+        private void WriteNullArray()
+        {
+            var length = -1;
+            Serialize(ref length);
         }
 
         public void Serialize(ref bool b)
         {
-            buffer.Add((byte)(b ? 1 : 0));
-            idx += sizeof(byte);
+            Reserve(1)[0] = (byte)(b ? 1 : 0);
         }
 
         public void Serialize(ref byte b)
         {
-            buffer.Add(b);
-            idx += sizeof(byte);
+            Reserve(1)[0] = b;
         }
 
         public void Serialize(ref sbyte b)
         {
-            buffer.Add((byte)b);
-            idx += sizeof(sbyte);
+            Reserve(1)[0] = (byte)b;
         }
 
         public void Serialize(ref short i)
         {
-            buffer.AddRange(BitConverter.GetBytes(i));
-            idx += sizeof(short);
+            BitConverter.TryWriteBytes(Reserve(sizeof(short)), i);
         }
 
         public void Serialize(ref ushort i)
         {
-            buffer.AddRange(BitConverter.GetBytes(i));
-            idx += sizeof(ushort);
+            BitConverter.TryWriteBytes(Reserve(sizeof(ushort)), i);
         }
 
         public void Serialize(ref int i, bool id = false)
         {
-            buffer.AddRange(BitConverter.GetBytes(i));
-            idx += sizeof(int);
+            BitConverter.TryWriteBytes(Reserve(sizeof(int)), i);
         }
 
         public void Serialize(ref long i)
         {
-            buffer.AddRange(BitConverter.GetBytes(i));
-            idx += sizeof(long);
+            BitConverter.TryWriteBytes(Reserve(sizeof(long)), i);
         }
 
         public void Serialize(ref uint i)
         {
-            buffer.AddRange(BitConverter.GetBytes(i));
-            idx += sizeof(uint);
+            BitConverter.TryWriteBytes(Reserve(sizeof(uint)), i);
         }
 
         public void Serialize(ref ulong i)
         {
-            buffer.AddRange(BitConverter.GetBytes(i));
-            idx += sizeof(ulong);
+            BitConverter.TryWriteBytes(Reserve(sizeof(ulong)), i);
         }
 
         public void Serialize(ref float f)
         {
-            buffer.AddRange(BitConverter.GetBytes(f));
-            idx += sizeof(float);
+            BitConverter.TryWriteBytes(Reserve(sizeof(float)), f);
         }
 
         public void Serialize(ref Color b, bool forceThemeColor = true)
@@ -135,69 +152,35 @@ namespace FamiStudio
         public void Serialize(ref string str)
         {
             if (string.IsNullOrEmpty(str))
-            {
-                buffer.AddRange(BitConverter.GetBytes(-1));
-                idx += sizeof(int);
-            }
+                WriteNullArray();
             else
-            {
-                var bytes = Encoding.Unicode.GetBytes(str);
-                buffer.AddRange(BitConverter.GetBytes(bytes.Length));
-                idx += sizeof(int);
-                buffer.AddRange(bytes);
-                idx += str.Length;
-            }
+                WriteArray(Encoding.Unicode.GetBytes(str));
         }
 
         public void Serialize(ref byte[] values)
         {
-            buffer.AddRange(BitConverter.GetBytes(values.Length));
-            idx += sizeof(int);
-            buffer.AddRange(values);
-            idx += values.Length;
+            WriteArray(values);
         }
 
         public void Serialize(ref sbyte[] values)
         {
-            buffer.AddRange(BitConverter.GetBytes(values.Length));
-            idx += sizeof(int);
-            for (int i = 0; i < values.Length; i++)
-                buffer.Add((byte)values[i]);
-            idx += values.Length;
+            WriteArray(values);
         }
 
         public void Serialize(ref short[] values)
         {
             if (values == null)
-            {
-                buffer.AddRange(BitConverter.GetBytes(-1));
-                idx += sizeof(int);
-            }
+                WriteNullArray();
             else
-            {
-                buffer.AddRange(BitConverter.GetBytes(values.Length));
-                idx += sizeof(int);
-                for (int i = 0; i < values.Length; i++)
-                    buffer.AddRange(BitConverter.GetBytes(values[i]));
-                idx += values.Length * sizeof(short);
-            }
+                WriteArray(values);
         }
 
         public void Serialize(ref int[] values)
         {
             if (values == null)
-            {
-                buffer.AddRange(BitConverter.GetBytes(-1));
-                idx += sizeof(int);
-            }
+                WriteNullArray();
             else
-            {
-                buffer.AddRange(BitConverter.GetBytes(values.Length));
-                idx += sizeof(int);
-                for (int i = 0; i < values.Length; i++)
-                    buffer.AddRange(BitConverter.GetBytes(values[i]));
-                idx += values.Length * sizeof(int);
-            }
+                WriteArray(values);
         }
 
         public void Serialize(ref Song song)
@@ -385,10 +368,8 @@ namespace FamiStudio
             int len = BitConverter.ToInt32(buffer, idx);
             idx += sizeof(int);
             dest = new sbyte[len];
-            for (int i = 0; i < dest.Length; i++)
-            {
-                dest[i] = (sbyte)buffer[idx++];
-            }
+            Buffer.BlockCopy(buffer, idx, dest, 0, len);
+            idx += len;
         }
 
         public void Serialize(ref short[] dest)
@@ -402,11 +383,8 @@ namespace FamiStudio
             else
             {
                 dest = new short[len];
-                for (int i = 0; i < dest.Length; i++)
-                {
-                    dest[i] = BitConverter.ToInt16(buffer, idx);
-                    idx += sizeof(short);
-                }
+                Buffer.BlockCopy(buffer, idx, dest, 0, len * sizeof(short));
+                idx += len * sizeof(short);
             }
         }
 
@@ -420,12 +398,10 @@ namespace FamiStudio
             }
             else
             {
+                // FamicloneStudio : only the low 16 bits of each number were read.
                 dest = new int[len];
-                for (int i = 0; i < dest.Length; i++)
-                {
-                    dest[i] = BitConverter.ToInt16(buffer, idx);
-                    idx += sizeof(int);
-                }
+                Buffer.BlockCopy(buffer, idx, dest, 0, len * sizeof(int));
+                idx += len * sizeof(int);
             }
         }
 

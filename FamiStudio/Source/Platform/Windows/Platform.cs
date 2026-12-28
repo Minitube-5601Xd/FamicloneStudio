@@ -70,6 +70,9 @@ namespace FamiStudio
 
         public static IAudioStream CreateAudioStream(string api, int rate, bool stereo, int bufferSizeMs)
         {
+            if (Unattended.Enabled)
+                return Unattended.CreateAudioStream(rate, stereo);
+
             if (api == "XAudio2" && xaudio2Available)
             {
                 return XAudio2Stream.Create(rate, stereo, bufferSizeMs);
@@ -329,6 +332,9 @@ namespace FamiStudio
 
         public static void OpenUrl(string url)
         {
+            if (Unattended.Enabled)
+                return;
+
             try
             {
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
@@ -341,7 +347,8 @@ namespace FamiStudio
 
         public static void Beep()
         {
-            MessageBeep(0);
+            if (!Unattended.Enabled)
+                MessageBeep(0);
         }
 
         [DllImport("kernel32.dll")]
@@ -443,6 +450,12 @@ namespace FamiStudio
 
         public static void SetClipboardData(byte[] data)
         {
+            if (Unattended.Enabled)
+            {
+                Unattended.ClipboardData = data;
+                return;
+            }
+
             IntPtr mem = IntPtr.Zero;
 
             if (data == null)
@@ -467,6 +480,9 @@ namespace FamiStudio
         public static byte[] GetClipboardData(int maxSize)
         {
             byte[] buffer = null;
+
+            if (Unattended.Enabled)
+                return Unattended.ClipboardData;
 
             if (IsClipboardFormatAvailable(clipboardFormat) != 0)
             {

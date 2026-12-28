@@ -17,6 +17,13 @@ This is how "PCM of the VT02: DMA" works in FamiStudio: same $4030 = $18, blocks
 
 One thing FamiStudio does better than this console: the program only looks once per frame, so it leaves a gap of up to 1/60 s between blocks. FamiStudio leaves none.
 
+## The manuals of the VT03 (1.7.0)
+
+From [the page of V.R. Technology](http://www.vrt.com.tw/old_site/): the data sheet of the VT03 (revision A6), its application note and the "Sound Generator users manual".
+
+- The VT03 has the same list as the VT02: 4 rhythm channels, 2 of low frequency, 2 of noise, and PCM or DPCM by DMA. "Rhythm" is their name for the square.
+- The sound manual isn't about the chip. It explains their program that turns a MIDI file into music for the VT03, with 5 tracks.
+
 ## Not known
 
 - It was not compared with a recording of a console.

@@ -99,6 +99,9 @@ namespace FamiStudio
 
         public static unsafe string[] ShowOpenFileDialog(string title, string extensions, ref string defaultPath, bool multiselect)
         {
+            if (Unattended.Enabled)
+                return Unattended.AnswerFile(title, extensions, false);
+
             if (Settings.UseOSDialogs)
             {
                 return ShowPlatformOpenFileDialog(title, extensions, ref defaultPath, multiselect);
@@ -117,6 +120,9 @@ namespace FamiStudio
 
         public static unsafe string ShowSaveFileDialog(string title, string extensions, ref string defaultPath)
         {
+            if (Unattended.Enabled)
+                return Unattended.AnswerFile(title, extensions, true)?[0];
+
             if (Settings.UseOSDialogs)
             {
                 return ShowPlatformSaveFileDialog(title, extensions, ref defaultPath);
@@ -135,6 +141,9 @@ namespace FamiStudio
 
         public static string ShowBrowseFolderDialog(string title, ref string defaultPath)
         {
+            if (Unattended.Enabled)
+                return Unattended.AnswerFile(title, null, true)?[0];
+
             if (Settings.UseOSDialogs)
             {
                 return ShowPlatformBrowseFolderDialog(title, ref defaultPath);
@@ -153,6 +162,9 @@ namespace FamiStudio
 
         public static DialogResult MessageBox(FamiStudioWindow win, string text, string title, MessageBoxButtons buttons)
         {
+            if (Unattended.Enabled)
+                return Unattended.AnswerMessage(text, buttons);
+
             if (Settings.UseOSDialogs || win == null)
             {
                 return PlatformMessageBox(win, text, title, buttons);
@@ -182,6 +194,12 @@ namespace FamiStudio
 
         public static void MessageBoxAsync(FamiStudioWindow win, string text, string title, MessageBoxButtons buttons, Action<DialogResult> callback = null)
         {
+            if (Unattended.Enabled)
+            {
+                callback?.Invoke(Unattended.AnswerMessage(text, buttons));
+                return;
+            }
+
             if (Settings.UseOSDialogs || win == null)
             {
                 var res = PlatformMessageBox(win, text, title, buttons);
@@ -218,17 +236,20 @@ namespace FamiStudio
 
         public static string GetClipboardString()
         {
-            return glfwGetClipboardString(IntPtr.Zero);
+            return Unattended.Enabled ? Unattended.ClipboardString : glfwGetClipboardString(IntPtr.Zero);
         }
 
         public static void SetClipboardString(string str)
         {
-            glfwSetClipboardString(IntPtr.Zero, str);
+            if (Unattended.Enabled)
+                Unattended.ClipboardString = str;
+            else
+                glfwSetClipboardString(IntPtr.Zero, str);
         }
 
         public static void ClearClipboardString()
         {
-            glfwSetClipboardString(IntPtr.Zero, "");
+            SetClipboardString("");
         }
 
         public static void StartMobileLoadFileOperationAsync(string[] extensions, Action<string> callback)
@@ -283,5 +304,19 @@ namespace FamiStudio
         }
 
         public const bool IsDesktop = true;
+    }
+
+    // FamicloneStudio : for the tests that use the app like a person would ("fuzz"). Nobody is there to answer, so the
+    // answers come from here, and nothing is shown, played, opened or copied for real.
+    public static class Unattended
+    {
+        public static bool Enabled;
+
+        public static Func<string, string, bool, string[]> AnswerFile; // Title, extensions, saving.
+        public static Func<string, MessageBoxButtons, DialogResult> AnswerMessage;
+        public static Func<int, bool, IAudioStream> CreateAudioStream;
+
+        public static string ClipboardString = "";
+        public static byte[] ClipboardData;
     }
 }

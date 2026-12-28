@@ -75,14 +75,12 @@ namespace FamiStudio
         {
             if (msg == WM_ENTERSIZEMOVE) // WM_ENTERSIZEMOVE 
             {
-                Debug.Assert(timerProc == null);
-                timerProc = new TimerProcDelegate(TimerProc);
+                timerProc = timerProc ?? new TimerProcDelegate(TimerProc);
                 SetTimer(hwnd, (IntPtr)1, 4, timerProc);
             }
             else if (msg == WM_EXITSIZEMOVE) // WM_EXITSIZEMOVE
             {
-                Debug.Assert(timerProc != null);
-                timerProc = null;
+                // FamicloneStudio : "timerProc" stays. Windows may still have a last call to it in the queue.
                 KillTimer(hwnd, (IntPtr)1);
             }
 

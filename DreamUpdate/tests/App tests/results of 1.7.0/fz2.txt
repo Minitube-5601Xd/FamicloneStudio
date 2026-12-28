@@ -1,0 +1,7 @@
+fuzz-910.txt Daisy Bell, seed 910: 672 actions, 0 errors (0 different), 2 checks, 2 times undone to the start
+fuzz-911.txt Rust and Lightning, seed 911: 2233 actions, 0 errors (0 different), 5 checks, 3 times undone to the start
+fuzz-912.txt Soft Focus, seed 912: 154 actions, 0 errors (0 different), 0 checks, 0 times undone to the start
+fuzz-913.txt Candy Circuit, seed 913: 7769 actions, 0 errors (0 different), 18 checks, 9 times undone to the start
+
+[2] *** undoing everything isn't the original (236077, 236154 bytes, first difference at 224)
+      the text is the same: only the options of the last export, .romFdsExportConfig.type:  -> NES ROM

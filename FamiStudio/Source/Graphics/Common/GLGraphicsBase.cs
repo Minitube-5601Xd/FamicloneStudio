@@ -174,6 +174,17 @@ namespace FamiStudio
             }
         }
 
+        // FamicloneStudio : after an error in the middle of a frame, forgets it, so the next one starts clean.
+        public void AbortDrawFrame()
+        {
+            drawFrameCounter = 0;
+            clipStack.Clear();
+            transform.Reset();
+
+            for (int i = 0; i < layerCommandLists.Length; i++)
+                layerCommandLists[i] = null;
+        }
+
         protected void MakeFullScreenTriangle()
         {
             // Full screen triangle.
@@ -1444,6 +1455,12 @@ namespace FamiStudio
             transform.ScaleY = 1;
             transform.TranslationX = 0;
             transform.TranslationY = 0;
+        }
+
+        public void Reset()
+        {
+            transformStack.Clear();
+            SetIdentity();
         }
 
         public void PushTranslation(float x, float y)

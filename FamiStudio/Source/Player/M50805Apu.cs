@@ -115,6 +115,9 @@ namespace FamiStudio
         public int[] Current { get; } = new int[FrameValues];
         public bool Voiced { get; private set; }
 
+        // A voice so loud that the filter overflowed at least once.
+        public bool Overflowed { get; private set; }
+
         // "frames" don't include the end.
         public M50805Synth(IList<int[]> frames)
         {
@@ -176,6 +179,15 @@ namespace FamiStudio
             return steps[Utils.Clamp((sample - delay + FrameSamples) / StepSamples, 0, steps.Length - 1)];
         }
 
+        // The filter has 12 bits. What doesn't fit wraps around, like in the real chip : a capture by Sean Riddle,
+        // with a voice that is too loud, is 15.2 dB alike with it and 7.2 dB without it.
+        private int Wrap(int value)
+        {
+            var wrapped = (value << 20) >> 20;
+            Overflowed |= wrapped != value;
+            return wrapped;
+        }
+
         // Next sample, -63 to 63. "unclamped" is the same without the limits of the output.
         public int Clock(out int unclamped)
         {
@@ -210,8 +222,8 @@ namespace FamiStudio
                     Current[2 + j] = GetStep(KDelay + j * 2)[2 + j];
 
                 var k = Current[2 + j];
-                e -= (k * b[j]) >> 7;
-                b[j + 1] = b[j] + ((k * e + 16) >> 7);
+                e = Wrap(e - ((k * b[j]) >> 7));
+                b[j + 1] = Wrap(b[j] + ((k * e + 16) >> 7));
             }
 
             b[0] = e;

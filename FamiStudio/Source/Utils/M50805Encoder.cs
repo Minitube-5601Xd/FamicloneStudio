@@ -65,6 +65,9 @@ namespace FamiStudio
                     clipped++;
             }
 
+            if (synth.Overflowed) // It would sound broken.
+                return 1.0;
+
             return synth.NumSamples > 0 ? (double)clipped / synth.NumSamples : 0.0;
         }
 

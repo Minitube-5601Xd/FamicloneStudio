@@ -86,6 +86,12 @@ namespace FamiStudio
         {
         }
 
+        public void Abort()
+        {
+            if (dialog.Visible)
+                dialog.Close(DialogResult.Cancel);
+        }
+
         private void ConditionalRunEventLoop()
         {
             var now = Platform.TimeSeconds();
