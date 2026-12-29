@@ -1,0 +1,17 @@
+##### recover1
+##### recover1
+  file of the song 5D8B4B76197D5240
+  taking the picture of the song : 1 ms
+  copy after 0,1 s : .fms, .session
+  song before dying 4CA887300F03F255
+##### recover2
+##### recover2
+  asked : FamicloneStudio closed unexpectedly the last time, but there is a copy of "ym" from 29/12/2026 2:14 with the changes you hadn't saved.  Open it? If you don't, it stays in the AutoSaves folder.
+  song after opening 4CA887300F03F255, author "Changed before the crash", needs saving True, same file True
+  file of the song 5D8B4B76197D5240
+  kept with the automatic saves : Recovered ym 2026-12-29 ...
+  closed True, asked about saving True, left in the folder : 0 files
+##### recover3
+##### recover3
+  asked 0 times (0 is right), files .session
+  after closing : 0 files

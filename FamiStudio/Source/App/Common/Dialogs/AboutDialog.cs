@@ -36,6 +36,7 @@ namespace FamiStudio
         LocalizedString Mxm1Feature;
         LocalizedString PolyDpcmFeature;
         LocalizedString HearOnChipsFeature;
+        LocalizedString SampleSynthFeature;
         LocalizedString Um5100Feature;
         LocalizedString FileFormatNote;
         LocalizedString BasedOnLabel;
@@ -45,7 +46,7 @@ namespace FamiStudio
         #endregion
 
         public const string ProductName = "FamicloneStudio"; // "FamiStudio: Dream Update" until the version 1.5.4.
-        public const string ProductVersion = "1.7.1"; // See CHANGELOG.md. The app keeps the number of the FamiStudio it is based on.
+        public const string ProductVersion = "1.7.2"; // See CHANGELOG.md. The app keeps the number of the FamiStudio it is based on.
         public const string UpstreamUrl = "https://famistudio.org";
         public const string ChangelogUrl = "https://github.com/Minitube-5601Xd/FamicloneStudio/blob/master/DreamUpdate/CHANGELOG.md";
 
@@ -65,7 +66,7 @@ namespace FamiStudio
             about.AddLabel(null, ProductName); // 0
             about.AddLabel(VersionLabel.Colon, ProductVersion); // 1
             about.AddLabel(null, DescriptionLabel, true); // 2
-            foreach (var feature in new[] { PolyDpcmFeature, HearOnChipsFeature, Pcm7Feature, Mmc5PcmFeature, VoiceFeature })
+            foreach (var feature in new[] { SampleSynthFeature, PolyDpcmFeature, HearOnChipsFeature, Pcm7Feature, Mmc5PcmFeature, VoiceFeature })
                 about.AddLabel(null, feature, true);
             about.AddLabel(null, FileFormatNote, true);
             about.AddLabel(null, BasedOnLabel.Format(version), true);

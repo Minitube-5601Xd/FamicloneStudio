@@ -6,6 +6,19 @@ Based on FamiStudio 4.5.5. Made throughout December 2026.
 
 The second number usually goes up with new chips, and the third one with improvements and fixes.
 
+## 1.7.2
+
+A synth for the chips that play samples.
+
+- New: Sample Synth. The FM and wavetable chips always had their own instruments, but the sample chips only had the WAVs that you could find. Now you can make them: 2 waves, or one that you draw, with FM, noise, filters, drive and envelopes. There are 25 sounds to start from, and a button that makes a random one. Everything you change plays through the chip you picked, so what you hear is what your song will play. It's in the + of the instruments and in the + of the samples.
+- It makes up to 6 octaves at once, with a sample for each note, tuned for the speeds of that chip. Played by the emulated chips and measured, held notes are 4 cents off at worst, or 7 if they share samples. A held note is just a few cycles that repeat without a click, so 3 octaves of an organ take 6.3 KB in DPCM and 3.2 KB in the VT369.
+- New: Make Octaves from It. Right-click any sample that you already have. It finds which note it is, you correct it if it's wrong, and you get an instrument with all the others.
+- New: Drum Kit. 16 drums in one go, in the keys where MIDI files have them. Three kits: rock, electro and arcade.
+- Changed your mind? Right-click one of those samples, "Edit in the Sample Synth". It opens with everything as you left it, and your song gets the new sound.
+- New option for WAV samples, "Cleaner DPCM". It looks for the best bits instead of deciding them one by one: 1 to 7 dB less noise, the same size, and a real NES plays it like any other sample. It's off until you turn it on, so your songs don't change. A song that uses it only opens from this version on.
+- VT369, DRIPGAME and MXM-1: now a note can have a release, so instruments can fade away in these chips too.
+- New demo, Night Bus Home. Synth pop for the MXM-1. 97 samples, and none of them was recorded: they all come from the synth.
+
 ## 1.7.1
 
 A new chip, polyphony with as many voices as you want (up to 6), a new toy for your samples, and volumes measured from real cartridges.

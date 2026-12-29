@@ -1,0 +1,50 @@
+##### stereo0
+  3-bit ADPCM and M50805 demo (7 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 6 different, peak 26121
+    from the middle : 88054 samples, peak 32768
+    from the middle, accurate : 88055 samples, peak 32768
+  Candy Circuit (8 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 8 different, peak 9088
+    from the middle : 88054 samples, peak 20683
+    from the middle, accurate : 88055 samples, peak 21175
+  LPC-D6 demo (6 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 6 different, peak 23621
+    from the middle : 88054 samples, peak 11726
+    from the middle, accurate : 88055 samples, peak 11204
+  Paper Boats (13 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 12 different, peak 10075
+    from the middle : 88054 samples, peak 22053
+    from the middle, accurate : 88055 samples, peak 21752
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 10 different, peak 8072
+    from the middle : 88054 samples, peak 25812
+    from the middle, accurate : 88055 samples, peak 24191
+  VT02 demo (10 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 10 different, peak 22021
+    from the middle : 88054 samples, peak 32767
+    from the middle, accurate : 88055 samples, peak 29898
+  YM2413 demo (19 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 17 different, peak 18109
+    from the middle : 88054 samples, peak 21960
+    from the middle, accurate : 88055 samples, peak 20023
+      (23901 ms)

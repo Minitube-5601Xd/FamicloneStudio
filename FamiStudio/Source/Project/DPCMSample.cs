@@ -39,6 +39,7 @@ namespace FamiStudio
         private bool  reverseBits;
         private bool  trimZeroVolume;
         private bool  palProcessing;
+        private bool  cleanDpcm;
         private SampleVolumePair[] volumeEnvelope = new SampleVolumePair[4]
         {
             new SampleVolumePair(0, 1.0f),
@@ -60,6 +61,13 @@ namespace FamiStudio
 
         public string SourceFilename => sourceFilename;
         public bool SourceDataIsWav { get => sourceData is DPCMSampleWavSourceData; }
+
+        // FamicloneStudio : made by the sample synth, see SampleSet.cs. The settings are in there. If it's a loop, the chips that need another
+        // rate convert it without a gap. The other samples keep sounding like they always did.
+        public bool IsFromSynth    => sourceFilename != null && (sourceFilename.StartsWith(SampleSet.LoopTag) || sourceFilename.StartsWith(SampleSet.OnceTag));
+        public bool IsSeamlessLoop => sourceFilename != null && sourceFilename.StartsWith(SampleSet.LoopTag);
+        private const int SeamlessKey = 0x200000;
+
         public IDPCMSampleSourceData  SourceData { get => sourceData; }
         public DPCMSampleWavSourceData SourceWavData { get => sourceData as DPCMSampleWavSourceData; }
         public DPCMSampleDmcSourceData SourceDmcData { get => sourceData as DPCMSampleDmcSourceData; }
@@ -78,6 +86,7 @@ namespace FamiStudio
         public int      PreviewRate         { get => previewRate;         set => previewRate     = value; }
         public bool     ReverseBits         { get => reverseBits;         set => reverseBits     = value; }
         public bool     TrimZeroVolume      { get => trimZeroVolume;      set => trimZeroVolume  = value; }
+        public bool     CleanDpcm           { get => cleanDpcm;           set => cleanDpcm       = value; }
         public bool     PalProcessing       { get => palProcessing;       set => palProcessing   = value; }
         public int      VolumeAdjust        { get => volumeAdjust;        set => volumeAdjust    = value; }
         public int      DmcInitialValueDiv2 { get => dmcInitialValueDiv2; set => dmcInitialValueDiv2 = value; }
@@ -179,6 +188,7 @@ namespace FamiStudio
             trimZeroVolume = false;
             reverseBits = false;
             palProcessing = false;
+            cleanDpcm = false;
             paddingMode = DPCMPaddingType.Unpadded;
             ResetVolumeEnvelope();
         }
@@ -299,7 +309,7 @@ namespace FamiStudio
 
                     var volumeScaledInitialDmcValue = GetVolumeScaleDmcInitialValueDiv2();
 
-                    WaveUtils.WaveToDpcm(sourceWavData, minProcessingSample, maxProcessingSample, sourceSampleRate, targetSampleRate, volumeScaledInitialDmcValue, roundMode, out processedData);
+                    WaveUtils.WaveToDpcm(sourceWavData, minProcessingSample, maxProcessingSample, sourceSampleRate, targetSampleRate, volumeScaledInitialDmcValue, roundMode, out processedData, cleanDpcm && SourceDataIsWav);
 
                     // 7-bit PCM version, used when a key is mapped as "7-bit PCM". Same rate, same processing, no padding.
                     SetProcessedPcm(WaveUtils.WaveToPcm16(sourceWavData, minProcessingSample, maxProcessingSample, sourceSampleRate, targetSampleRate));
@@ -426,18 +436,20 @@ namespace FamiStudio
         }
 
         // "loop" : the first frame can't depend on what was playing before, because the drivers of the games
-        // don't reset the decoder when a sample loops.
-        public byte[] GetVt369Data(int pitch, bool pal, int rateIdx, bool loop)
+        // don't reset the decoder when a sample loops. "isLooping" : it's played as a loop, no matter how it's mixed.
+        public byte[] GetVt369Data(int pitch, bool pal, int rateIdx, bool loop, bool isLooping = false)
         {
             var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
-            return GetAdpcmData(0x300 | (rateIdx << 12) | (loop ? 0x20 : 0) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeVt369(pcm, rate, (float)Vt369Apu.GetSampleRate(rateIdx, pal), loop));
+            var seamless = isLooping && IsSeamlessLoop;
+            return GetAdpcmData((seamless ? SeamlessKey : 0) | 0x300 | (rateIdx << 12) | (loop ? 0x20 : 0) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeVt369(pcm, rate, (float)Vt369Apu.GetSampleRate(rateIdx, pal), loop, seamless));
         }
 
-        public byte[] GetVt32Data(int pitch, bool pal, int voiceIdx, int rateIdx, bool pcm8)
+        public byte[] GetVt32Data(int pitch, bool pal, int voiceIdx, int rateIdx, bool pcm8, bool loop = false)
         {
+            var seamless = loop && IsSeamlessLoop;
             var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
             var chipRate = (float)Vt32Apu.GetSampleRate(voiceIdx, rateIdx, pal);
-            return GetAdpcmData((pcm8 ? 0x500 : 0x400) | (rateIdx << 12) | (voiceIdx << 5) | (pal ? 0x10 : 0) | pitch, pcm => pcm8 ? AdpcmEncoder.EncodeVt32Pcm(pcm, rate, chipRate) : AdpcmEncoder.EncodeVt32Adpcm(pcm, rate, chipRate));
+            return GetAdpcmData((seamless ? SeamlessKey : 0) | (pcm8 ? 0x500 : 0x400) | (rateIdx << 12) | (voiceIdx << 5) | (pal ? 0x10 : 0) | pitch, pcm => pcm8 ? AdpcmEncoder.EncodeVt32Pcm(pcm, rate, chipRate, seamless) : AdpcmEncoder.EncodeVt32Adpcm(pcm, rate, chipRate, seamless));
         }
 
         public byte[] GetM50805Data(int pitch, bool pal)
@@ -476,10 +488,11 @@ namespace FamiStudio
             return GetConvertedData(0xb00 | (pal ? 0x10 : 0) | pitch, pcm => AsderEncoder.Encode(pcm, rate));
         }
 
-        public byte[] GetDripGameData(int pitch, bool pal, int rateIdx)
+        public byte[] GetDripGameData(int pitch, bool pal, int rateIdx, bool loop = false)
         {
+            var seamless = loop && IsSeamlessLoop;
             var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
-            return GetAdpcmData(0xc00 | (rateIdx << 12) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodePcm8(pcm, rate, (float)DripGameApu.GetSampleRate(DripGameApu.GetPeriod(pitch, pal, rateIdx), pal)));
+            return GetAdpcmData((seamless ? SeamlessKey : 0) | 0xc00 | (rateIdx << 12) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodePcm8(pcm, rate, (float)DripGameApu.GetSampleRate(DripGameApu.GetPeriod(pitch, pal, rateIdx), pal), true, seamless));
         }
 
         // The chip changes the rate by itself. "step" is the speed of the voice.
@@ -507,7 +520,8 @@ namespace FamiStudio
         public byte[] GetPolyDpcmData(int pitch, bool pal, bool loop, int numVoices)
         {
             var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
-            return GetAdpcmData(0xf00 | (numVoices << 12) | (loop ? 0x20 : 0) | (pal ? 0x10 : 0) | pitch, pcm => PolyDpcmMixer.ConvertSample(AdpcmEncoder.EncodePcm8(pcm, rate, (float)PolyDpcmMixer.GetSampleRate(pal), !loop), numVoices));
+            var seamless = loop && IsSeamlessLoop;
+            return GetAdpcmData((seamless ? SeamlessKey : 0) | 0xf00 | (numVoices << 12) | (loop ? 0x20 : 0) | (pal ? 0x10 : 0) | pitch, pcm => PolyDpcmMixer.ConvertSample(AdpcmEncoder.EncodePcm8(pcm, rate, (float)PolyDpcmMixer.GetSampleRate(pal), !loop, seamless), numVoices));
         }
 
         public void ChangeId(int newId)
@@ -666,6 +680,12 @@ namespace FamiStudio
                 {
                     buffer.Serialize(ref finePitch);
                     buffer.Serialize(ref dmcInitialValueDiv2);
+                }
+
+                // At version 1032 (FamicloneStudio) we added a better encoder, off in the samples that were already there.
+                if (buffer.Version >= Project.DreamUpdateVersion)
+                {
+                    buffer.Serialize(ref cleanDpcm);
                 }
 
                 // The process data will not be stored in the file, it will 

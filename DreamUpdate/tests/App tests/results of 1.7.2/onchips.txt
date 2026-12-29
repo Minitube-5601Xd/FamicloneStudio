@@ -1,0 +1,41 @@
+##### onchips
+  NTSC NES DPCM                             4081 bytes, converted in    21 ms, played in  87 ms, peak 20216, 0 of 88200 samples different from a song
+  NTSC NES PCM                             49716 bytes, converted in     3 ms, played in  29 ms, peak 20537, 0 of 88200 samples different from a song
+  NTSC DPCM polyphony                       6222 bytes, converted in    41 ms, played in  17 ms, peak  4342, 0 of 88200 samples different from a song
+  NTSC Nintendo MMC5                       49716 bytes, converted in     4 ms, played in  31 ms, peak 25257, 0 of 88200 samples different from a song
+  NTSC V.R. Technology VT02                49716 bytes, converted in     2 ms, played in  34 ms, peak 16932, 0 of 88200 samples different from a song
+  NTSC V.R. Technology VT32                 8363 bytes, converted in   168 ms, played in  18 ms, peak 22649, 0 of 88200 samples different from a song
+  NTSC V.R. Technology VT369                6276 bytes, converted in   462 ms, played in  24 ms, peak 32768, 0 of 88200 samples different from a song
+  NTSC DRIPGAME (homebrew)                 49782 bytes, converted in     5 ms, played in  23 ms, peak 20327, 0 of 88200 samples different from a song
+  NTSC MXM-1 (Former Dawn)                 49782 bytes, converted in     4 ms, played in  97 ms, peak 10958, 0 of 88200 samples different from a song
+  NTSC 4-bit DAC (City Fighter IV)          5421 bytes, converted in    19 ms, played in   5 ms, peak 22207, 0 of 88200 samples different from a song
+  NTSC NEC �PD7755C / 7756C                13475 bytes, converted in   373 ms, played in  13 ms, peak 21855, 0 of 88200 samples different from a song
+  NTSC OKI MSM6585                         24064 bytes, converted in   368 ms, played in  20 ms, peak 20721, 0 of 88200 samples different from a song
+  NTSC WR550400 / WR550402                  4407 bytes, converted in   113 ms, played in   8 ms, peak 24116, 0 of 88200 samples different from a song
+  NTSC 3-bit ADPCM (Taikee TK-8007)         4464 bytes, converted in    94 ms, played in   8 ms, peak 23078, 0 of 88200 samples different from a song
+  NTSC UMC UM5100                           3813 bytes, converted in   559 ms, played in  10 ms, peak 16218, 0 of 88200 samples different from a song
+  NTSC TI TSP50C04 (LPC-D6)                  442 bytes, converted in   391 ms, played in  11 ms, peak 20592, 0 of 88200 samples different from a song
+  NTSC TI TMS5220 (LPC-PE)                   314 bytes, converted in   158 ms, played in  35 ms, peak 21862, 0 of 88200 samples different from a song
+  NTSC Asder PC-95                          1350 bytes, converted in   962 ms, played in  13 ms, peak 11474, 0 of 88200 samples different from a song
+  NTSC Mitsubishi M50805                     357 bytes, converted in   167 ms, played in  51 ms, peak 32768, 0 of 88200 samples different from a song
+  PAL  NES DPCM                             4081 bytes, converted in     1 ms, played in   5 ms, peak 20269, 0 of 88200 samples different from a song
+  PAL  NES PCM                             49716 bytes, converted in     1 ms, played in  13 ms, peak 20533, 0 of 88200 samples different from a song
+  PAL  DPCM polyphony                       6222 bytes, converted in    19 ms, played in  15 ms, peak  4347, 0 of 88200 samples different from a song
+  PAL  Nintendo MMC5                       49716 bytes, converted in     2 ms, played in   9 ms, peak 25374, 0 of 88200 samples different from a song
+  PAL  V.R. Technology VT02                49716 bytes, converted in     1 ms, played in  16 ms, peak 16836, 0 of 88200 samples different from a song
+  PAL  V.R. Technology VT32                 7744 bytes, converted in   202 ms, played in   8 ms, peak 22497, 0 of 88200 samples different from a song
+  PAL  V.R. Technology VT369                6201 bytes, converted in   304 ms, played in   8 ms, peak 32768, 0 of 88200 samples different from a song
+  PAL  DRIPGAME (homebrew)                 49782 bytes, converted in     3 ms, played in   8 ms, peak 20275, 0 of 88200 samples different from a song
+  PAL  MXM-1 (Former Dawn)                 49782 bytes, converted in     5 ms, played in  25 ms, peak 10887, 0 of 88200 samples different from a song
+  PAL  4-bit DAC (City Fighter IV)          5020 bytes, converted in    18 ms, played in   5 ms, peak 21429, 0 of 88200 samples different from a song
+  PAL  NEC �PD7755C / 7756C                13431 bytes, converted in   277 ms, played in  12 ms, peak 21364, 0 of 88200 samples different from a song
+  PAL  OKI MSM6585                         23986 bytes, converted in   404 ms, played in  10 ms, peak 20469, 0 of 88200 samples different from a song
+  PAL  WR550400 / WR550402                  4394 bytes, converted in    87 ms, played in   8 ms, peak 23290, 0 of 88200 samples different from a song
+  PAL  3-bit ADPCM (Taikee TK-8007)         4448 bytes, converted in    79 ms, played in   4 ms, peak 23295, 0 of 88200 samples different from a song
+  PAL  UMC UM5100                           3800 bytes, converted in   349 ms, played in   6 ms, peak 16112, 0 of 88200 samples different from a song
+  PAL  TI TSP50C04 (LPC-D6)                  433 bytes, converted in   140 ms, played in   8 ms, peak 20489, 0 of 88200 samples different from a song
+  PAL  TI TMS5220 (LPC-PE)                   313 bytes, converted in    95 ms, played in   6 ms, peak 22007, 0 of 88200 samples different from a song
+  PAL  Asder PC-95                          1320 bytes, converted in   915 ms, played in   7 ms, peak 10861, 0 of 88200 samples different from a song
+  PAL  Mitsubishi M50805                     356 bytes, converted in   173 ms, played in  35 ms, peak 32768, 0 of 88200 samples different from a song
+  0 bad ; project unchanged
+      (10334 ms)

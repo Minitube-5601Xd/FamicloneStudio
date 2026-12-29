@@ -1,0 +1,20 @@
+##### synthsave
+  NES DPCM                 level by 10 frames : 1,00 0,14 0,15 0,14 0,14 0,14 0,15 0,14 0,14 0,14 0,15 0,14 0,14 0,14 0,15 0,14
+    saved and loaded : the same ; into another project : the same ; from the synth True, loop True, 2,1 KB
+  NES PCM                  level by 10 frames : 1,00 0,56 0,61 0,60 0,56 0,56 0,61 0,62 0,56 0,56 0,58 0,62 0,57 0,56 0,56 0,61
+    saved and loaded : the same ; into another project : the same ; from the synth True, loop True, 38,8 KB
+  DPCM polyphony           level by 10 frames : 0,90 0,96 0,97 0,91 0,91 0,91 0,98 0,94 0,91 0,90 0,99 0,97 0,91 0,90 0,95 0,97
+    saved and loaded : the same ; into another project : the same ; from the synth True, loop True, 38,8 KB
+  Nintendo MMC5            level by 10 frames : 0,90 0,91 0,99 0,94 0,90 0,90 1,00 0,98 0,90 0,90 0,94 0,98 0,91 0,90 0,91 0,99
+    saved and loaded : the same ; into another project : the same ; from the synth True, loop True, 38,8 KB
+  V.R. Technology VT02     level by 10 frames : 0,90 0,91 0,99 0,93 0,90 0,91 0,99 0,99 0,90 0,90 0,95 0,99 0,90 0,90 0,91 0,99
+    saved and loaded : the same ; into another project : the same ; from the synth True, loop True, 38,8 KB
+  V.R. Technology VT32     level by 10 frames : 0,90 0,90 0,99 0,96 0,90 0,90 0,97 0,98 0,90 0,90 0,92 0,99 0,93 0,90 0,90 1,00
+    saved and loaded : the same ; into another project : the same ; from the synth True, loop True, 38,8 KB
+  V.R. Technology VT369    level by 10 frames : 0,00 0,39 0,91 0,80 0,58 0,45 0,49 0,40 0,39 0,39 0,43 0,34 0,19 0,13 0,07 0,00
+    saved and loaded : the same ; into another project : the same ; from the synth True, loop True, 38,9 KB
+  DRIPGAME (homebrew)      level by 10 frames : 0,06 0,42 0,93 0,83 0,60 0,48 0,53 0,46 0,42 0,42 0,43 0,40 0,25 0,18 0,12 0,07
+    saved and loaded : the same ; into another project : the same ; from the synth True, loop True, 38,9 KB
+  MXM-1 (Former Dawn)      level by 10 frames : 0,00 0,39 0,92 0,79 0,59 0,45 0,49 0,41 0,38 0,38 0,41 0,35 0,20 0,12 0,06 0,00
+    saved and loaded : the same ; into another project : the same ; from the synth True, loop True, 39,0 KB
+      (3525 ms)

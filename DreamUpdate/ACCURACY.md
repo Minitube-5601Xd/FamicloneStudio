@@ -1,6 +1,6 @@
 # FamicloneStudio - how faithful is each chip?
 
-For FamicloneStudio 1.7.1. Nothing was tested on a real console. Each result says what it was compared with, and that is as far as the claim goes.
+For FamicloneStudio 1.7.2. Nothing was tested on a real console. Each result says what it was compared with, and that is as far as the claim goes.
 What does come from real hardware is data and recordings that other people made: 2A03 PCM, MMC5 PCM, Asder PC-95, LPC-D6, M50805, 3-bit ADPCM, WR550400, 4-bit DAC (City Fighter IV), VT32, VT369, MSM6585 and uPD7756C. Most are YouTube videos, so they are compressed, and there is only one or a few
 consoles of each. When something matches an emulator, we say "emulator", because that doesn't prove it matches the chip.
 The status of every NES chip, also the ones that are not in FamiStudio: `CHIPS.md`.
@@ -126,6 +126,21 @@ Folder: `tests/DPCM polyphony in a ROM`.
   - The rest of the channels are the same as in the 2A03 (0.998 to 0.9995 alike with NesSndEmu, the emulator of FamiStudio).
   - The bits of the DPCM samples go in the opposite order. That comes from one listener of [the NESdev forum](https://forums.nesdev.org/viewtopic.php?t=23916), who also describes the other two. The recording doesn't let us check it, and the level of the DPCM isn't known either.
 - They may have more differences, like the loudness of the noise. Without a number, we didn't add them.
+
+## Sample Synth and Cleaner DPCM (new in 1.7.2)
+
+These aren't chips, so there is no real thing to compare with. What can be checked is if the notes are in tune and if the samples are clean. All of it is measured in what the emulated chips play, not in the files that go into them. Tests: `App tests`, modes that start with `synth`, and `cleandpcm`.
+
+| What | Result |
+|---|---|
+| Held notes, 3 octaves, the 9 ways to play that can repeat a sample, NTSC and PAL | 4.0 cents off at worst with a sample for each note, 6.6 if they share samples |
+| Clicks where a loop starts again | None: a held note has the same noise as the same note played once |
+| Finding the note of a sample | 140 sounds of the synth between 33 and 1,300 Hz: 0 wrong, the farthest one 15 cents off. They are clean sounds. A noisy recording can fool it |
+| Notes made from a recorded sample | 3.4 cents off at worst in DPCM, 2.3 in the others |
+| Cleaner DPCM, 10 sounds at 3 volumes | Less noise in the 30, between 1.3 and 7.2 dB up to 4 kHz, with the same bytes |
+| Songs that don't use any of it | The same as in 1.7.1 |
+
+The limits are the ones of each chip. In the VT369, a bright organ at G#3 already has noise at -14 dB, because the chip plays 8,000 samples per second and what doesn't fit folds back. Low and soft sounds go better there. High notes in DPCM are also dirty.
 
 ## VT02 DMA PCM mode ($4030 bit 4)
 

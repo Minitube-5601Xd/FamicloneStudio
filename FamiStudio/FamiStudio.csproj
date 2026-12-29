@@ -145,6 +145,9 @@
     <Compile Include="Source\Player\M50805Circuit.cs" />
     <Compile Include="Source\Player\Adpcm3BitApu.cs" />
     <Compile Include="Source\Utils\AdpcmEncoder.cs" />
+    <Compile Include="Source\Utils\SampleSynth.cs" />
+    <Compile Include="Source\Utils\RecordedSound.cs" />
+    <Compile Include="Source\Utils\DpcmEncoder.cs" />
     <Compile Include="Source\Utils\M50805Encoder.cs" />
     <Compile Include="Source\Utils\SpeechEncoder.cs" />
     <Compile Include="Source\Utils\Tms5220Encoder.cs" />
@@ -161,6 +164,8 @@
     <Compile Include="Source\Player\UnitTestPlayer.cs" />
     <Compile Include="Source\Player\WavPlayer.cs" />
     <Compile Include="Source\Player\SampleOnChips.cs" />
+    <Compile Include="Source\Player\SampleSet.cs" />
+    <Compile Include="Source\Player\SampleSetPlayer.cs" />
     <Compile Include="Source\Player\SampleCloseness.cs" />
     <Compile Include="Source\Project\Arpeggio.cs" />
     <Compile Include="Source\Project\Channel.cs" />
@@ -238,6 +243,8 @@
     <Compile Include="Source\App\Common\Dialogs\TransformDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\VoiceFromTextDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\SampleOnChipsDialog.cs" />
+    <Compile Include="Source\App\Desktop\SampleSynthControls.cs" />
+    <Compile Include="Source\App\Desktop\SampleSynthDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\ValueInputDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\VgmImportDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\MixerProperties.cs" />

@@ -170,6 +170,12 @@ namespace FamiStudio
         LocalizedString AddRegularInstrumentContext;
         LocalizedString AutoAssignBanksContext;
         LocalizedString HearOnChipsContext;
+        LocalizedString AddSynthContext;
+        LocalizedString AddDrumKitContext;
+        LocalizedString MakeOctavesContext;
+        LocalizedString MakeOctavesTooltip;
+        LocalizedString EditSynthContext;
+        LocalizedString EditSynthTooltip;
         LocalizedString HearOnChipsTitle;
         LocalizedString HearOnChipsTooltip;
         LocalizedString ClearEnvelopeContext;
@@ -987,7 +993,7 @@ namespace FamiStudio
             var reload = CreateImageButton(panel, editWave.Left - spacingX - iconSizeX, "Reload");
             reload.ToolTip = $"<MouseLeft> {ReloadSourceDataTooltip}";
             reload.Click += (s) => ReloadDPCMSampleSourceData(sample);
-            reload.EnabledEvent += (s) => !string.IsNullOrEmpty(sample.SourceFilename);
+            reload.EnabledEvent += (s) => !string.IsNullOrEmpty(sample.SourceFilename) && !sample.IsFromSynth;
 
             var play = CreateImageButton(panel, reload.Left - spacingX - iconSizeX, "PlaySource");
             play.ToolTip = $"<MouseLeft> {PreviewProcessedSampleTooltip}\n<MouseRight> {PlaySourceSampleTooltip}";
@@ -1033,7 +1039,8 @@ namespace FamiStudio
                 var menu = new List<ContextMenuOption>();
 
                 menu.Add(new ContextMenuOption("MenuDelete", DeleteSampleContext, () => { AskDeleteDPCMSample(sample); }, ContextMenuSeparator.After));
-                menu.Add(new ContextMenuOption("PlaySource", HearOnChipsContext, HearOnChipsTooltip, () => { HearSampleOnChips(sample); }, ContextMenuSeparator.After));
+                menu.Add(new ContextMenuOption("PlaySource", HearOnChipsContext, HearOnChipsTooltip, () => { HearSampleOnChips(sample); }, Platform.IsDesktop ? ContextMenuSeparator.None : ContextMenuSeparator.After));
+                AddSynthMenuOptions(menu, sample);
                 menu.Add(new ContextMenuOption("MenuDuplicate", DuplicateContext, () => { DuplicateDPCMSample(sample); }));
                 menu.Add(new ContextMenuOption("MenuWave", ReplaceSampleContext,  () => { ReloadDPCMSampleSourceData(sample, true); }));
 
@@ -2985,6 +2992,7 @@ namespace FamiStudio
                 }
             }
 
+            AddSynthMenuOptions(options);
             options.Add(new ContextMenuOption("Folder", AddFolderContext, () => { AddFolder(FolderType.Instrument); }, ContextMenuSeparator.Before));
 
             App.ShowContextMenuAsync(options.ToArray());
@@ -3102,6 +3110,8 @@ namespace FamiStudio
         {
             var options = new List<ContextMenuOption>();
 
+            AddSynthMenuOptions(options);
+
             // FamiStudio: Dream Update : only on Windows, where there are voices.
             var voices = TextToSpeech.GetVoiceNames();
             if (voices.Length > 0)
@@ -3110,6 +3120,48 @@ namespace FamiStudio
             options.Add(new ContextMenuOption("Folder", AddFolderContext, () => { AddFolder(FolderType.Sample); }, ContextMenuSeparator.Before));
             App.ShowContextMenuAsync(options.ToArray());
         }
+
+        // FamicloneStudio : the synth, for everything ("sample" = null) or for a sample. It needs a mouse and a big screen.
+        private void AddSynthMenuOptions(List<ContextMenuOption> options, DPCMSample sample = null)
+        {
+#if !FAMISTUDIO_MOBILE
+            if (sample == null)
+            {
+                options.Add(new ContextMenuOption("WaveEdit", AddSynthContext, () => { OpenSampleSynth(SampleSynthDialog.Kind.Synth); }, ContextMenuSeparator.Before));
+                options.Add(new ContextMenuOption("ChannelRythm", AddDrumKitContext, () => { OpenSampleSynth(SampleSynthDialog.Kind.DrumKit); }));
+            }
+            else
+            {
+                options.Add(new ContextMenuOption("Piano", MakeOctavesContext, MakeOctavesTooltip, () => { OpenSampleSynth(SampleSynthDialog.Kind.Octaves, sample); }));
+                if (SampleSynthDialog.CanEdit(sample, out var kind))
+                    options.Add(new ContextMenuOption("WaveEdit", EditSynthContext, EditSynthTooltip, () => { OpenSampleSynth(kind, sample); }));
+            }
+#endif
+        }
+
+#if !FAMISTUDIO_MOBILE
+        private void OpenSampleSynth(SampleSynthDialog.Kind kind, DPCMSample sample = null)
+        {
+            var dlg = new SampleSynthDialog(ParentWindow, App, kind, sample);
+
+            dlg.ShowDialogAsync((r) =>
+            {
+                if (r != DialogResult.OK)
+                    return;
+
+                App.BeginLogTask();
+                {
+                    App.UndoRedoManager.BeginTransaction(TransactionScope.Project, dlg.NeedsNewChip ? TransactionFlags.RecreatePlayers | TransactionFlags.RecreateStreams : TransactionFlags.StopAudio);
+                    var instrument = dlg.AddToProject();
+                    App.SelectedInstrument = instrument;
+                    RecreateAllControls();
+                    BlinkButton(instrument);
+                    App.UndoRedoManager.EndTransaction();
+                }
+                App.EndLogTask();
+            });
+        }
+#endif
 
         // FamiStudio: Dream Update : a new sample that says a text.
         private void HearSampleOnChips(DPCMSample sample)

@@ -1,0 +1,9 @@
+##### playstop0
+  3-bit ADPCM and M50805 demo : OK
+94 times, 946 frames
+  LPC-D6 demo : OK
+196 times, 1683 frames
+125 times, 268 frames
+  YM2413 demo : OK
+128 times, 86 frames
+      (18326 ms)

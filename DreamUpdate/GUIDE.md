@@ -1,6 +1,6 @@
 # How to use the new chips
 
-For FamicloneStudio 1.7.1.
+For FamicloneStudio 1.7.2.
 
 ## Turn on a chip
 
@@ -34,6 +34,33 @@ How many voices? They all share the same DAC, so each one you add makes the othe
 It sounds a little rough, so give it things that like that: distorted guitars, organs, basses, brass. For a clean melody use the squares and the triangle, they stay free. High and quiet notes are its weak point.
 
 In the ROM, left and right change the song, A or Start begin it again, and the other buttons change the colors.
+
+## Make your own instruments for the sample chips
+
+Click the + of "Instruments" (or the one of "Samples") and pick "Make an Instrument with the Sample Synth...".
+
+1. Pick something in "Start from", or press "Surprise me" until you like what you hear.
+2. Pick the chip. The samples are tuned for that one. If it isn't in your project, it gets added at the end.
+3. Move things. It plays again by itself after each change, through the chip. Click the piano to hear other notes.
+4. Draw your own wave in the box at the bottom left. Right click there makes it smoother.
+5. Choose the first note and how many octaves, and accept. You get an instrument with a sample in each key, ready to use in the channel of that chip.
+
+"Hold the notes" decides how it works:
+
+- On: each sample is a few cycles that repeat for as long as the note lasts, like in a wavetable chip. Very small. Good for basses, organs, strings and leads. The VT369, the DRIPGAME and the MXM-1 have a volume, so there the notes also fade in and out. In the other chips they start and stop at once.
+- Off: the whole sound plays once. Good for drums, pianos, bells, and anything that changes along the way. It takes more space.
+
+Some chips can't repeat a sample (the speech chips, the uPD7756C, the MSM6585 and a few more), so there the notes always play once.
+
+"Share samples between notes" uses the other speeds of the chip to get several notes from one sample. It saves between a third and almost half of the space, and some notes end up a few cents off. In PAL it only helps the DPCM. In DPCM it's on by default, because there space matters.
+
+Already have a sample? Right-click it, "Make Octaves from It...". It guesses its note. If the guess is wrong, move "Its note" until it's right, or everything will be out of tune. "Same length in every note" stretches the sound, and it can get a bit rough.
+
+"Add a Drum Kit..." gives you 16 drums in one instrument: kick in the first key, snare in the third one, closed hat in the seventh one... the same keys as MIDI files if you leave the first note in C2, so an imported drum track finds its drums.
+
+To change one of these later, right-click any of its samples, "Edit in the Sample Synth...".
+
+And if you use WAV samples in the DPCM channel, open the sample in the list and try "Cleaner DPCM". Same size, less noise.
 
 ## Hear it on every chip
 
@@ -114,5 +141,6 @@ Some options let you choose. None of them is needed to make music.
 | Soft Focus | Shoegaze | VT369, MSM6585, VT32, YM2413 |
 | Paper Boats | Slow alt rock, 6/8 | Asder PC-95, VT02, 3-bit ADPCM, WR550400 |
 | Basement Amp | Heavy rock, also a NES ROM | DPCM polyphony, no chip |
+| Night Bus Home | Synth pop. Every sound comes from the Sample Synth | MXM-1 |
 
 They are in `demos`, as projects and MP3. The instruments and the lyrics were made for them, except Daisy Bell, which is public domain. The singing starts as a voice of Windows, and then the chips sing it.

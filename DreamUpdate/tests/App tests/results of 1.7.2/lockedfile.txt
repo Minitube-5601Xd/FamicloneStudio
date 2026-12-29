@@ -1,0 +1,6 @@
+##### lockedfile
+  exporting a WAV over an open file : Error: The file couldn't be written. If it's open in another program (a music player, FL Studio...), close it there or choose another name. (The process cannot access the file '<folder>\locked.wav' because it is being used by another process.) / , errors caught 0
+  the same with the file closed : 1479366 bytes, 
+  saving over an open file : needs saving True, the file is the same True, left over False
+  the same with the file closed : needs saving False, changed True, opens True
+  read-only file : needs saving True, author in the file New

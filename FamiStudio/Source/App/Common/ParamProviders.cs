@@ -602,6 +602,7 @@ namespace FamiStudio
         static LocalizedString ProcessPalLabel;
         static LocalizedString TrimZeroVolumeLabel;
         static LocalizedString ReverseBitsLabel;
+        static LocalizedString CleanDpcmLabel;
         static LocalizedString BankNumberLabel;
 
         // tooltips
@@ -614,6 +615,7 @@ namespace FamiStudio
         static LocalizedString ProcessPalTooltip;
         static LocalizedString TrimZeroVolumeTooltip;
         static LocalizedString ReverseBitsTooltip;
+        static LocalizedString CleanDpcmTooltip;
         static LocalizedString BankNumberTooltip;
 
         #endregion
@@ -645,6 +647,8 @@ namespace FamiStudio
                     { GetValue = () => { return sample.TrimZeroVolume ? 1 : 0; }, SetValue = (v) => { sample.TrimZeroVolume = v != 0; sample.Process(); } },
                 new DPCMSampleParamInfo(sample, ReverseBitsLabel, 0, 1, 0, ReverseBitsTooltip)
                     { GetValue = () => { return !sample.SourceDataIsWav && sample.ReverseBits ? 1 : 0; }, SetValue = (v) => { if (!sample.SourceDataIsWav) { sample.ReverseBits = v != 0; sample.Process(); } }, IsEnabled = () => { return !sample.SourceDataIsWav; } },
+                new DPCMSampleParamInfo(sample, CleanDpcmLabel, 0, 1, 0, CleanDpcmTooltip)
+                    { GetValue = () => { return sample.SourceDataIsWav && sample.CleanDpcm ? 1 : 0; }, SetValue = (v) => { if (sample.SourceDataIsWav) { sample.CleanDpcm = v != 0; sample.Process(); } }, IsEnabled = () => { return sample.SourceDataIsWav; } },
                 new DPCMSampleParamInfo(sample, BankNumberLabel, 0, Project.MaxDPCMBanks - 1, 0, BankNumberTooltip)
                     { GetValue = () => { return sample.Bank; }, SetValue = (v) => { sample.Bank = v; } },
             };

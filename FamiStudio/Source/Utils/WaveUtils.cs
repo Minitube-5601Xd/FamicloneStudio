@@ -165,6 +165,8 @@ namespace FamiStudio
             return counter * (65536 / 64) - 32768;
         }
 
+        static private double WaveSampleToDpcmCounter(int sample) => Utils.Clamp((sample + 32768) / 1024.0, 0.0, 63.0);
+
         static public byte[] CopyDpcm(byte[] data)
         {
             var newData = new byte[data.Length];
@@ -185,7 +187,7 @@ namespace FamiStudio
                 data[i] = Utils.ReverseBits(data[i]);
         }
 
-        static public void WaveToDpcm(short[] wave, int minSample, int maxSample, float waveSampleRate, float dpcmSampleRate, int dpcmCounterStart, WaveToDpcmRoundingMode roundMode, out byte[] dpcm)
+        static public void WaveToDpcm(short[] wave, int minSample, int maxSample, float waveSampleRate, float dpcmSampleRate, int dpcmCounterStart, WaveToDpcmRoundingMode roundMode, out byte[] dpcm, bool clean = false)
         {
             if (wave.Length == 0)
             {
@@ -220,8 +222,28 @@ namespace FamiStudio
             // DPCM conversion.
             var dpcmCounter = dpcmCounterStart;
             var lastBit = 0;
+            var firstSample = 0;
 
-            for (int i = 0; i < resampledWave.Length; i++)
+            // FamicloneStudio : the good encoder, for more than what fits in the DPCM channel.
+            if (clean)
+            {
+                firstSample = Math.Min(resampledWave.Length, 0x10000) & ~7;
+
+                var target = new double[firstSample];
+                for (int i = 0; i < firstSample; i++)
+                    target[i] = WaveSampleToDpcmCounter(resampledWave[Math.Min(i + 1, resampledWave.Length - 1)]);
+
+                var data = DpcmEncoder.Encode(target, dpcmCounterStart, out _, false);
+                Array.Copy(data, dpcm, data.Length);
+
+                for (int i = 0; i < firstSample; i++)
+                {
+                    lastBit = (data[i / 8] >> (i & 7)) & 1;
+                    dpcmCounter += lastBit * 2 - 1;
+                }
+            }
+
+            for (int i = firstSample; i < resampledWave.Length; i++)
             {
                 var up = false;
 

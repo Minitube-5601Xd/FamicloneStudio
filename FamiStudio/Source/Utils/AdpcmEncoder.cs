@@ -56,6 +56,35 @@ namespace FamiStudio
             return result;
         }
 
+        // FamicloneStudio : the same for a loop, without a fade. The end has to continue at the start, so the filter goes around and the
+        // loop is repeated until it fits in a multiple of "grid" samples without changing the note.
+        public static short[] PrepareLoop(short[] wave, double waveRate, double targetRate, int grid)
+        {
+            if (wave == null || wave.Length == 0)
+                return new short[0];
+
+            var single  = wave.Length * targetRate / waveRate;
+            var maximum = Math.Max(single, targetRate * 2.0);
+            var best    = (length: 0, times: 1, cents: double.MaxValue);
+
+            for (int times = 1; times * single <= maximum; times++)
+            {
+                var length = Math.Max(1, (int)Math.Round(times * single / grid)) * grid;
+                var cents  = Math.Abs(1200.0 * Math.Log2(length / (times * single)));
+
+                if (cents < best.cents)
+                    best = (length, times, cents);
+                if (cents < 0.5)
+                    break;
+            }
+
+            if (best.times == 1 && best.length == wave.Length)
+                return wave;
+
+            var resampled = Resampling.ResampleLoop(Array.ConvertAll(wave, w => (double)w), best.times, best.length);
+            return Array.ConvertAll(resampled, r => (short)Utils.Clamp((int)Math.Round(r), short.MinValue, short.MaxValue));
+        }
+
         // Beam search over the decoder states. "Decode" gives the new value and step for a
         // nibble, or returns false if the nibble is not allowed (out of range).
         // These are structs so that each chip gets its own version of the search, that's twice as fast as calling a function for each nibble.
@@ -383,9 +412,9 @@ namespace FamiStudio
 
         // Bytes for the ADPCM mode, 2 nibbles per byte, high nibble first. $00 $00 $FF ends the sample, so
         // these 3 bytes can't be in the middle of the data.
-        public static byte[] EncodeVt32Adpcm(short[] wave, float waveRate, float chipRate)
+        public static byte[] EncodeVt32Adpcm(short[] wave, float waveRate, float chipRate, bool seamless = false)
         {
-            var prepared = Prepare(wave, waveRate, chipRate, Vt32TailSeconds);
+            var prepared = seamless ? PrepareLoop(wave, waveRate, chipRate, 2) : Prepare(wave, waveRate, chipRate, Vt32TailSeconds);
             var target = new int[(prepared.Length + 1) & ~1];
             for (int i = 0; i < prepared.Length; i++)
                 target[i] = Utils.Clamp((prepared[i] + 8) >> 4, -2048, 2047);
@@ -423,9 +452,9 @@ namespace FamiStudio
         }
 
         // Bytes for the PCM mode, 8 bits, unsigned. $FF ends the sample.
-        public static byte[] EncodeVt32Pcm(short[] wave, float waveRate, float chipRate)
+        public static byte[] EncodeVt32Pcm(short[] wave, float waveRate, float chipRate, bool seamless = false)
         {
-            var prepared = Prepare(wave, waveRate, chipRate, Vt32TailSeconds);
+            var prepared = seamless ? PrepareLoop(wave, waveRate, chipRate, 1) : Prepare(wave, waveRate, chipRate, Vt32TailSeconds);
             var bytes = new byte[prepared.Length + 1];
             for (int i = 0; i < prepared.Length; i++)
                 bytes[i] = (byte)Utils.Clamp(((prepared[i] + 128) >> 8) + 0x80, 0x00, 0xfe);
@@ -556,9 +585,9 @@ namespace FamiStudio
         }
 
         // 8-bit PCM, the middle is $80 (DRIPGAME). Without the fade at the end, a loop keeps its length.
-        public static byte[] EncodePcm8(short[] wave, float waveRate, float chipRate, bool fade = true)
+        public static byte[] EncodePcm8(short[] wave, float waveRate, float chipRate, bool fade = true, bool seamless = false)
         {
-            var prepared = Prepare(wave, waveRate, chipRate, fade ? 0.002f : 0.0f);
+            var prepared = seamless ? PrepareLoop(wave, waveRate, chipRate, 1) : Prepare(wave, waveRate, chipRate, fade ? 0.002f : 0.0f);
             var bytes = new byte[prepared.Length];
             for (int i = 0; i < prepared.Length; i++)
                 bytes[i] = (byte)Utils.Clamp(((prepared[i] + 128) >> 8) + 0x80, 0x00, 0xff);
@@ -941,11 +970,11 @@ namespace FamiStudio
         }
 
         // "wave" is meant to be heard at "waveRate". With "loop", the first frame doesn't use the values before it.
-        public static byte[] EncodeVt369(short[] wave, float waveRate, float chipRate, bool loop = false)
+        public static byte[] EncodeVt369(short[] wave, float waveRate, float chipRate, bool loop = false, bool seamless = false)
         {
             const int N = Vt369Apu.FrameCodes;
 
-            var prepared = Prepare(wave, waveRate, chipRate, 0.004f);
+            var prepared = seamless ? PrepareLoop(wave, waveRate, chipRate, N) : Prepare(wave, waveRate, chipRate, 0.004f);
             var numFrames = (prepared.Length + N - 1) / N;
             var target = new int[numFrames * N];
             for (int i = 0; i < prepared.Length; i++)

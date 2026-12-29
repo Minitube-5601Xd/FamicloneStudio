@@ -1,0 +1,3 @@
+##### fuzz
+  Basement Amp, seed 1731: 1365 actions, 0 errors (0 different), 3 checks, 1 times undone to the start
+exit 0

@@ -752,10 +752,10 @@ namespace FamiStudio
         }
 
         // The same, for a sample that isn't in a song. The project has the options of the chip.
-        public object ConvertSample(Project project, int channelType, DPCMSample sample, int pitch)
+        public object ConvertSample(Project project, int channelType, DPCMSample sample, int pitch, bool loop = false)
         {
             LoadChipOptions(project);
-            return GetChipSample(channelType, sample, pitch, false, out _);
+            return GetChipSample(channelType, sample, pitch, loop, out _);
         }
 
         // The sample in the format of a chip. "param" is the other thing that the chip needs to play it, usually its speed. Null if there is
@@ -785,16 +785,16 @@ namespace FamiStudio
                 case ChannelType.DripGamePcm1:
                 case ChannelType.DripGamePcm2:
                     param = DripGameApu.GetPeriod(pitch, pal, dripGameRate);
-                    return sample.GetDripGameData(pitch, pal, dripGameRate);
+                    return sample.GetDripGameData(pitch, pal, dripGameRate, loop);
                 case ChannelType.Vt32Sample1:
                 case ChannelType.Vt32Sample2:
                     param = vt32Pcm ? 1 : 0;
-                    return sample.GetVt32Data(pitch, pal, channelType - ChannelType.Vt32Sample1, vt32Rate, vt32Pcm);
+                    return sample.GetVt32Data(pitch, pal, channelType - ChannelType.Vt32Sample1, vt32Rate, vt32Pcm, loop);
                 case ChannelType.Vt369Adpcm1:
                 case ChannelType.Vt369Adpcm2:
                 case ChannelType.Vt369Adpcm3:
                 case ChannelType.Vt369Adpcm4:
-                    return sample.GetVt369Data(pitch, pal, vt369Rate, loop && vt369Mix != Vt369Apu.Mix16Bits);
+                    return sample.GetVt369Data(pitch, pal, vt369Rate, loop && vt369Mix != Vt369Apu.Mix16Bits, loop);
             }
 
             Debug.Assert(false);

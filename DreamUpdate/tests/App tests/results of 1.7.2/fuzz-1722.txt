@@ -1,0 +1,3 @@
+##### fuzz
+  Paper Boats, seed 1722: 500 actions, 0 errors (0 different), 2 checks, 2 times undone to the start
+exit 0

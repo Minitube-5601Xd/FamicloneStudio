@@ -1,0 +1,50 @@
+##### synthclicks
+  NES DPCM                 C1   loop of  1032 (  4 cycles) noise  -63,4 dB, highest   3,6 at 36,06 frames, second half 24,12
+  NES DPCM                 C1   once                       noise  -24,2 dB, highest   3,1 at 38,52 frames, second half 40,44
+  NES DPCM                 F#1  loop of  2952 ( 11 cycles) noise  -22,8 dB, highest   2,7 at 34,71 frames, second half 24,33
+  NES DPCM                 F#1  once                       noise  -21,4 dB, highest   3,4 at 30,55 frames, second half 34,45
+  NES DPCM                 B1   loop of  2952 ( 11 cycles) noise  -24,4 dB, highest   3,2 at 25,10 frames, second half 41,16
+  NES DPCM                 B1   once                       noise  -18,8 dB, highest   2,8 at 24,87 frames, second half 25,32
+  NES DPCM                 F#2  loop of  2824 ( 21 cycles) noise  -18,4 dB, highest   2,9 at 29,79 frames, second half 36,62
+  NES DPCM                 F#2  once                       noise  -17,0 dB, highest   2,6 at 36,71 frames, second half 41,60
+  NES DPCM                 C#3  loop of  1672 ( 14 cycles) noise  -19,5 dB, highest   2,9 at 30,90 frames, second half 26,35
+  NES DPCM                 C#3  once                       noise  -13,0 dB, highest   2,7 at 28,02 frames, second half 34,52
+  NES DPCM                 G#3  loop of  2312 ( 29 cycles) noise  -15,4 dB, highest   2,8 at 34,38 frames, second half 30,19
+  NES DPCM                 G#3  once                       noise  -11,2 dB, highest   2,5 at 40,26 frames, second half 35,01
+  NES PCM                  C1   loop of  1520 (  3 cycles) noise  -45,0 dB, highest   3,3 at 28,93 frames, second half 31,68
+  NES PCM                  C1   once                       noise  -43,7 dB, highest   3,8 at 32,15 frames, second half 28,47
+  NES PCM                  F#1  loop of  1075 (  3 cycles) noise  -45,3 dB, highest   3,3 at 26,96 frames, second half 38,66
+  NES PCM                  F#1  once                       noise  -43,7 dB, highest   4,0 at 37,05 frames, second half 29,88
+  NES PCM                  B1   loop of   537 (  2 cycles) noise  -46,3 dB, highest   2,8 at 24,57 frames, second half 30,41
+  NES PCM                  B1   once                       noise  -43,3 dB, highest   3,6 at 37,97 frames, second half 41,38
+  NES PCM                  F#2  loop of   896 (  5 cycles) noise  -43,4 dB, highest   3,1 at 29,41 frames, second half 39,16
+  NES PCM                  F#2  once                       noise  -42,9 dB, highest   3,6 at 31,52 frames, second half 37,69
+  NES PCM                  C#3  loop of   598 (  5 cycles) noise  -43,2 dB, highest   3,1 at 26,36 frames, second half 32,87
+  NES PCM                  C#3  once                       noise  -42,6 dB, highest   3,1 at 33,62 frames, second half 35,14
+  NES PCM                  G#3  loop of   399 (  5 cycles) noise  -42,8 dB, highest   3,1 at 26,86 frames, second half 35,55
+  NES PCM                  G#3  once                       noise  -42,5 dB, highest   3,6 at 24,33 frames, second half 28,82
+  V.R. Technology VT32     C1   loop of  1520 (  3 cycles) noise  -39,6 dB, highest   8,8 at 33,11 frames, second half 38,62
+  V.R. Technology VT32     C1   once                       noise  -39,8 dB, highest   6,8 at 37,70 frames, second half 40,45
+  V.R. Technology VT32     F#1  loop of  1075 (  3 cycles) noise  -36,1 dB, highest  10,8 at 35,14 frames, second half 40,99
+  V.R. Technology VT32     F#1  once                       noise  -36,8 dB, highest   7,0 at 33,82 frames, second half 26,02
+  V.R. Technology VT32     B1   loop of   537 (  2 cycles) noise  -32,8 dB, highest   8,1 at 25,36 frames, second half 29,25
+  V.R. Technology VT32     B1   once                       noise  -34,3 dB, highest   7,3 at 26,80 frames, second half 24,86
+  V.R. Technology VT32     F#2  loop of   896 (  5 cycles) noise  -30,1 dB, highest  11,1 at 34,17 frames, second half 40,50
+  V.R. Technology VT32     F#2  once                       noise  -30,3 dB, highest   7,5 at 36,74 frames, second half 24,07
+  V.R. Technology VT32     C#3  loop of   598 (  5 cycles) noise  -25,6 dB, highest   8,5 at 33,31 frames, second half 28,54
+  V.R. Technology VT32     C#3  once                       noise  -25,7 dB, highest   8,6 at 25,18 frames, second half 35,81
+  V.R. Technology VT32     G#3  loop of   399 (  5 cycles) noise  -20,7 dB, highest   7,6 at 39,60 frames, second half 28,75
+  V.R. Technology VT32     G#3  once                       noise  -21,3 dB, highest   8,0 at 32,30 frames, second half 30,71
+  V.R. Technology VT369    C1   loop of  1520 (  3 cycles) noise  -28,8 dB, highest   6,9 at 40,01 frames, second half 40,94
+  V.R. Technology VT369    C1   once                       noise  -29,6 dB, highest   5,8 at 40,47 frames, second half 34,95
+  V.R. Technology VT369    F#1  loop of  1075 (  3 cycles) noise  -27,0 dB, highest   5,7 at 37,40 frames, second half 38,70
+  V.R. Technology VT369    F#1  once                       noise  -27,0 dB, highest   6,1 at 26,03 frames, second half 24,72
+  V.R. Technology VT369    B1   loop of   537 (  2 cycles) noise  -24,5 dB, highest   5,5 at 24,63 frames, second half 30,96
+  V.R. Technology VT369    B1   once                       noise  -24,4 dB, highest   5,6 at 35,08 frames, second half 37,51
+  V.R. Technology VT369    F#2  loop of   896 (  5 cycles) noise  -21,0 dB, highest   6,0 at 32,05 frames, second half 32,70
+  V.R. Technology VT369    F#2  once                       noise  -21,0 dB, highest   5,6 at 27,98 frames, second half 39,99
+  V.R. Technology VT369    C#3  loop of   598 (  5 cycles) noise  -17,5 dB, highest   5,4 at 36,81 frames, second half 30,30
+  V.R. Technology VT369    C#3  once                       noise  -17,5 dB, highest   5,5 at 32,12 frames, second half 33,86
+  V.R. Technology VT369    G#3  loop of   399 (  5 cycles) noise  -14,0 dB, highest   5,5 at 29,34 frames, second half 27,32
+  V.R. Technology VT369    G#3  once                       noise  -14,2 dB, highest   5,5 at 40,70 frames, second half 36,50
+      (13156 ms)

@@ -1,0 +1,20 @@
+##### mxm1
+  156 results of position, output and both echoes : 0 different
+  1024 positions of the filter : 0 different
+  NTSC, frequency and level of a sine in each voice : 440,0 Hz 10254 440,0 Hz 10254 440,0 Hz 10254 440,0 Hz 10254 440,0 Hz 10254 440,0 Hz 10254 440,0 Hz 10254 440,0 Hz 10254
+  PAL, frequency and level of a sine in each voice : 441,4 Hz 10254 441,4 Hz 10254 441,4 Hz 10254 441,4 Hz 10254 441,4 Hz 10254 441,4 Hz 10254 441,4 Hz 10254 441,4 Hz 10254
+  echo 0, 186 ms : 0,0 -71,6 -100,0 -100,0 -100,0 -100,0 dB
+  echo 1, 186 ms : 0,0 -12,0 -26,2 -37,6 -87,7 -100,0 dB
+  echo 2, 186 ms : 0,0 -7,2 -15,0 -23,0 -30,1 -83,8 dB
+  echo 3, 186 ms : 0,0 -3,3 -6,8 -10,3 -13,8 -16,9 dB
+  echo of 46 ms : sound until 0,353 s
+  volume 7 : 0,4604 (0,4603)
+  file : version 1031, 13 channels, echo 3 1, text echo 3 1, same sound True False
+  text file, MXM-1 (Former Dawn), pitch 15 : 10151 of 469626 different, peak 10307 8385, sample 1040 1040 bytes, wav False
+  text file, MXM-1 (Former Dawn), pitch 12 : 10519 of 469626 different, peak 10789 8167, sample 1040 1040 bytes, wav False
+  text file, DRIPGAME (homebrew), pitch 15 : 10592 of 469626 different, peak 19183 15577, sample 1040 1040 bytes, wav False
+  text file, DRIPGAME (homebrew), pitch 12 : 10673 of 469626 different, peak 19176 15127, sample 1040 1040 bytes, wav False
+  the same voice in 1 to 8 channels, peak : 1: 10986 2: 21793 3: 32456 4: 32768 5: 32768 6: 32768 7: 32768 8: 32768
+  8 voices : 104 times real time
+  with the others, 56 channels : version 1031, options 2 1, from text 2 1, same sound True False
+      (14180 ms)

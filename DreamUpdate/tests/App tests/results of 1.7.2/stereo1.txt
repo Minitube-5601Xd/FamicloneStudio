@@ -1,0 +1,44 @@
+##### stereo1
+  4-bit DAC (City Fighter IV) and TMS5220 demo (7 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 6 different, peak 19594
+    from the middle : 88054 samples, peak 30461
+    from the middle, accurate : 88055 samples, peak 26517
+  Daisy Bell (25 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 24 different, peak 14509
+    from the middle : 88054 samples, peak 24085
+    from the middle, accurate : 88055 samples, peak 24233
+  New chips demo (10 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 10 different, peak 21609
+    from the middle : 88054 samples, peak 25482
+    from the middle, accurate : 88055 samples, peak 19152
+  7-bit PCM demo (5 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 5 different, peak 20905
+    from the middle : 88054 samples, peak 11356
+    from the middle, accurate : 88055 samples, peak 11356
+  Soft Focus (26 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 24 different, peak 7038
+    from the middle : 88054 samples, peak 30339
+    from the middle, accurate : 88055 samples, peak 26533
+  VT32, VT369 and M50805 demo (12 channels)
+    4 positions, app against export : 352219 samples, max difference 0, identical
+    center against the option off : 220137 samples, max difference 0, identical
+    some channels muted : 220137 samples, max difference 0, identical
+    more than 8 positions : 12 different, peak 22453
+    from the middle : 88054 samples, peak 32768
+    from the middle, accurate : 88055 samples, peak 32768
+      (58048 ms)

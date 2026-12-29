@@ -135,7 +135,7 @@ namespace FamiStudio
         }
 
         public bool SupportsStopNotes     => true;
-        public bool SupportsReleaseNotes  => !IsSampleChannel;
+        public bool SupportsReleaseNotes  => !IsSampleChannel || HasSampleVolume;
         public bool SupportsSlideNotes    => !IsSampleChannel;
         public bool SupportsArpeggios     => !IsSampleChannel;
         public bool SupportsNoAttackNotes => true;

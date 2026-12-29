@@ -1,0 +1,11 @@
+##### m5circuit
+beta 500 : at rest 2,11 V, supply of Q4 4,74 V, while it talks 0,12 to 3,84 V
+  phrase 0 : app against the complete simulation, correlation 0,9990, gain 0,998
+beta 500 : at rest 2,12 V, supply of Q4 4,73 V, while it talks 0,12 to 3,82 V
+  phrase 3 : app against the complete simulation, correlation 0,9990, gain 0,990
+  after 1 s of silence -0,000 mV, Q4 at rest 2,09 V, longest pulses 0,11 to 3,74 V
+  NTSC in a song : correlation 0,9971 with the circuit, 0,5 ms after the start, 0,542 per volt, triangle 0,2236 : 1 V = 2,43 triangles (real cartridge : 2.50), peak 1,00
+  PAL  in a song : correlation 0,9987 with the circuit, 0,5 ms after the start, 0,547 per volt, triangle 0,2236 : 1 V = 2,45 triangles (real cartridge : 2.50), peak 1,00
+  loop 19528 RMS, second note 18923, stopped 0,0
+  speed : 232 times faster than real time (+)
+      (5209 ms)

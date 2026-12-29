@@ -40,6 +40,8 @@ The other chips only play in the app and in WAV, MP3 and video.
 
 ## Other things
 
+- Sample Synth: make your own instruments for the sample chips. Basses, strings, bells, drum kits, or a wave that you draw, tuned to every note of up to 6 octaves. It can also make the octaves from a sample that you already have.
+- Cleaner DPCM: an option for WAV samples. Same size, less noise, and it still plays on a real NES.
 - Hear it on every chip: right-click a sample and listen to it through all the chips. It also scores how close each one is to your sample, and saves them all as WAVs.
 - Voices made from text (Windows only), and samples of up to 8 seconds.
 - Hear your song like a Dendy or a NES on a chip would play it.

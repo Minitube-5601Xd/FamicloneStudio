@@ -1,0 +1,38 @@
+##### integrity
+ok  YM2413 demo.fms: 35412 bytes 1A885B6BC192
+     0,4 ms YM2413 demo.fms
+ok  3-bit ADPCM and M50805 demo.fms: 288129 bytes 6E1C500F7265
+     0,9 ms 3-bit ADPCM and M50805 demo.fms
+ok  4-bit DAC (City Fighter IV) and TMS5220 demo.fms: 460077 bytes E0D7A8A8FD1A
+     0,8 ms 4-bit DAC (City Fighter IV) and TMS5220 demo.fms
+ok  Basement Amp.fms: 103608 bytes E7F2E67A3B7E
+     0,7 ms Basement Amp.fms
+ok  Candy Circuit.fms: 263838 bytes 55B47877F6D8
+     2,5 ms Candy Circuit.fms
+ok  Daisy Bell.fms: 2983615 bytes D3C6E2FDDAF1
+     8,1 ms Daisy Bell.fms
+ok  LPC-D6 demo.fms: 305114 bytes 4B4C6A91CB24
+     1,4 ms LPC-D6 demo.fms
+ok  New chips demo.fms: 226424 bytes B61DA6161F89
+     0,8 ms New chips demo.fms
+ok  Night Bus Home.fms: 2827683 bytes E1A29F3AB404
+    13,3 ms Night Bus Home.fms
+ok  Paper Boats.fms: 2018698 bytes 51D372D306AD
+    11,2 ms Paper Boats.fms
+ok  7-bit PCM demo.fms: 764646 bytes 72F4BCE6EE6F
+     2,3 ms 7-bit PCM demo.fms
+ok  Soft Focus.fms: 6401071 bytes F1234180736B
+    15,0 ms Soft Focus.fms
+ok  UM5100 demo.fms: 307735 bytes CA49C9ECEB71
+     0,2 ms UM5100 demo.fms
+ok  VT02 demo.fms: 34107 bytes 02937CB514C9
+     0,1 ms VT02 demo.fms
+ok  VT32, VT369 and M50805 demo.fms: 961139 bytes 505550B24120
+     2,1 ms VT32, VT369 and M50805 demo.fms
+ok  WR550400 demo.fms: 234274 bytes 5523034C821E
+     0,3 ms WR550400 demo.fms
+ok  7-bit PCM demo.fms: 764646 bytes AE25EB08A5B8
+     3,9 ms 7-bit PCM demo.fms
+      (2011 ms)
+##### <folder>\Demos (.fms, .wav)
+      (0 ms)

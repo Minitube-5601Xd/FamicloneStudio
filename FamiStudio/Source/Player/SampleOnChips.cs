@@ -77,13 +77,20 @@ namespace FamiStudio
         // What the chips are compared to : the sample with its edits (volume, trimming...), as good as it gets.
         public static SampleCloseness GetOriginal(Project source, DPCMSample sourceSample)
         {
+            var pcm = GetOriginalPcm(source, sourceSample, out var rate);
+            return new SampleCloseness(pcm, rate);
+        }
+
+        public static short[] GetOriginalPcm(Project source, DPCMSample sourceSample, out float rate)
+        {
             var project = new Project();
             var copy = CopySample(source, sourceSample, project);
             var speed = DPCMSampleRate.Frequencies[source.PalMode ? 1 : 0, copy.PreviewRate] / copy.ProcessedSampleRate;
 
             copy.SampleRate = 15;
             copy.Process();
-            return new SampleCloseness(copy.ProcessedPcm16Data, copy.ProcessedSampleRate * speed);
+            rate = copy.ProcessedSampleRate * speed;
+            return copy.ProcessedPcm16Data;
         }
 
         private static DPCMSample CopySample(Project source, DPCMSample sourceSample, Project project)

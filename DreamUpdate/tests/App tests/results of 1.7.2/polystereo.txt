@@ -1,0 +1,15 @@
+##### polystereo
+  Square1 Square2 Triangle Noise DPCM PolyDPCM1 PolyDPCM2 PolyDPCM3
+  polyphony left, rest right         100,100,100,100,0,0,0,0 : 220137 samples, max difference 0, identical, peak 11736 and 11736
+  only the polyphony, one place      100,100,100,100,0,0,0,0 : 220137 samples, max difference 0, identical, peak 11736 and 11736
+  only the rest, one place           100,100,100,100,0,0,0,0 : 220137 samples, max difference 0, identical, peak 2293 and 2293
+  each voice in its place            50,50,50,50,48,60,72,84 : 220137 samples, max difference 0, identical, peak 11361 and 11361
+  alone Square1                      0,100,100,100,100,100,100,100 : 220137 samples, max difference 0, identical, peak 0 and 0
+  alone Square2                      100,0,100,100,100,100,100,100 : 220137 samples, max difference 0, identical, peak 0 and 0
+  alone Triangle                     100,100,0,100,100,100,100,100 : 220137 samples, max difference 0, identical, peak 321 and 321
+  alone Noise                        100,100,100,0,100,100,100,100 : 220137 samples, max difference 0, identical, peak 2613 and 2613
+  alone DPCM                         100,100,100,100,0,100,100,100 : 220137 samples, max difference 0, identical, peak 575 and 575
+  alone PolyDPCM1                    100,100,100,100,100,0,100,100 : 220137 samples, max difference 0, identical, peak 5119 and 5119
+  alone PolyDPCM2                    100,100,100,100,100,100,0,100 : 220137 samples, max difference 0, identical, peak 4632 and 4632
+  alone PolyDPCM3                    100,100,100,100,100,100,100,0 : 220137 samples, max difference 0, identical, peak 4346 and 4346
+      (2300 ms)

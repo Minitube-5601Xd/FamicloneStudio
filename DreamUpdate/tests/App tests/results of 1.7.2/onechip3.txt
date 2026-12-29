@@ -1,0 +1,10 @@
+##### onechip3
+  Candy Circuit : 8 channels alone, 0 different (max 0)
+0,65 s with all the chips, 0,39 s now ms)
+  New chips demo : 10 channels alone, 0 different (max 0)
+3,06 s with all the chips, 0,38 s now ms)
+  7-bit PCM demo : 5 channels alone, 0 different (max 0)
+0,30 s with all the chips, 0,26 s now ms)
+  VT02 demo : 10 channels alone, 0 different (max 0)
+0,41 s with all the chips, 0,31 s now ms)
+      (6374 ms)

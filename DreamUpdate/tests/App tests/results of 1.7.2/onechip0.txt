@@ -1,0 +1,11 @@
+##### onechip0
+  3-bit ADPCM and M50805 demo : 7 channels alone, 0 different (max 0)
+1,05 s with all the chips, 0,19 s now ms)
+  Daisy Bell : 25 channels alone, 0 different (max 0)
+15,13 s with all the chips, 4,37 s now ms)
+  Night Bus Home : 13 channels alone, 0 different (max 0)
+1,50 s with all the chips, 0,80 s now ms)
+1,49 s with all the chips, 0,29 s now ms)
+  VT32, VT369 and M50805 demo : 12 channels alone, 0 different (max 0)
+1,93 s with all the chips, 0,33 s now ms)
+      (28179 ms)

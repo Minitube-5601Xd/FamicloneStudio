@@ -1,0 +1,11 @@
+##### console
+  the same song twice : identical, peak 29817
+  UA6527P against a 2A03 with the duties swapped by hand : identical ; against the normal one : different (10941 at most)
+  2A03     second harmonic / first, duty 12.5, 25, 50, 75% : 0,87  0,67  0,00  0,67
+  UA6527P  second harmonic / first, duty 12.5, 25, 50, 75% : 0,87  0,00  0,67  0,67
+  UM6561   second harmonic / first, duty 12.5, 25, 50, 75% : 0,87  0,67  0,00  0,67
+  file of 2A03    : version 19, loaded 0, copy 0, text 0, sound after loading identical
+  file of UA6527P : version 1029, loaded 1, copy 1, text 1, sound after loading identical
+  file of UM6561  : version 1029, loaded 2, copy 2, text 2, sound after loading identical
+  NSF : UA6527P same file as the 2A03, UM6561 same file as the 2A03
+      (965 ms)

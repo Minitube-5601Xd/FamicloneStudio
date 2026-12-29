@@ -1,0 +1,6 @@
+##### asderboard
+  Hz:dB/schematic 154:-13,7/-13,7 181:-12,4/-12,3 214:-10,9/-10,9 253:-9,6/-9,6 298:-8,3/-8,2 352:-6,9/-6,9 415:-5,7/-5,7 490:-4,5/-4,5 578:-3,4/-3,4 682:-2,4/-2,4 805:-1,6/-1,5 950:-0,8/-0,9 1120:-0,3/-0,4 1322:-0,0/-0,1 1560:0,0/-0,0 1841:-0,1/-0,2 2172:-0,6/-0,6 2563:-1,1/-1,2 3025:-1,8/-2,0 
+  error 0,05 dB, worst 0,18. Peak 18005 chip, 12298 console, RMS 2990 and 1687
+  board False : version 1027, loaded False, text False, copy False, same sound True
+  board True : version 1029, loaded True, text True, copy True, same sound True
+      (5991 ms)

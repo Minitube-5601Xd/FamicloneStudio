@@ -1,0 +1,10 @@
+##### synthdpcm
+  Deep Bass      98 Hz, volume 21,2 of 31, up to 4 kHz : this  36,1 dB, the old one  31,0 dB ; up to 12 kHz :  29,8 and  28,1 ; 22 ms
+  Organ         196 Hz, volume  7,5 of 31, up to 4 kHz : this  24,2 dB, the old one  20,2 dB ; up to 12 kHz :  18,2 and  16,8 ; 40 ms
+  E-Piano       196 Hz, volume 10,6 of 31, up to 4 kHz : this  25,0 dB, the old one  20,0 dB ; up to 12 kHz :  18,3 and  16,8 ; 31 ms
+  Strings       196 Hz, volume  7,5 of 31, up to 4 kHz : this  21,1 dB, the old one  18,0 dB ; up to 12 kHz :  15,2 and  14,3 ; 31 ms
+  Bell          392 Hz, volume  3,8 of 31, up to 4 kHz : this  11,3 dB, the old one   8,1 dB ; up to 12 kHz :   8,3 and   6,0 ; 20 ms
+  Kick           65 Hz, volume  6,3 of 31, up to 4 kHz : this  20,9 dB, the old one  18,1 dB ; up to 12 kHz :  14,8 and  14,7 ; 15 ms
+  Snare         147 Hz, volume  7,5 of 31, up to 4 kHz : this  16,5 dB, the old one  13,0 dB ; up to 12 kHz :  10,0 and   8,4 ; 24 ms
+  Crash         392 Hz, volume 30,0 of 31, up to 4 kHz : this   1,4 dB, the old one  -1,4 dB ; up to 12 kHz :   0,8 and   0,0 ; 23 ms
+      (949 ms)

@@ -1,0 +1,5 @@
+##### fuzz
+*** undoing everything isn't the original (103710, 103924 bytes, first difference at 95)
+      the text is the same: only the options of the last export, .audioExportConfig.songId: -1 -> 100
+  Basement Amp, seed 1723: 1998 actions, 0 errors (0 different), 4 checks, 2 times undone to the start
+exit 0

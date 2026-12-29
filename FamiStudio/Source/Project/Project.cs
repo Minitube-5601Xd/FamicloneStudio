@@ -63,7 +63,8 @@ namespace FamiStudio
         public const int DreamUpdate9Version = 1028;
         public const int DreamUpdate10Version = 1029;
         public const int DreamUpdate11Version = 1030;
-        public const int DreamUpdateVersion = 1031;
+        public const int DreamUpdate12Version = 1031;
+        public const int DreamUpdateVersion = 1032;
         public const int Version = DreamUpdateVersion; // Used for undo/redo, clipboard, etc.
         public const int MaxMappedSampleSize = 0x40000;
         public const int MaxDPCMBanks = 64;
@@ -2920,7 +2921,7 @@ namespace FamiStudio
             }
 
             // At version 1031 (FamicloneStudio) we added the MXM-1.
-            if (buffer.Version >= Project.DreamUpdateVersion)
+            if (buffer.Version >= Project.DreamUpdate12Version)
             {
                 buffer.Serialize(ref mxm1Echo);
                 buffer.Serialize(ref mxm1EchoTime);

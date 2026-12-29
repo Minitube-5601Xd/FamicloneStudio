@@ -1,0 +1,19 @@
+##### stereospeed
+  3-bit ADPCM and M50805 demo                     7 channels, ms per frame (there are 16.6) : off 0,26 1 pos. 0,35 3 pos. 0,61 8 pos. 0,34
+  4-bit DAC (City Fighter IV) and TMS5220 demo    7 channels, ms per frame (there are 16.6) : off 0,07 1 pos. 0,14 3 pos. 0,20 8 pos. 0,25
+  Basement Amp                                    8 channels, ms per frame (there are 16.6) : off 0,06 1 pos. 0,07 3 pos. 0,19 8 pos. 0,40
+  Candy Circuit                                   8 channels, ms per frame (there are 16.6) : off 0,05 1 pos. 0,08 3 pos. 0,24 8 pos. 0,49
+  Daisy Bell                                     25 channels, ms per frame (there are 16.6) : off 0,69 1 pos. 0,64 3 pos. 2,69 8 pos. 4,05
+  LPC-D6 demo                                     6 channels, ms per frame (there are 16.6) : off 0,04 1 pos. 0,05 3 pos. 0,17 8 pos. 0,25
+  New chips demo                                 10 channels, ms per frame (there are 16.6) : off 0,12 1 pos. 0,12 3 pos. 0,27 8 pos. 0,53
+  Night Bus Home                                 13 channels, ms per frame (there are 16.6) : off 0,48 1 pos. 0,31 3 pos. 0,70 8 pos. 1,34
+  Paper Boats                                    13 channels, ms per frame (there are 16.6) : off 0,18 1 pos. 0,17 3 pos. 0,43 8 pos. 0,66
+  7-bit PCM demo                                  5 channels, ms per frame (there are 16.6) : off 0,04 1 pos. 0,04 3 pos. 0,16 8 pos. 0,28
+  7-bit PCM demo                                  5 channels, ms per frame (there are 16.6) : off 0,07 1 pos. 0,07 3 pos. 0,19 8 pos. 0,32
+  Soft Focus                                     26 channels, ms per frame (there are 16.6) : off 0,72 1 pos. 0,73 3 pos. 2,87 8 pos. 6,53
+  UM5100 demo                                     6 channels, ms per frame (there are 16.6) : off 0,04 1 pos. 0,06 3 pos. 0,43 8 pos. 0,32
+  VT02 demo                                      10 channels, ms per frame (there are 16.6) : off 0,06 1 pos. 0,07 3 pos. 0,25 8 pos. 0,65
+  VT32, VT369 and M50805 demo                    12 channels, ms per frame (there are 16.6) : off 0,16 1 pos. 0,16 3 pos. 0,46 8 pos. 0,74
+  WR550400 demo                                   6 channels, ms per frame (there are 16.6) : off 0,05 1 pos. 0,07 3 pos. 0,18 8 pos. 0,25
+  YM2413 demo                                    19 channels, ms per frame (there are 16.6) : off 0,53 1 pos. 0,60 3 pos. 3,45 8 pos. 6,23
+      (52851 ms)

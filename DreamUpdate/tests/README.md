@@ -6,7 +6,7 @@ The results, explained: [ACCURACY.md](../ACCURACY.md).
 |---|---|
 | `App tests` | Runs the code of the real app: tuning, drums, encoders, every new chip, saving and loading, registers, channel limits. Also makes the demos and takes pictures of the UI |
 | `App tests/scripts` | How to build and run all of them, see below |
-| `App tests/results of 1.7.1`, `1.7.0`, `1.6.1`, `1.6.0` and `1.5.4` | What every test wrote with each version |
+| `App tests/results of 1.7.2`, `1.7.1`, `1.7.0`, `1.6.1`, `1.6.0` and `1.5.4` | What every test wrote with each version |
 | `App tests/n163 channels.nsf` | 3 songs with 4, 1 and 8 channels of the N163, to test the NSF import. `mkn163.py` makes it |
 | `DPCM polyphony in a ROM` | Plays the ROM of the app in the emulator Mesen 2, and compares every byte of the DPCM channel with the app. It has its own README |
 | `YM2413 vs Nuked-OPLL` | Plays the same register writes on FamiStudio and on Nuked-OPLL and compares the sound. `exact comparison` is the one of 1.6.1: sample by sample, 0 different |
@@ -48,7 +48,8 @@ Build FamiStudio (Release) first. The comparisons need Python 3 with numpy, and 
 - `d6 "<d6 messages.bin>"`: the LPC-D6. `vt32rom "<samples.bin>"`: the ADPCM of a Lexibook. The scripts of their folders make both files.
 - The tests of 1.7.0: `poly` (DPCM polyphony), `polyrom [song.fms]` and `polysongs` (its ROM), `console` (famiclone sounds), `updlevel` and `asderboard` (the options of those chips). `ui170` takes the pictures
 - The tests of 1.7.1: `onchips` (your sample on every chip), `closeness` (its score), `mxm1`, `vt369mix` and `polyvoices`
-- The easy way for all of them is in `App tests/scripts`: `build.sh` makes the app and the tests in a temporary folder, `all.sh "results of 1.7.0"` runs the old tests, 4 at a time, and says what changed, and `rt.sh <mode>` runs one
+- The tests of 1.7.2: `synthloops`, `synthclicks`, `synthpresets`, `synthoctaves`, `synthsave`, `synthkits` and `synthdpcm` (the Sample Synth, measured in what each chip plays), and `cleandpcm`. `demosynth "<folder>"` makes the demo Night Bus Home. For the window: `ui` with the variable `SYNTH=1` (pictures) or `SYNTH=2` (every chip, and hundreds of random changes)
+- The easy way for all of them is in `App tests/scripts`: `build.sh` makes the app and the tests in a temporary folder, `all.sh "results of 1.7.1"` runs the old tests, 4 at a time, and says what changed, and `rt.sh <mode>` runs one
 - The robot: `fuzzall.sh <first seed> <seconds> [at] [view]` uses the app at random, 4 songs at a time, and looks for crashes, for undos that don't bring back everything, and for songs that change when they are saved. With `build.sh debug` first, it also runs the checks inside of the app. No window is shown
 - `same <song>`: does it sound the same every time it's played? `stereotnd <song>` and `polystereo`: is the exported stereo the one of the app? `integrity <folder>`: are the songs healthy inside? `allchips <song.fms>` makes a song with 84 channels
 - `recover1` to `3`: the app is killed with changes that aren't saved, and has to offer them back. `lockedfile`: saving and exporting over a file that is open. `selectionmenu`: the menu that crashed

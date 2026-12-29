@@ -45,3 +45,4 @@ Still not known, or different:
 - The table of the game belongs to its authors and isn't here. Ours is made from their description, 7 lobes with a Hann window.
 - How loud a real board is next to the 2A03.
 - The demo wasn't run to compare a whole song.
+- [The same article](https://somethingnerdy.com/expansion-evolution/) lists wavetables with loops chosen by the composer among its features. They also say that the mapper would come out before the game, and that they plan to publish its Verilog with a free license like MIT. When that happens, everything here can be checked against the real design. (Read on 29 December 2026.)

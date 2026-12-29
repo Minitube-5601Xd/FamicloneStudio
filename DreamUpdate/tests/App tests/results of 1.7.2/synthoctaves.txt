@@ -1,0 +1,35 @@
+##### synthoctaves
+  Deep Bass 
+  Slap Bass 
+  Organ     
+  E-Piano   
+  Piano     
+  Marimba   
+  Strings   
+  Brass     
+  Flute     
+  Choir     
+  Guitar    
+  Lead      
+  140 sounds : 0 wrong notes, 0 not found, the others within 14,8 cents
+  Snare : 222,2 Hz
+  Clap : 0,0 Hz
+  Hi-Hat : 0,0 Hz
+  Crash : 0,0 Hz
+  recorded at 222,20 Hz, found 222,20 Hz
+  NES DPCM                 once        12 samples   42,1 KB, cents -0,0 2,8 -0,0 -2,0 -1,0 -2,9, noise -16 -12 -15 -15 -13 -9 dB, seconds 1,93 1,81 1,52 1,28 0,90 0,68, 735 ms
+  NES DPCM                 same length 12 samples   46,9 KB, cents -2,8 0,5 -0,6 1,9 -0,4 2,1, noise -15 -15 -13 -13 -10 -10 dB, seconds 1,90 1,50 1,90 1,50 1,90 1,50, 2571 ms
+  NES DPCM                 held        11 samples    9,3 KB, cents -2,5 1,9 3,4 -2,5 0,6 -1,4, noise -17 -11 -11 -14 -13 -14 dB, seconds 5,32 5,32 5,32 5,32 5,32 5,32, 511 ms
+  NES PCM                  once        24 samples 1102,0 KB, cents -0,0 -0,0 -0,0 -0,0 -0,0 0,1, noise -43 -43 -43 -43 -42 -10 dB, seconds 2,55 1,80 1,51 1,27 0,90 0,67, 1070 ms
+  NES PCM                  same length 24 samples 1165,2 KB, cents -0,8 -0,8 -0,0 0,6 1,6 0,6, noise -26 -39 -39 -39 -37 -21 dB, seconds 1,50 1,50 1,50 1,50 1,49 1,49, 984 ms
+  NES PCM                  held        24 samples  195,4 KB, cents 0,7 0,5 -0,0 0,7 0,6 0,5, noise -43 -43 -42 -42 -41 -40 dB, seconds 5,32 5,32 5,32 5,32 5,32 5,32, 160 ms
+  V.R. Technology VT32     once        24 samples  278,1 KB, cents -0,0 -0,0 -0,0 0,0 -0,0 -0,0, noise -34 -30 -28 -26 -22 -9 dB, seconds 2,55 1,80 1,51 1,27 0,90 0,67, 1044 ms
+  V.R. Technology VT32     same length 24 samples  294,0 KB, cents -0,8 -0,9 -0,0 0,6 1,6 0,6, noise -25 -30 -28 -26 -22 -17 dB, seconds 1,50 1,50 1,50 1,50 1,49 1,49, 1014 ms
+  V.R. Technology VT32     held        24 samples   49,3 KB, cents 0,7 0,6 -0,1 0,7 1,0 0,7, noise -33 -30 -28 -26 -22 -19 dB, seconds 5,32 5,32 5,32 5,32 5,32 5,32, 195 ms
+  V.R. Technology VT369    once        24 samples  138,6 KB, cents -0,1 -0,0 -0,0 0,0 0,1 0,0, noise -24 -21 -19 -18 -15 -8 dB, seconds 2,54 1,80 1,51 1,27 0,90 0,67, 1101 ms
+  V.R. Technology VT369    same length 24 samples  146,5 KB, cents -0,8 -0,9 -0,1 0,6 1,6 0,6, noise -22 -21 -19 -18 -15 -13 dB, seconds 1,50 1,50 1,50 1,49 1,50 1,49, 1174 ms
+  V.R. Technology VT369    held        24 samples   24,6 KB, cents 2,3 0,4 -0,1 2,3 1,9 0,9, noise -24 -19 -17 -18 -15 -13 dB, seconds 5,32 5,32 5,32 5,32 5,32 5,32, 295 ms
+  MXM-1 (Former Dawn)      once        24 samples 1102,0 KB, cents -0,0 -0,0 -0,0 -0,0 -0,0 -0,0, noise -42 -40 -40 -39 -36 -10 dB, seconds 2,54 1,80 1,51 1,27 0,90 0,67, 1124 ms
+  MXM-1 (Former Dawn)      same length 24 samples 1165,2 KB, cents -0,8 -0,9 -0,0 0,6 1,6 0,6, noise -26 -38 -38 -37 -35 -21 dB, seconds 1,50 1,50 1,50 1,49 1,49 1,49, 1084 ms
+  MXM-1 (Former Dawn)      held        24 samples  195,4 KB, cents 0,6 0,5 -0,0 0,6 0,6 0,5, noise -42 -40 -40 -38 -36 -34 dB, seconds 5,32 5,32 5,32 5,32 5,32 5,32, 212 ms
+      (37333 ms)

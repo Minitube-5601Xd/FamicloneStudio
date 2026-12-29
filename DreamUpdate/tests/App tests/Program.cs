@@ -118,6 +118,15 @@ partial class Program
                 case "polyvoices": PolyVoices(); break;
                 case "polyheavy": PolyHeavy(); return 0;
                 case "voice":    VoiceFromText(); break;
+                case "synthloops": SynthLoops(args.Length > 1 ? args[1] : null); break;
+                case "synthdpcm": SynthDpcm(); break;
+                case "synthclicks": SynthClicks(); break;
+                case "synthpresets": SynthPresets(args.Length > 1 ? args[1] : null); break;
+                case "synthoctaves": SynthOctaves(); break;
+                case "synthsave": SynthSave(); break;
+                case "synthkits": SynthKits(args.Length > 1 ? args[1] : null); break;
+                case "demosynth": DemoSynth(args[1]); break;
+                case "cleandpcm": CleanDpcm(); break;
                 case "asder":    AsderApple(args.Length > 1 ? args[1] : null); break;
                 case "asdervoices": AsderVoices(args.Length > 1 ? int.Parse(args[1]) : 0, args.Length > 2 ? int.Parse(args[2]) : 1); break;
                 case "speechhash": SpeechHashes(); break;
@@ -594,6 +603,7 @@ partial class Program
         Init.InitializeBaseSystems(false); foreach (var n in new[] { "ShowTutorial", "CheckUpdates" }) Asm.GetType("FamiStudio.Settings").GetField(n).SetValue(null, false);
         var fs = new FamiStudio.FamiStudio(); GLFWDotNet.GLFW.glfwInit(); GLFWDotNet.GLFW.glfwWindowHint(0x20004, 0); /* GLFW_VISIBLE : the window is never on the screen */ var win = FamiStudioWindow.CreateWindow(fs); GLFWDotNet.GLFW.glfwSetWindowSize((IntPtr)Fld(win, "window"), 1920, 1057); fs.Initialize(win, args[0]);
         var g = (Graphics)Fld(win, "graphics"); var c = (FamiStudioContainer)Fld(win, "container"); var ex = win.ProjectExplorer; var dir = Path.Combine(Out, "ui"); Directory.CreateDirectory(dir);
+        void Unfold(DPCMSample x) { ex.GetType().GetField("expandedSample", BF).SetValue(ex, x); Call(ex, "RecreateAllControls"); }
         unsafe void Shot(string name)
         {
             for (int i = 0; i < 40; i++) win.RunEventLoop(true);
@@ -604,12 +614,77 @@ partial class Program
             win.MarkDirty(); Console.WriteLine($"  {name} {w}x{h}");
         }
         void Close() { while (win.TopDialog != null) { win.PopDialog(win.TopDialog); } }
+        // 1.7.2 : the synth, its three windows, and what they leave in the project.
+        void SynthWindow()
+        {
+            var project = fs.Project;
+            var sd = Asm.GetType("FamiStudio.SampleSynthDialog");
+            void Open(string kind, DPCMSample s = null) => Call(ex, "OpenSampleSynth", Enum.Parse(sd.GetNestedType("Kind"), kind), s);
+            void Wait(string what)
+            {
+                var od = win.TopDialog; var time = System.Diagnostics.Stopwatch.StartNew(); var k = 0;
+                do { od.Tick(0.016f); System.Threading.Thread.Sleep(5); k++; } while (k < 6000 && ((float)Fld(od, "playTimer") > 0 || (int)Fld(od, "pendingNote") >= 0 || Fld(od, "task") != null || k < 3));
+                Console.WriteLine($"  {what} : heard {Fld(od, "taskNote")} after {time.ElapsedMilliseconds} ms ; {((Label)Fld(((System.Collections.IList)Fld(Fld(od, "notesPage"), "properties"))[(int)Fld(od, "infoOption")], "control")).Text.Replace("\n", " / ")}");
+            }
+            void Press(int note) { win.TopDialog.GetType().GetField("pendingNote", BF).SetValue(win.TopDialog, note); }
+            void Set(string page, string option, object value, bool list = false)
+            {
+                var od = win.TopDialog; var pg = Fld(od, page); var idx = Fld(od, option);
+                if (list) Call(pg, "SetDropDownListIndex", idx, value); else Call(pg, "SetPropertyValue", idx, value);
+                Call(od, "Page_PropertyChanged", pg, idx, -1, -1, value);
+            }
+            void Count(string what) => Console.WriteLine($"  {what} : {project.Instruments.Count} instruments, {project.Samples.Count} samples, {project.Samples.Count(x => x.IsFromSynth)} from the synth, folders {string.Join(", ", project.Samples.Where(x => x.IsFromSynth).Select(x => x.FolderName).Distinct())}, chips {project.ExpansionAudioMask:x}");
+
+            if (Environment.GetEnvironmentVariable("SYNTH") == "2")
+            {
+                fs.NewProject(); project = fs.Project; var rnd = new Random(172); var od0 = (Dialog)null;
+                for (int way = 0; way < SampleOnChips.Ways.Length; way++)
+                {
+                    Open("Synth"); Set("leftPage", "presetOption", rnd.Next(SampleSynth.Presets.Length), true); Set("notesPage", "chipOption", way, true); Set("notesPage", "rangeOption", way % 3 * 1.0); Wait("chip " + way + " " + WayName(SampleOnChips.Ways[way])); Call(win.TopDialog, "Accept"); project = fs.Project; project.ValidateIntegrity();
+                }
+                Count("one for each chip"); fs.UndoRedoManager.Undo(); fs.UndoRedoManager.Undo(); fs.UndoRedoManager.Redo(); project = fs.Project; project.ValidateIntegrity(); Count("undo, undo, redo");
+                foreach (var kind in new[] { "Synth", "DrumKit", "Octaves" })
+                {
+                    Open(kind, kind == "Octaves" ? project.Samples[0] : null); od0 = win.TopDialog; var played = 0; var kc = 0; var time = System.Diagnostics.Stopwatch.StartNew();
+                    for (int k = 0; k < 250 && time.ElapsedMilliseconds < 25000; k++)
+                    {
+                        foreach (var page in new[] { "leftPage", "rightPage", "notesPage" })
+                        {
+                            var pg = Fld(od0, page); if (pg == null) continue; var pr = (System.Collections.IList)Fld(pg, "properties"); var idx = rnd.Next(pr.Count); var ctl = Fld(pr[idx], "control");
+                            if (page == "notesPage" && idx == (int)Fld(od0, "chipOption") && rnd.Next(4) != 0) continue;
+                            if (ctl is Slider sl) { var lo = Convert.ToDouble(Fld(sl, "min")); var hi = Convert.ToDouble(Fld(sl, "max")); var v = Math.Round(lo + rnd.NextDouble() * (hi - lo)); Call(pg, "SetPropertyValue", idx, v); Call(od0, "Page_PropertyChanged", pg, idx, -1, -1, v); }
+                            else if (ctl is DropDown dd) { var n = ((string[])Fld(dd, "items")).Length; Call(pg, "SetDropDownListIndex", idx, rnd.Next(n)); Call(od0, "Page_PropertyChanged", pg, idx, -1, -1, null); }
+                            else if (ctl is CheckBox) { var v = rnd.Next(2) == 0; Call(pg, "SetPropertyValue", idx, v); Call(od0, "Page_PropertyChanged", pg, idx, -1, -1, v); }
+                            else if (ctl is Button && kind == "Synth") Call(od0, "Page_PropertyClicked", pg, ClickType.Button, idx, -1, -1);
+                        }
+                        if (rnd.Next(3) == 0) { var pi = Fld(od0, "piano"); var w = (int)Fld(pi, "width"); var h = (int)Fld(pi, "height"); Call(pi, "OnPointerDown", new PointerEventArgs(PointerEventArgs.ButtonLeft, rnd.Next(w), rnd.Next(h))); }
+                        if (kind == "Synth" && rnd.Next(3) == 0) { var dr = Fld(od0, "drawing"); var w = (int)Fld(dr, "width"); var h = (int)Fld(dr, "height"); Call(dr, "OnPointerDown", new PointerEventArgs(PointerEventArgs.ButtonLeft, rnd.Next(w), rnd.Next(h))); for (int m = 0; m < 3; m++) Call(dr, "OnPointerMove", new PointerEventArgs(PointerEventArgs.ButtonLeft, rnd.Next(-20, w + 20), rnd.Next(-20, h + 20))); Call(dr, "OnPointerUp", new PointerEventArgs(PointerEventArgs.ButtonLeft, 3, 3)); if (rnd.Next(4) == 0) Call(dr, "OnPointerDown", new PointerEventArgs(PointerEventArgs.ButtonRight, 3, 3)); }
+                        for (int m = rnd.Next(12); m >= 0; m--) { var before = Fld(od0, "taskPlayer"); od0.Tick(0.03f); System.Threading.Thread.Sleep(2); if (before != null && Fld(od0, "taskPlayer") == null) played++; } kc = k + 1;
+                    }
+                    Wait($"{kind}, {kc} random changes, {played} notes played"); Shot("synth_random_" + kind.ToLower()); Call(win.TopDialog, "Accept"); if (win.TopDialog != null) Close(); project = fs.Project; project.ValidateIntegrity(); Count(kind + " accepted");
+                }
+                return;
+            }
+            Count("before");
+            Open("Synth"); Shot("synth"); Set("leftPage", "presetOption", 4, true); Wait("organ"); Shot("synth_organ");
+            foreach (var chip in new[] { 1, 3, 9 }) { Set("notesPage", "chipOption", chip, true); Wait("chip " + chip); }
+            Shot("synth_chip"); Set("notesPage", "chipOption", 2, true); Wait("chip 2");
+            Call(win.TopDialog, "Accept"); project = fs.Project; Count("organ added"); Shot("synth_added");
+            var from = project.Samples.First(x => x.IsFromSynth);
+            Open("Synth", from); Wait("edit"); Shot("synth_edit"); Set("notesPage", "rangeOption", 1.0); Call(win.TopDialog, "Accept"); project = fs.Project; Count("one octave");
+            fs.UndoRedoManager.Undo(); project = fs.Project; Count("undo"); fs.UndoRedoManager.Undo(); project = fs.Project; Count("undo"); fs.UndoRedoManager.Redo(); project = fs.Project; Count("redo");
+            Open("DrumKit"); Set("leftPage", "presetOption", 0, true); Wait("kit"); Shot("synth_kit"); Call(win.TopDialog, "Accept"); project = fs.Project; Count("kit added");
+            var other = project.Samples.First(x => !x.IsFromSynth);
+            Open("Octaves", other); Set("notesPage", "rangeOption", 2.0); Wait("octaves of " + other.Name); Shot("synth_octaves"); Call(win.TopDialog, "Accept"); project = fs.Project; Count("octaves added"); Shot("synth_end");
+            project.ValidateIntegrity();
+        }
         void Tab(int t) { var f = ex.GetType().GetField("selectedTab", BF); f.SetValue(ex, Enum.ToObject(f.FieldType, t)); Call(ex, "RecreateAllControls"); }
         try
         {
+            if (Environment.GetEnvironmentVariable("SYNTH") != null) { SynthWindow(); Console.Out.Flush(); Environment.Exit(0); }
             Shot("main");
             Tab(1); for (int y = 0; y < 3; y++) { ((Container)Fld(ex, "mainContainer")).ScrollY = y * 950; Shot("registers" + y); } Tab(0);
-            var s = fs.Project.Samples.FirstOrDefault(); if (s != null) { fs.StartEditDPCMSample(s); Shot("sample"); }
+            var s = fs.Project.Samples.FirstOrDefault(); if (s != null) { fs.StartEditDPCMSample(s); Unfold(s); Shot("sample"); Unfold(null); }
             var inst = fs.Project.Instruments.FirstOrDefault(i => i.HasAnyMappedSamples); if (inst != null) { fs.StartEditDPCMMapping(inst); Shot("mapping"); }
             Call(ex, "EditProjectProperties"); Shot("project"); var d = win.TopDialog as MultiPropertyDialog; if (d != null) { Call(d, "SetSelectedTab", 1); Shot("expansion"); if (args.Length > 2) { var pg = d.GetPropertyPage(1); var grid = Fld(((System.Collections.IList)Fld(pg, "properties"))[0], "control") as Grid; foreach (var row in args[2].Split(',').Select(int.Parse)) { grid.ScrollToRow(row); var k = row - (int)Fld(grid, "scroll"); var rh = (int)Fld(grid, "rowHeight"); Call(grid, "OnPointerDown", new PointerEventArgs(PointerEventArgs.ButtonLeft, 8, k * rh + rh / 2)); Console.WriteLine($"  row {row} : {grid.GetData(row, 1)} {grid.GetData(row, 0)}, dialog {d.Top} + {d.Height}"); Shot("expansion_" + row); } } Call(d, "SetSelectedTab", 2); Shot("mixer"); { var pg = d.GetPropertyPage(2); var pr = (System.Collections.IList)Fld(pg, "properties"); var last = Enumerable.Range(0, pr.Count).Last(k => Fld(pr[k], "control") is Button); ((MulticastDelegate)Fld(pg, "PropertyClicked")).DynamicInvoke(pg, ClickType.Button, last, -1, -1); Shot("mixer2"); } Call(d, "SetSelectedTab", 3); Shot("engine"); } Close();
             { var vd = Activator.CreateInstance(Asm.GetType("FamiStudio.VoiceFromTextDialog"), win, TextToSpeech.GetVoiceNames()); Action<DialogResult> nothing = r => { }; Call(vd, "ShowDialogAsync", nothing); Shot("voice"); } Close();
