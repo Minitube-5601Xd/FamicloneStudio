@@ -306,6 +306,6 @@ Tests: the scripts `fuzz.sh` and `fuzzall.sh`, and the modes `selectionmenu`, `l
 ## Not tested
 
 - Real hardware.
-- Linux and macOS: they compile without errors, but nobody has run them. Android: not even compiled.
+- The windows of the Linux and macOS versions. GitHub's computers export 5 songs with them, one of them with all the chips, and the 100 seconds are the same as on Windows, sample by sample. Nobody has clicked on anything there. Android: not even compiled.
 - The mobile interface.
 - The demos were mixed by measuring their volumes and tuning, not by ear.

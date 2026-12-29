@@ -78,7 +78,7 @@ And if you have any NES, Famicom or famiclone and a flash cart: there is a [test
 ## Good to know
 
 - Songs that use the new things can't be opened in the original FamiStudio. Songs from the Dream Update open here just fine.
-- I only use it on Windows. The Linux and Mac versions compile, and there is an [automatic test](.github/workflows/linux-and-mac.yml) that plays songs on both, but nobody has used their windows yet. The Android one isn't checked.
+- I only use it on Windows. The Linux and Mac versions compile, and an [automatic test](.github/workflows/linux-and-mac.yml) plays 5 songs on both: they sound exactly like on Windows, 0 samples different. But nobody has used their windows yet. The Android one isn't checked.
 
 ## Build it
 

@@ -5,3 +5,7 @@ I don't have either of them, so GitHub's computers do it: `.github/workflows/lin
 It runs with every release, or by hand: Actions > Linux and Mac > Run workflow.
 
 It says if the app starts, opens songs and sounds the same. It doesn't open the window, so clicks, drawing and live sound still need a person.
+
+## Result
+
+1.7.1, 29 December 2026, on `ubuntu-latest` and `macos-latest`: the 5 songs are the same as on Windows, 0 samples different. [The run](https://github.com/Minitube-5601Xd/FamicloneStudio/actions/runs/52417127985).
