@@ -3149,10 +3149,15 @@ namespace FamiStudio
                 if (r != DialogResult.OK)
                     return;
 
+                // A new chip brings new channels, so the rest of the app has to know, like after a change in the project properties.
+                var newChip = dlg.NeedsNewChip;
+
                 App.BeginLogTask();
                 {
-                    App.UndoRedoManager.BeginTransaction(TransactionScope.Project, dlg.NeedsNewChip ? TransactionFlags.RecreatePlayers | TransactionFlags.RecreateStreams : TransactionFlags.StopAudio);
+                    App.UndoRedoManager.BeginTransaction(TransactionScope.Project, newChip ? TransactionFlags.RecreatePlayers | TransactionFlags.RecreateStreams : TransactionFlags.StopAudio);
                     var instrument = dlg.AddToProject();
+                    if (newChip)
+                        ProjectModified?.Invoke();
                     App.SelectedInstrument = instrument;
                     RecreateAllControls();
                     BlinkButton(instrument);

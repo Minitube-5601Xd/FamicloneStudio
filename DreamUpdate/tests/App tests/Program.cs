@@ -611,7 +611,7 @@ partial class Program
             var w = win.Width; var h = win.Height; g.BeginDrawFrame(new Rectangle(0, 0, w, h), true, Theme.DarkGreyColor2); c.Render(g); g.EndDrawFrame();
             var px = new byte[w * h * 4]; fixed (byte* p = px) GL.ReadPixels(0, 0, w, h, GL.Rgba, GL.UnsignedByte, new IntPtr(p));
             using (var bw = new BinaryWriter(File.Create(Path.Combine(dir, args[1] + name + ".rgba")))) { bw.Write(w); bw.Write(h); bw.Write(px); }
-            win.MarkDirty(); Console.WriteLine($"  {name} {w}x{h}");
+            win.MarkDirty(); if (name != "synth_newchip") Console.WriteLine($"  {name} {w}x{h}");
         }
         void Close() { while (win.TopDialog != null) { win.PopDialog(win.TopDialog); } }
         // 1.7.2 : the synth, its three windows, and what they leave in the project.
@@ -624,7 +624,7 @@ partial class Program
             {
                 var od = win.TopDialog; var time = System.Diagnostics.Stopwatch.StartNew(); var k = 0;
                 do { od.Tick(0.016f); System.Threading.Thread.Sleep(5); k++; } while (k < 6000 && ((float)Fld(od, "playTimer") > 0 || (int)Fld(od, "pendingNote") >= 0 || Fld(od, "task") != null || k < 3));
-                Console.WriteLine($"  {what} : heard {Fld(od, "taskNote")} after {time.ElapsedMilliseconds} ms ; {((Label)Fld(((System.Collections.IList)Fld(Fld(od, "notesPage"), "properties"))[(int)Fld(od, "infoOption")], "control")).Text.Replace("\n", " / ")}");
+                if (what != null) Console.WriteLine($"  {what} : heard {Fld(od, "taskNote")} after {time.ElapsedMilliseconds} ms ; {((Label)Fld(((System.Collections.IList)Fld(Fld(od, "notesPage"), "properties"))[(int)Fld(od, "infoOption")], "control")).Text.Replace("\n", " / ")}");
             }
             void Press(int note) { win.TopDialog.GetType().GetField("pendingNote", BF).SetValue(win.TopDialog, note); }
             void Set(string page, string option, object value, bool list = false)
@@ -635,6 +635,28 @@ partial class Program
             }
             void Count(string what) => Console.WriteLine($"  {what} : {project.Instruments.Count} instruments, {project.Samples.Count} samples, {project.Samples.Count(x => x.IsFromSynth)} from the synth, folders {string.Join(", ", project.Samples.Where(x => x.IsFromSynth).Select(x => x.FolderName).Distinct())}, chips {project.ExpansionAudioMask:x}");
 
+            // Each chip in a song that doesn't have it yet : the window is drawn after every step, because the new channels have to show up everywhere.
+            if (Environment.GetEnvironmentVariable("SYNTH") == "3")
+            {
+                var bad = 0; var steps = 0;
+                void Draw(string what) { try { Shot("synth_newchip"); steps++; } catch (Exception e) { bad++; Console.WriteLine($"  *** {what} : {(e.InnerException ?? e).GetType().Name} {(e.InnerException ?? e).StackTrace.Split('\n')[0].Trim()}"); } }
+                for (int way = int.Parse(Environment.GetEnvironmentVariable("PART") ?? "0"); way < SampleOnChips.Ways.Length; way += int.Parse(Environment.GetEnvironmentVariable("PARTS") ?? "1"))
+                {
+                    foreach (var kind in new[] { "Synth", "DrumKit", "Octaves" })
+                    {
+                        fs.UndoRedoManager.NotifySaved(); fs.NewProject(); project = fs.Project; var name = kind + " " + WayName(SampleOnChips.Ways[way]); Draw(name + ", empty");
+                        if (kind == "Octaves") { Open("Synth"); Set("notesPage", "chipOption", 0, true); Set("notesPage", "rangeOption", 0.0); Wait(null); Call(win.TopDialog, "Accept"); project = fs.Project; }
+                        var before = project.ExpansionAudioMask; var channels = fs.SelectedSong.Channels.Length;
+                        Open(kind, kind == "Octaves" ? project.Samples[0] : null); Set("notesPage", "chipOption", way, true); if (kind != "DrumKit") Set("notesPage", "rangeOption", 1.0); Wait(null); Call(win.TopDialog, "Accept"); if (win.TopDialog != null) { Console.WriteLine("  *** not accepted : " + name); bad++; Close(); }
+                        project = fs.Project; var after = fs.SelectedSong.Channels.Length; project.ValidateIntegrity(); Draw(name);
+                        fs.PlaySong(); for (int k = 0; k < 10; k++) { fs.Tick(0.016f); System.Threading.Thread.Sleep(8); } Draw(name + ", playing"); fs.StopSong();
+                        fs.UndoRedoManager.Undo(); project = fs.Project; Draw(name + ", undo"); if (project.ExpansionAudioMask != before || fs.SelectedSong.Channels.Length != channels) { bad++; Console.WriteLine("  *** undo : " + name); }
+                        fs.UndoRedoManager.Redo(); project = fs.Project; Draw(name + ", redo"); if (fs.SelectedSong.Channels.Length != after) { bad++; Console.WriteLine("  *** redo : " + name); }
+                        Console.WriteLine($"  {name} : {channels} channels, {after} after, {project.Samples.Count} samples");
+                    }
+                }
+                Console.WriteLine($"  {steps} pictures drawn, {bad} errors"); return;
+            }
             if (Environment.GetEnvironmentVariable("SYNTH") == "2")
             {
                 fs.NewProject(); project = fs.Project; var rnd = new Random(172); var od0 = (Dialog)null;
@@ -674,7 +696,7 @@ partial class Program
             Open("Synth", from); Wait("edit"); Shot("synth_edit"); Set("notesPage", "rangeOption", 1.0); Call(win.TopDialog, "Accept"); project = fs.Project; Count("one octave");
             fs.UndoRedoManager.Undo(); project = fs.Project; Count("undo"); fs.UndoRedoManager.Undo(); project = fs.Project; Count("undo"); fs.UndoRedoManager.Redo(); project = fs.Project; Count("redo");
             Open("DrumKit"); Set("leftPage", "presetOption", 0, true); Wait("kit"); Shot("synth_kit"); Call(win.TopDialog, "Accept"); project = fs.Project; Count("kit added");
-            var other = project.Samples.First(x => !x.IsFromSynth);
+            var other = project.Samples.FirstOrDefault(x => !x.IsFromSynth) ?? project.Samples[0];
             Open("Octaves", other); Set("notesPage", "rangeOption", 2.0); Wait("octaves of " + other.Name); Shot("synth_octaves"); Call(win.TopDialog, "Accept"); project = fs.Project; Count("octaves added"); Shot("synth_end");
             project.ValidateIntegrity();
         }

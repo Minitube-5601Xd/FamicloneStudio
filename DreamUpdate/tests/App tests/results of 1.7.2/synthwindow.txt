@@ -1,0 +1,61 @@
+##### ui, SYNTH=3
+  Synth NES DPCM : 5 channels, 5 after, 7 samples
+  DrumKit NES DPCM : 5 channels, 5 after, 16 samples
+  Octaves NES DPCM : 5 channels, 5 after, 8 samples
+  Synth Nintendo MMC5 : 5 channels, 8 after, 12 samples
+  DrumKit Nintendo MMC5 : 5 channels, 8 after, 16 samples
+  Octaves Nintendo MMC5 : 5 channels, 8 after, 13 samples
+  Synth V.R. Technology VT369 : 5 channels, 9 after, 12 samples
+  DrumKit V.R. Technology VT369 : 5 channels, 9 after, 16 samples
+  Octaves V.R. Technology VT369 : 5 channels, 9 after, 13 samples
+  Synth DAC de 4 bits (City Fighter IV) : 5 channels, 6 after, 12 samples
+  DrumKit DAC de 4 bits (City Fighter IV) : 5 channels, 6 after, 16 samples
+  Octaves DAC de 4 bits (City Fighter IV) : 5 channels, 6 after, 13 samples
+  Synth WR550400 / WR550402 : 5 channels, 6 after, 12 samples
+  DrumKit WR550400 / WR550402 : 5 channels, 6 after, 16 samples
+  Octaves WR550400 / WR550402 : 5 channels, 6 after, 13 samples
+  Synth TI TSP50C04 (LPC-D6) : 5 channels, 6 after, 12 samples
+  DrumKit TI TSP50C04 (LPC-D6) : 5 channels, 6 after, 16 samples
+  Octaves TI TSP50C04 (LPC-D6) : 5 channels, 6 after, 13 samples
+  Synth Mitsubishi M50805 : 5 channels, 6 after, 12 samples
+  DrumKit Mitsubishi M50805 : 5 channels, 6 after, 16 samples
+  Octaves Mitsubishi M50805 : 5 channels, 6 after, 13 samples
+  105 pictures drawn, 0 errors
+  Synth NES PCM : 5 channels, 5 after, 12 samples
+  DrumKit NES PCM : 5 channels, 5 after, 16 samples
+  Octaves NES PCM : 5 channels, 5 after, 13 samples
+  Synth V.R. Technology VT02 : 5 channels, 10 after, 12 samples
+  DrumKit V.R. Technology VT02 : 5 channels, 10 after, 16 samples
+  Octaves V.R. Technology VT02 : 5 channels, 10 after, 13 samples
+  Synth DRIPGAME (homebrew) : 5 channels, 7 after, 12 samples
+  DrumKit DRIPGAME (homebrew) : 5 channels, 7 after, 16 samples
+  Octaves DRIPGAME (homebrew) : 5 channels, 7 after, 13 samples
+  Synth NEC æPD7755C / 7756C : 5 channels, 6 after, 12 samples
+  DrumKit NEC æPD7755C / 7756C : 5 channels, 6 after, 16 samples
+  Octaves NEC æPD7755C / 7756C : 5 channels, 6 after, 13 samples
+  Synth ADPCM de 3 bits (Taikee TK-8007) : 5 channels, 6 after, 12 samples
+  DrumKit ADPCM de 3 bits (Taikee TK-8007) : 5 channels, 6 after, 16 samples
+  Octaves ADPCM de 3 bits (Taikee TK-8007) : 5 channels, 6 after, 13 samples
+  Synth TI TMS5220 (LPC-PE) : 5 channels, 6 after, 12 samples
+  DrumKit TI TMS5220 (LPC-PE) : 5 channels, 6 after, 16 samples
+  Octaves TI TMS5220 (LPC-PE) : 5 channels, 6 after, 13 samples
+  90 pictures drawn, 0 errors
+  Synth Polifon¡a DPCM : 5 channels, 8 after, 7 samples
+  DrumKit Polifon¡a DPCM : 5 channels, 8 after, 16 samples
+  Octaves Polifon¡a DPCM : 5 channels, 8 after, 8 samples
+  Synth V.R. Technology VT32 : 5 channels, 7 after, 12 samples
+  DrumKit V.R. Technology VT32 : 5 channels, 7 after, 16 samples
+  Octaves V.R. Technology VT32 : 5 channels, 7 after, 13 samples
+  Synth MXM-1 (Former Dawn) : 5 channels, 13 after, 12 samples
+  DrumKit MXM-1 (Former Dawn) : 5 channels, 13 after, 16 samples
+  Octaves MXM-1 (Former Dawn) : 5 channels, 13 after, 13 samples
+  Synth OKI MSM6585 : 5 channels, 6 after, 12 samples
+  DrumKit OKI MSM6585 : 5 channels, 6 after, 16 samples
+  Octaves OKI MSM6585 : 5 channels, 6 after, 13 samples
+  Synth UMC UM5100 : 5 channels, 6 after, 12 samples
+  DrumKit UMC UM5100 : 5 channels, 6 after, 16 samples
+  Octaves UMC UM5100 : 5 channels, 6 after, 13 samples
+  Synth Asder PC-95 : 5 channels, 6 after, 12 samples
+  DrumKit Asder PC-95 : 5 channels, 6 after, 16 samples
+  Octaves Asder PC-95 : 5 channels, 6 after, 13 samples
+  90 pictures drawn, 0 errors
