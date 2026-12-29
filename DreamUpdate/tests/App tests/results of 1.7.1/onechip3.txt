@@ -1,0 +1,9 @@
+##### onechip3
+  Candy Circuit : 8 channels alone, 0 different (max 0)
+0,40 s with all the chips, 0,21 s now ms)
+  New chips demo : 10 channels alone, 0 different (max 0)
+2,11 s with all the chips, 0,27 s now ms)
+0,82 s with all the chips, 0,18 s now ms)
+  VT32, VT369 and M50805 demo : 12 channels alone, 0 different (max 0)
+1,82 s with all the chips, 0,27 s now ms)
+      (6621 ms)

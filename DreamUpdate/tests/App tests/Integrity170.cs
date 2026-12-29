@@ -10,7 +10,7 @@ partial class Program
     // "allchips <out.fms>" : one instrument for each chip, one note of it in each channel, random envelopes and waves. For the robot of Fuzz170.cs.
     static void AllChips(string file)
     {
-        Init.InitializeBaseSystems(true); var rnd = new Random(7); var p = new Project(); p.SetExpansionAudioMask(ExpansionType.AllMask, 8); var song = p.CreateSong("Test"); song.SetLength(4);
+        Init.InitializeBaseSystems(true); var rnd = new Random(7); var p = new Project(); p.SetExpansionAudioMask(int.TryParse(Environment.GetEnvironmentVariable("CHIPS"), out var chips) ? chips : ExpansionType.AllMask, 8); var song = p.CreateSong("Test"); song.SetLength(4);
         var smp = p.CreateDPCMSampleFromWavData("Tone", Enumerable.Range(0, 8000).Select(i => (short)(Math.Sin(i * i * 0.00002) * 20000)).ToArray(), 16000); var arp = p.CreateArpeggio("Arp"); arp.Envelope.Length = 3; arp.Envelope.Values[1] = 4; arp.Envelope.Values[2] = 7;
         for (int e = 0; e < ExpansionType.Count; e++)
         {

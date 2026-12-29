@@ -166,6 +166,7 @@
     <Compile Include="Source\ChannelStates\ChannelStateMmc5Pcm.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateSample.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateDripGame.cs" />
+    <Compile Include="Source\ChannelStates\ChannelStateMxm1.cs" />
     <Compile Include="Source\ChannelStates\ChannelStatePolyDpcm.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateYm2413.cs" />
     <Compile Include="Source\ChannelStates\ChannelStateVt369.cs" />
@@ -216,6 +217,8 @@
     <Compile Include="Source\Player\StereoPreview.cs" />
     <Compile Include="Source\Player\UnitTestPlayer.cs" />
     <Compile Include="Source\Player\WavPlayer.cs" />
+    <Compile Include="Source\Player\SampleOnChips.cs" />
+    <Compile Include="Source\Player\SampleCloseness.cs" />
     <Compile Include="Source\Player\Vt02Apu.cs" />
     <Compile Include="Source\Player\ManagedExpansionApu.cs" />
     <Compile Include="Source\Player\SingleVoiceApu.cs" />
@@ -231,6 +234,7 @@
     <Compile Include="Source\Player\Um6561Apu.cs" />
     <Compile Include="Source\Player\BandLimitedSynth.cs" />
     <Compile Include="Source\Player\DripGameApu.cs" />
+    <Compile Include="Source\Player\Mxm1Apu.cs" />
     <Compile Include="Source\Player\PolyDpcm.cs" />
     <Compile Include="Source\Player\Opll.cs" />
     <Compile Include="Source\Player\Ym2413Apu.cs" />
@@ -317,6 +321,7 @@
     <Compile Include="Source\App\Common\Dialogs\MixerProperties.cs" />
     <Compile Include="Source\App\Common\Dialogs\AboutDialog.cs" />
     <Compile Include="Source\App\Common\Dialogs\VoiceFromTextDialog.cs" />
+    <Compile Include="Source\App\Common\Dialogs\SampleOnChipsDialog.cs" />
     <Compile Include="Source\App\Droid\DroidUtils.cs" />
     <Compile Include="Source\App\Droid\FamiStudioWindow.cs" />
     <Compile Include="Source\App\Mobile\CheckBoxList.cs" />
@@ -1116,14 +1121,17 @@
     <EmbeddedResource Include="Resources\Atlas\InstrumentASDER@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentASDER@4x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentDRIPGAME.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentMXM1.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentPOLYDPCM.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentUM5100.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentTSP50C04.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentDRIPGAME@2x.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentMXM1@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentPOLYDPCM@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentUM5100@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentTSP50C04@2x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentDRIPGAME@4x.tga" />
+    <EmbeddedResource Include="Resources\Atlas\InstrumentMXM1@4x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentPOLYDPCM@4x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentUM5100@4x.tga" />
     <EmbeddedResource Include="Resources\Atlas\InstrumentTSP50C04@4x.tga" />
@@ -1250,7 +1258,12 @@
     <EmbeddedResource Include="Rom\rom_vrc7_pal_famitracker.nes" />
     <EmbeddedResource Include="Rom\rom_vrc7_pal_famitracker.tbl" />
     <EmbeddedResource Include="Rom\rom_pcm_ntsc.nes" />
-    <EmbeddedResource Include="Rom\rom_poly.nes" />
+    <EmbeddedResource Include="Rom\rom_poly1.nes" />
+    <EmbeddedResource Include="Rom\rom_poly2.nes" />
+    <EmbeddedResource Include="Rom\rom_poly3.nes" />
+    <EmbeddedResource Include="Rom\rom_poly4.nes" />
+    <EmbeddedResource Include="Rom\rom_poly5.nes" />
+    <EmbeddedResource Include="Rom\rom_poly6.nes" />
     <EmbeddedResource Include="Rom\rom_pcm_ntsc.tbl" />
     <EmbeddedResource Include="Rom\rom_pcm_ntsc_famitracker.nes" />
     <EmbeddedResource Include="Rom\rom_pcm_ntsc_famitracker.tbl" />

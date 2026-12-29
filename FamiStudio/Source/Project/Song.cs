@@ -105,7 +105,7 @@ namespace FamiStudio
                 patternCustomSettings[i] = new PatternCustomSetting();
         }
 
-        public void CreateChannels(bool preserve = false, int oldExpansionMask = 0, int oldN163Channels = 0)
+        public void CreateChannels(bool preserve = false, int oldExpansionMask = 0, ChannelCounts oldCounts = default)
         {
             var channelCount = project.GetActiveChannelCount();
             var oldChannels = channels;
@@ -117,13 +117,13 @@ namespace FamiStudio
             {
                 for (int i = 0; i < ChannelType.Count; i++)
                 {
-                    var oldActive = Project.IsChannelActive(i, oldExpansionMask, oldN163Channels);
+                    var oldActive = Project.IsChannelActive(i, oldExpansionMask, oldCounts);
                     var newActive = project.IsChannelActive(i);
 
                     if (oldActive && newActive)
                     {
-                        var oldIdx = Channel.ChannelTypeToIndex(i, oldExpansionMask, oldN163Channels);
-                        var newIdx = Channel.ChannelTypeToIndex(i, project.ExpansionAudioMask, project.ExpansionNumN163Channels);
+                        var oldIdx = Channel.ChannelTypeToIndex(i, oldExpansionMask, oldCounts);
+                        var newIdx = Channel.ChannelTypeToIndex(i, project.ExpansionAudioMask, project.ExpansionChannelCounts);
 
                         channels[newIdx] = oldChannels[oldIdx];
                     }
@@ -135,7 +135,7 @@ namespace FamiStudio
             {
                 if (project.IsChannelActive(i))
                 {
-                    var idx = Channel.ChannelTypeToIndex(i, project.ExpansionAudioMask, project.ExpansionNumN163Channels);
+                    var idx = Channel.ChannelTypeToIndex(i, project.ExpansionAudioMask, project.ExpansionChannelCounts);
                     if (channels[idx] == null)
                     {
                         channels[idx] = new Channel(this, i, songLength);
@@ -360,7 +360,7 @@ namespace FamiStudio
         {
             lock (songLock)
             {
-                return channels[Channel.ChannelTypeToIndex(type, project.ExpansionAudioMask, project.ExpansionNumN163Channels)];
+                return channels[Channel.ChannelTypeToIndex(type, project.ExpansionAudioMask, project.ExpansionChannelCounts)];
             }
         }
 

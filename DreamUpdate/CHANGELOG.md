@@ -4,7 +4,25 @@ Until 1.5.4 its name was FamiStudio: Dream Update.
 
 Based on FamiStudio 4.5.5. Made throughout December 2026.
 
-The second number goes up with new chips, and the third one with improvements and fixes.
+The second number usually goes up with new chips, and the third one with improvements and fixes.
+
+## 1.7.1
+
+A new chip, polyphony with as many voices as you want (up to 6), a new toy for your samples, and volumes measured from real cartridges.
+
+- New chip: MXM-1, the mapper of Former Dawn, an NES game that is still being made. 8 channels of 8-bit PCM at 44.1 kHz, with an echo. It follows the emulator that its authors gave with the demo of the game. The chip isn't out yet, so it can still change.
+- New: Hear It on Every Chip. Right-click a sample, and click the chips one by one to hear your sample through them. It sounds the same as in a song, and it tells you how many bytes it takes in each one.
+- "Compare them all" gives each chip a score, how close it is to your original, and puts the best ones first. You can save one of them as a WAV, or all of them at once.
+- Mixer: a new button, "Volumes of real cartridges". It sets the VRC6, VRC7, FDS, MMC5 and 5B as loud next to the NES as people measured them in real cartridges. The Disk System was almost 5 dB too quiet. Your songs only change if you press it.
+- Mixer: the sliders of the FDS, VRC7 and 5B moved in big jumps, of up to 3.5 dB. Now they do what they say, within 0.13 dB. If a song had one of them away from 0, that chip can sound up to 1.6 dB different now, because before it was wrong. At 0 nothing changes.
+- DPCM polyphony: now you choose how many voices, from 1 to 6. Fewer voices are louder and cleaner, more voices are quieter and noisier. It isn't in the list of chips anymore, because it isn't a chip: look for it in the first page of the project properties. Your songs with 3 voices sound the same.
+- VT369: a new way to mix its 4 voices, "16 bits, x2". A dump of another 240-in-1 has about 190 sound programs, and 174 of them add the voices like this: 16 bits, twice as loud, and clipped at the limit. The option that was called "16 bits" is still there, but no game is known to use it. Old songs don't change. If you use the new one, versions before this can't open the song.
+- 3-bit ADPCM: its decoder was found inside of the sound program of a real console, a MiWi 2. It has our 84 numbers and our rules, 43,008 cases and 0 different. Nothing changes, but it doesn't depend on an emulator anymore.
+- Sunsoft 5B and VRC7: compared with a recording of a real cartridge and with the instruments read from the chip. They were already right.
+- A test ROM for real consoles. It plays 100 known sounds, and a script reads the recording and says what that NES or famiclone does differently. It's in the folder of the tests.
+- The texts of the app were rewritten, in English and Spanish. The descriptions of the chips, the tooltips, the About window. Same facts, fewer words.
+- Five tooltips said "### MISSING ###", in the mixer and in the export window. They came like that from the original FamiStudio.
+- Fixed: deleting a piece of a sample could fail if the sample had become shorter than the selection, for example after an undo.
 
 ## 1.7.0
 

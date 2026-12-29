@@ -48,6 +48,8 @@ namespace FamiStudio
         // Version 1027 = Version 1026 + Asder PC-95 speech and DRIPGAME expansions.
         // Version 1028 = Version 1027 + UM5100 and TSP50C04 expansions.
         // Version 1029 = Version 1028 + DPCM polyphony and the console model.
+        // Version 1030 = Version 1029 + number of voices of the DPCM polyphony, used when it isn't 3. Also a new way to mix the VT369.
+        // Version 1031 = Version 1030 + MXM-1 expansion.
         public const int OfficialVersion = 19;
         public const int PcmEditionVersion = 1019;
         public const int DreamUpdate1Version = 1020;
@@ -59,7 +61,9 @@ namespace FamiStudio
         public const int DreamUpdate7Version = 1026;
         public const int DreamUpdate8Version = 1027;
         public const int DreamUpdate9Version = 1028;
-        public const int DreamUpdateVersion = 1029;
+        public const int DreamUpdate10Version = 1029;
+        public const int DreamUpdate11Version = 1030;
+        public const int DreamUpdateVersion = 1031;
         public const int Version = DreamUpdateVersion; // Used for undo/redo, clipboard, etc.
         public const int MaxMappedSampleSize = 0x40000;
         public const int MaxDPCMBanks = 64;
@@ -79,6 +83,7 @@ namespace FamiStudio
         private int tempoMode = TempoType.FamiStudio;
         private int expansionMask = ExpansionType.NoneMask;
         private int expansionNumN163Channels = 1; // For N163 only.
+        private int polyDpcmVoices = PolyDpcmMixer.DefaultVoices; // For the DPCM polyphony only (FamicloneStudio), 1 to 6 wave voices.
         private bool vt02PcmDma = false; // For VT02 only (FamiStudio: Dream Update), see Vt02Apu.cs.
         private bool vt32Pcm = false;    // For VT32 only (FamiStudio: Dream Update), 8-bit PCM instead of ADPCM, see Vt32Apu.cs.
         private int vt32Rate  = Vt32Apu.DefaultRate;  // For VT32 only, index in Vt32Apu.Periods.
@@ -90,6 +95,8 @@ namespace FamiStudio
         private int wr550400Rate = Wr550400Apu.DefaultRate; // For the WR550400 / WR550402 only, index in Wr550400Apu.ClocksHz.
         private int cf4DacRate = Cf4DacApu.DefaultRate; // For the 4-bit DAC of City Fighter IV only, index in Cf4DacApu.CyclesPerSample.
         private bool cf4DacFilter = true; // For the 4-bit DAC only, the capacitor of the cartridge.
+        private int mxm1Echo = Mxm1Apu.DefaultEchoAmount; // For the MXM-1 only, how strong its echo is.
+        private int mxm1EchoTime = Mxm1Apu.DefaultEchoTime;
         private int dripGameRate = DripGameApu.DefaultRate; // For the DRIPGAME only, how often the CPU fills its buffers.
         private int consoleSound = ConsoleSoundType.Original; // The CPU that plays the song, for what famiclones do in another way.
         private bool asderBoard = false; // For the Asder PC-95 only, with the filters of its board, see AsderApu.cs.
@@ -179,6 +186,8 @@ namespace FamiStudio
 
         public int ExpansionAudioMask => expansionMask;
         public int ExpansionNumN163Channels => expansionNumN163Channels;
+        public int PolyDpcmVoices => polyDpcmVoices;
+        public ChannelCounts ExpansionChannelCounts => new ChannelCounts(expansionNumN163Channels, polyDpcmVoices);
         public bool Vt02PcmDma { get => vt02PcmDma; set => vt02PcmDma = value; }
         public bool Vt32Pcm { get => vt32Pcm; set => vt32Pcm = value; }
         public int  Vt32Rate { get => vt32Rate; set => vt32Rate = Utils.Clamp(value, 0, Vt32Apu.Periods.Length - 1); }
@@ -194,7 +203,35 @@ namespace FamiStudio
         public int  Cf4DacRate { get => cf4DacRate; set => cf4DacRate = Utils.Clamp(value, 0, Cf4DacApu.CyclesPerSample.Length - 1); }
         public bool Cf4DacFilter { get => cf4DacFilter; set => cf4DacFilter = value; }
         public int  DripGameRate { get => dripGameRate; set => dripGameRate = Utils.Clamp(value, 0, DripGameApu.NumRates - 1); }
+        public int  Mxm1Echo     { get => mxm1Echo;     set => mxm1Echo     = Utils.Clamp(value, 0, Mxm1Apu.NumEchoAmounts - 1); }
+        public int  Mxm1EchoTime { get => mxm1EchoTime; set => mxm1EchoTime = Utils.Clamp(value, 0, Mxm1Apu.EchoTimes.Length - 1); }
         public int N163WaveRAMSize => 128 - 8 * expansionNumN163Channels;
+
+        // Everything that changes how a chip sounds, but not the chips themselves.
+        public void CopyChipOptionsFrom(Project other)
+        {
+            Vt02PcmDma            = other.Vt02PcmDma;
+            Vt32Pcm               = other.Vt32Pcm;
+            Vt32Rate              = other.Vt32Rate;
+            Vt369Mix              = other.Vt369Mix;
+            Vt369Rate             = other.Vt369Rate;
+            M50805Circuit         = other.M50805Circuit;
+            AsderBoard            = other.AsderBoard;
+            Upd7756CartridgeLevel = other.Upd7756CartridgeLevel;
+            ConsoleSound          = other.ConsoleSound;
+            Adpcm3BitRate         = other.Adpcm3BitRate;
+            Msm6585Filter         = other.Msm6585Filter;
+            Wr550400Rate          = other.Wr550400Rate;
+            Cf4DacRate            = other.Cf4DacRate;
+            Cf4DacFilter          = other.Cf4DacFilter;
+            DripGameRate          = other.DripGameRate;
+            Mxm1Echo              = other.Mxm1Echo;
+            Mxm1EchoTime          = other.Mxm1EchoTime;
+            AllowMixerOverride    = other.AllowMixerOverride;
+            OverrideBassCutoffHz  = other.OverrideBassCutoffHz;
+            BassCutoffHz          = other.BassCutoffHz;
+            Array.Copy(other.mixerSettings, mixerSettings, mixerSettings.Length);
+        }
 
         public int Tuning { get => tuning; set => tuning = value; }
 
@@ -222,6 +259,7 @@ namespace FamiStudio
         public bool UsesTms5220Expansion => (expansionMask & ExpansionType.Tms5220Mask) != 0;
         public bool UsesAsderExpansion => (expansionMask & ExpansionType.AsderMask) != 0;
         public bool UsesDripGameExpansion => (expansionMask & ExpansionType.DripGameMask) != 0;
+        public bool UsesMxm1Expansion => (expansionMask & ExpansionType.Mxm1Mask) != 0;
         public bool UsesUm5100Expansion => (expansionMask & ExpansionType.Um5100Mask) != 0;
         public bool UsesTsp50C04Expansion => (expansionMask & ExpansionType.Tsp50C04Mask) != 0;
         public bool UsesPolyDpcmExpansion => (expansionMask & ExpansionType.PolyDpcmMask) != 0;
@@ -786,7 +824,7 @@ namespace FamiStudio
             clone.DeleteAllArpeggios();
             clone.DeleteAllInstrumentBut(new[] { instrument.Id });
             clone.DeleteUnmappedSamples();
-            clone.SetExpansionAudioMask(ExpansionType.GetMaskFromValue(instrument.Expansion), expansionNumN163Channels);
+            clone.SetExpansionAudioMask(ExpansionType.GetMaskFromValue(instrument.Expansion), expansionNumN163Channels, true, polyDpcmVoices);
             clone.CreateSong();
             clone.Name = instrument.Name;
 
@@ -1177,20 +1215,28 @@ namespace FamiStudio
             folders.AddRange(foldersForType);
         }
 
-        public void SetExpansionAudioMask(int newExpansionMask, int numChannels = 1, bool resizeN163RAM = true)
+        // "numPolyDpcmVoices" can be 0, not to change it.
+        public void SetExpansionAudioMask(int newExpansionMask, int numChannels = 1, bool resizeN163RAM = true, int numPolyDpcmVoices = 0)
         {
             if ((newExpansionMask & ExpansionType.N163Mask) != 0 && numChannels == 0)
                 newExpansionMask &= ~ExpansionType.N163Mask;
 
             var oldExpansionMask   = expansionMask;
             var oldNumN163Channels = expansionNumN163Channels;
+            var oldCounts          = ExpansionChannelCounts;
 
             expansionMask = newExpansionMask;
+
+            if ((newExpansionMask & ExpansionType.PolyDpcmMask) == 0)
+                polyDpcmVoices = PolyDpcmMixer.DefaultVoices;
+            else if (numPolyDpcmVoices > 0)
+                polyDpcmVoices = Utils.Clamp(numPolyDpcmVoices, 1, PolyDpcmMixer.MaxVoices);
+
             expansionNumN163Channels = (newExpansionMask & ExpansionType.N163Mask) != 0 ? numChannels : 1;
 
             foreach (var song in songs)
             {
-                song.CreateChannels(true, oldExpansionMask, oldNumN163Channels);
+                song.CreateChannels(true, oldExpansionMask, oldCounts);
             }
 
             if (oldExpansionMask != newExpansionMask)
@@ -1223,12 +1269,12 @@ namespace FamiStudio
         // In channel index order (the MMC5 PCM channel is always last, FamiStudio: Dream Update).
         public int[] GetActiveChannelList()
         {
-            return Channel.GetChannelsForExpansionMask(expansionMask, expansionNumN163Channels);
+            return Channel.GetChannelsForExpansionMask(expansionMask, ExpansionChannelCounts);
         }
 
         public bool IsChannelActive(int channelType)
         {
-            return IsChannelActive(channelType, expansionMask, expansionNumN163Channels);
+            return IsChannelActive(channelType, expansionMask, ExpansionChannelCounts);
         }
 
         public int[] GetActiveExpansions()
@@ -1247,7 +1293,7 @@ namespace FamiStudio
             return expansions;
         }
 
-        public static bool IsChannelActive(int channelType, int expansionMask, int numN163Channels)
+        public static bool IsChannelActive(int channelType, int expansionMask, ChannelCounts counts)
         {
             var exp = ChannelType.GetExpansionTypeForChannelType(channelType);
 
@@ -1256,7 +1302,7 @@ namespace FamiStudio
             if ((expansionMask & ExpansionType.GetMaskFromValue(exp)) == 0)
                 return false;
 
-            return exp != ExpansionType.N163 || ChannelType.GetExpansionChannelIndexForChannelType(channelType) < numN163Channels;
+            return ChannelType.GetExpansionChannelIndexForChannelType(channelType) < counts.Get(exp);
         }
 
         public bool NeedsExpansionInstruments
@@ -1723,7 +1769,10 @@ namespace FamiStudio
                     return false;
                 }
 
-                otherProject.SetExpansionAudioMask(expansionMask, expansionNumN163Channels);
+                if (otherProject.UsesPolyDpcmExpansion && otherProject.polyDpcmVoices > polyDpcmVoices)
+                    Log.LogMessage(LogSeverity.Warning, $"The other project has {otherProject.polyDpcmVoices} voices of DPCM polyphony and this one has {polyDpcmVoices}. The notes of the voices that don't exist here will be lost.");
+
+                otherProject.SetExpansionAudioMask(expansionMask, expansionNumN163Channels, true, polyDpcmVoices);
             }
 
             // Change all the IDs in the source project.
@@ -2851,7 +2900,7 @@ namespace FamiStudio
             }
 
             // At version 1029 (FamicloneStudio) we added the DPCM polyphony and the sound of the famiclones.
-            if (buffer.Version >= Project.DreamUpdateVersion)
+            if (buffer.Version >= Project.DreamUpdate10Version)
             {
                 buffer.Serialize(ref consoleSound);
                 buffer.Serialize(ref upd7756CartridgeLevel);
@@ -2859,6 +2908,28 @@ namespace FamiStudio
 
                 if (buffer.IsReading)
                     ConsoleSound = consoleSound;
+            }
+
+            // At version 1030 (FamicloneStudio) we added the number of voices of the DPCM polyphony.
+            if (buffer.Version >= Project.DreamUpdate11Version)
+            {
+                buffer.Serialize(ref polyDpcmVoices);
+
+                if (buffer.IsReading)
+                    polyDpcmVoices = Utils.Clamp(polyDpcmVoices, 1, PolyDpcmMixer.MaxVoices);
+            }
+
+            // At version 1031 (FamicloneStudio) we added the MXM-1.
+            if (buffer.Version >= Project.DreamUpdateVersion)
+            {
+                buffer.Serialize(ref mxm1Echo);
+                buffer.Serialize(ref mxm1EchoTime);
+
+                if (buffer.IsReading)
+                {
+                    Mxm1Echo = mxm1Echo;
+                    Mxm1EchoTime = mxm1EchoTime;
+                }
             }
 
             // DPCM samples
@@ -3482,12 +3553,16 @@ namespace FamiStudio
         public const int Um5100 = 21;    // FamiStudio: Dream Update, UMC UM5100, 1-bit delta (bootleg of Moero!! Pro Yakyuu)
         public const int Tsp50C04 = 22;  // FamiStudio: Dream Update, Texas Instruments TSP50C04 speech (LPC-D6, Subor V and SB-97)
         public const int PolyDpcm = 23;  // FamicloneStudio, 3 wave voices mixed by the CPU and played by the DPCM channel. Not a chip.
-        public const int End   = 23;
-        public const int Count = 24;
+        public const int Mxm1 = 24;      // FamicloneStudio, MXM-1, the mapper of Former Dawn (Something Nerdy Studios)
+        public const int End   = 24;
+        public const int Count = 25;
 
         // The values above are saved in the files, so new expansions are always added at the end. This is the
         // order used to display them, with the chips of the same family together (FamiStudio: Dream Update).
-        public static readonly int[] DisplayOrder = { None, Vrc6, Vrc7, Fds, Mmc5, N163, S5B, EPSM, PolyDpcm, VT02, Vt32, Vt369, Upd7756, Msm6585, Wr550400, Adpcm3Bit, Um5100, Cf4Dac, DripGame, M50805, Tms5220, Tsp50C04, Asder, Ym2413 };
+        public static readonly int[] DisplayOrder = { None, Vrc6, Vrc7, Fds, Mmc5, N163, S5B, EPSM, PolyDpcm, VT02, Vt32, Vt369, Upd7756, Msm6585, Wr550400, Adpcm3Bit, Um5100, Cf4Dac, DripGame, Mxm1, M50805, Tms5220, Tsp50C04, Asder, Ym2413 };
+
+        // The ones that are really chips, for the list of expansions. The DPCM polyphony has its own option.
+        public static readonly int[] ChipDisplayOrder = DisplayOrder.Where(e => e != PolyDpcm).ToArray();
 
         public const int NoneMask = 0;
         public const int Vrc6Mask = (1 << 0);
@@ -3513,9 +3588,10 @@ namespace FamiStudio
         public const int Um5100Mask = (1 << 20);
         public const int Tsp50C04Mask = (1 << 21);
         public const int PolyDpcmMask = (1 << 22);
+        public const int Mxm1Mask = (1 << 23);
 
         // Expansions that are emulated in C# by FamiStudio: Dream Update only (no sound engine, NSF, etc.)
-        public const int AppOnlyMask = VT02Mask | Upd7756Mask | Msm6585Mask | Ym2413Mask | Vt369Mask | Vt32Mask | M50805Mask | Adpcm3BitMask | Wr550400Mask | Cf4DacMask | Tms5220Mask | AsderMask | DripGameMask | Um5100Mask | Tsp50C04Mask | PolyDpcmMask;
+        public const int AppOnlyMask = VT02Mask | Upd7756Mask | Msm6585Mask | Ym2413Mask | Vt369Mask | Vt32Mask | M50805Mask | Adpcm3BitMask | Wr550400Mask | Cf4DacMask | Tms5220Mask | AsderMask | DripGameMask | Um5100Mask | Tsp50C04Mask | PolyDpcmMask | Mxm1Mask;
 
         // The ones of the original FamiStudio, and everything.
         public const int OriginalMask = Vrc6Mask | Vrc7Mask | FdsMask | Mmc5Mask | N163Mask | S5BMask | EPSMMask;
@@ -3553,7 +3629,8 @@ namespace FamiStudio
             "DRIPGAME",
             "UM5100",
             "TSP50C04",
-            "POLYDPCM"
+            "POLYDPCM",
+            "MXM1"
         };
 
         // Same, but the chips that don't have a real name use something that can be understood. For the UI.
@@ -3565,6 +3642,7 @@ namespace FamiStudio
                 case Cf4Dac:    return "4-bit DAC";
                 case Asder:     return "PC-95";
                 case PolyDpcm:  return "Poly DPCM";
+                case Mxm1:      return "MXM-1";
                 default:        return InternalNames[idx];
             }
         }
@@ -3595,7 +3673,8 @@ namespace FamiStudio
             "InstrumentDRIPGAME",
             "InstrumentUM5100",
             "InstrumentTSP50C04",
-            "InstrumentPOLYDPCM"
+            "InstrumentPOLYDPCM",
+            "InstrumentMXM1"
         };
 
         public static LocalizedString NoneName;
@@ -3792,6 +3871,19 @@ namespace FamiStudio
                 buffer.Serialize(ref BassCutoffHz);
         }
 
+        // FamicloneStudio : how much to add to the default volumes to have the levels of real cartridges, in dB. From the "Audio
+        // levels survey" of NESdev (rainwarrior and James-F, 2018), against the same tests in this app. The volume of the N163 goes
+        // from 11 to 20 dB over the 2A03, it depends on the cartridge, and the default (16.6 dB) is already in the middle.
+        public static readonly Dictionary<int, float> RealCartridgeVolumesDb = new Dictionary<int, float>
+        {
+            { ExpansionType.Vrc6, -1.6f },
+            { ExpansionType.Vrc7,  0.2f },
+            { ExpansionType.Fds,   4.9f },
+            { ExpansionType.Mmc5,  0.6f },
+            { ExpansionType.N163,  0.0f },
+            { ExpansionType.S5B,   2.7f }
+        };
+
         public static readonly ExpansionMixer[] DefaultExpansionMixerSettings = new ExpansionMixer[ExpansionType.Count]
         {
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // None
@@ -3817,7 +3909,8 @@ namespace FamiStudio
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // DRIPGAME
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // UM5100
             new ExpansionMixer(0.0f,  -5.0f, 14000),    // TSP50C04
-            new ExpansionMixer(0.0f,  -5.0f, 14000)     // DPCM polyphony (not used, it is the DPCM channel of the 2A03)
+            new ExpansionMixer(0.0f,  -5.0f, 14000),    // DPCM polyphony (not used, it is the DPCM channel of the 2A03)
+            new ExpansionMixer(0.0f,  -5.0f, 14000)     // MXM-1
         };
     }
 }

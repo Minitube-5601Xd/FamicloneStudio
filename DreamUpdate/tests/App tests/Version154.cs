@@ -91,7 +91,7 @@ partial class Program
         }
         // Files : versions, options, text, and all the chips at once.
         {
-            var p = Everything(); p.SetExpansionAudioMask(ExpansionType.AllMask & ~ExpansionType.EPSMMask); p.DripGameRate = 1; var song = p.Songs[0]; var inst = p.Instruments.First(i => i.Name == "Samples"); foreach (var t in new[] { ChannelType.AsderSpeech, ChannelType.DripGamePcm1, ChannelType.DripGamePcm2 }) Put(song, t, 1, 0, "C4", inst, 100); song.InvalidateCumulativePatternCache();
+            var p = Everything(); p.SetExpansionAudioMask(ExpansionType.AllMask & ~ExpansionType.EPSMMask & ~ExpansionType.Mxm1Mask); p.DripGameRate = 1; var song = p.Songs[0]; var inst = p.Instruments.First(i => i.Name == "Samples"); foreach (var t in new[] { ChannelType.AsderSpeech, ChannelType.DripGamePcm1, ChannelType.DripGamePcm2 }) Put(song, t, 1, 0, "C4", inst, 100); song.InvalidateCumulativePatternCache();
             string O(string n) => Path.Combine(Out, n); new ProjectFile().Save(p, O("all154.fms")); var q = new ProjectFile().Load(O("all154.fms")); SaveText(p, O("all154a.txt")); SaveText(q, O("all154b.txt")); var r = LoadText(O("all154a.txt")); SaveText(r, O("all154c.txt")); int V(string f) => BitConverter.ToInt32(File.ReadAllBytes(f), 4); string X(string f) => File.ReadAllText(O(f));
             Console.WriteLine($"  all the chips : {song.Channels.Length} channels, version {V(O("all154.fms"))}, option {q.DripGameRate}, from text {r.DripGameRate}, same text {X("all154a.txt") == X("all154b.txt")} {X("all154a.txt") == X("all154c.txt")}, same sound {Render(song).SequenceEqual(Render(q.Songs[0]))}");
             // The command line only exported the first 24 channels (also in the original FamiStudio).

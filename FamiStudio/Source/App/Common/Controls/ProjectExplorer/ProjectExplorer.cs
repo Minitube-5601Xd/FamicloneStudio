@@ -169,6 +169,9 @@ namespace FamiStudio
         LocalizedString AddExpInstrumentContext;
         LocalizedString AddRegularInstrumentContext;
         LocalizedString AutoAssignBanksContext;
+        LocalizedString HearOnChipsContext;
+        LocalizedString HearOnChipsTitle;
+        LocalizedString HearOnChipsTooltip;
         LocalizedString ClearEnvelopeContext;
         LocalizedString CopyRegisterValueContext;
         LocalizedString DeleteArpeggioContext;
@@ -1030,6 +1033,7 @@ namespace FamiStudio
                 var menu = new List<ContextMenuOption>();
 
                 menu.Add(new ContextMenuOption("MenuDelete", DeleteSampleContext, () => { AskDeleteDPCMSample(sample); }, ContextMenuSeparator.After));
+                menu.Add(new ContextMenuOption("PlaySource", HearOnChipsContext, HearOnChipsTooltip, () => { HearSampleOnChips(sample); }, ContextMenuSeparator.After));
                 menu.Add(new ContextMenuOption("MenuDuplicate", DuplicateContext, () => { DuplicateDPCMSample(sample); }));
                 menu.Add(new ContextMenuOption("MenuWave", ReplaceSampleContext,  () => { ReloadDPCMSampleSourceData(sample, true); }));
 
@@ -1523,7 +1527,7 @@ namespace FamiStudio
                     var regHeader = CreateGradientPanel(Theme.DarkGreyColor5, null, true, lastControl);
                     var regIcon = CreateImageBox(regHeader, marginX, ExpansionType.Icons[e]);
                     CreateLabel(regHeader, RegistersExpansionHeaderLabel.Format(expName), false, regIcon.Right + marginX, 0, width);
-                    lastControl = CreateRegisterViewerPanel(expRegs.RegisterRows, e);
+                    lastControl = CreateRegisterViewerPanel(expRegs.GetRegisterRows(project), e);
 
                     // Register interpreters for each channels
                     var numChannels = expRegs.GetNumInterpreterRows(project);
@@ -3108,6 +3112,12 @@ namespace FamiStudio
         }
 
         // FamiStudio: Dream Update : a new sample that says a text.
+        private void HearSampleOnChips(DPCMSample sample)
+        {
+            var dlg = new SampleOnChipsDialog(ParentWindow, HearOnChipsTitle.Format(sample.Name), App, sample);
+            dlg.ShowDialogAsync((r) => { });
+        }
+
         private void AddVoiceFromText(string[] voices)
         {
             var dlg = new VoiceFromTextDialog(ParentWindow, voices);
@@ -3639,7 +3649,7 @@ namespace FamiStudio
                     var newExpansionMask = dlg.ExpansionMask;
 
                     // The channel masks are 64-bit (FamiStudio: Dream Update).
-                    if (Channel.GetChannelCountForExpansionMask(newExpansionMask, dlg.NumN163Channels) > Project.MaxChannels)
+                    if (Channel.GetChannelCountForExpansionMask(newExpansionMask, new ChannelCounts(dlg.NumN163Channels, dlg.PolyDpcmVoices)) > Project.MaxChannels)
                     {
                         Platform.MessageBoxAsync(ParentWindow, TooManyChannelsMessage.Format(Project.MaxChannels), TooManyChannelsTitle, MessageBoxButtons.OK);
                         return;
@@ -3655,19 +3665,21 @@ namespace FamiStudio
                     var changedTempoMode = tempoMode != project.TempoMode;
                     var changedExpansion = newExpansionMask != project.ExpansionAudioMask;
                     var changedNumChannels = numN163Channels != project.ExpansionNumN163Channels;
+                    var changedPolyVoices = dlg.PolyDpcmVoices > 0 && dlg.PolyDpcmVoices != project.PolyDpcmVoices;
                     var changedAuthoringMachine = palAuthoring != project.PalMode;
                     var changedTuning = tuning != project.Tuning;
                     var changedExpMixer = dlg.MixerProperties.Changed;
                     var changedConsole = dlg.ConsoleSound != project.ConsoleSound;
                     var changedChipOptions = dlg.Vt02PcmDma != project.Vt02PcmDma || dlg.Vt32Pcm != project.Vt32Pcm || dlg.Vt32Rate != project.Vt32Rate || dlg.Vt369Rate != project.Vt369Rate || dlg.Vt369Mix != project.Vt369Mix ||
                         dlg.M50805Circuit != project.M50805Circuit || dlg.Adpcm3BitRate != project.Adpcm3BitRate || dlg.Msm6585Filter != project.Msm6585Filter || dlg.Upd7756CartridgeLevel != project.Upd7756CartridgeLevel || dlg.Wr550400Rate != project.Wr550400Rate ||
-                        dlg.Cf4DacRate != project.Cf4DacRate || dlg.Cf4DacFilter != project.Cf4DacFilter || dlg.DripGameRate != project.DripGameRate || dlg.AsderBoard != project.AsderBoard;
+                        dlg.Cf4DacRate != project.Cf4DacRate || dlg.Cf4DacFilter != project.Cf4DacFilter || dlg.DripGameRate != project.DripGameRate || dlg.AsderBoard != project.AsderBoard ||
+                        dlg.Mxm1Echo != project.Mxm1Echo || dlg.Mxm1EchoTime != project.Mxm1EchoTime;
 
                     var transFlags = TransactionFlags.None;
 
                     if (changedExpansion)
                         transFlags = TransactionFlags.RecreatePlayers | TransactionFlags.RecreateStreams; // Toggling EPSM will change mono/stereo and requires new audiostreams.
-                    else if (changedAuthoringMachine || changedNumChannels || changedExpMixer || changedTuning || changedConsole || changedChipOptions)
+                    else if (changedAuthoringMachine || changedNumChannels || changedPolyVoices || changedExpMixer || changedTuning || changedConsole || changedChipOptions)
                         transFlags = TransactionFlags.RecreatePlayers;
                     else if (changedTempoMode)
                         transFlags = TransactionFlags.StopAudio;
@@ -3693,15 +3705,17 @@ namespace FamiStudio
                     project.Cf4DacFilter = dlg.Cf4DacFilter;
                     project.DripGameRate = dlg.DripGameRate;
                     project.AsderBoard = dlg.AsderBoard;
+                    project.Mxm1Echo = dlg.Mxm1Echo;
+                    project.Mxm1EchoTime = dlg.Mxm1EchoTime;
 
                     project.SoundEngineUsesDpcmBankSwitching = dlg.DPCMBankswitching;
                     project.SoundEngineUsesExtendedDpcm = dlg.DPCMExtendedRange;
                     project.SoundEngineUsesExtendedInstruments = dlg.InstrumentExtendedRange;
 
-                    if (changedExpansion || changedNumChannels)
+                    if (changedExpansion || changedNumChannels || changedPolyVoices)
                     {
                         App.SelectedInstrument = project.Instruments.Count > 0 ? project.Instruments[0] : null;
-                        project.SetExpansionAudioMask(newExpansionMask, numN163Channels);
+                        project.SetExpansionAudioMask(newExpansionMask, numN163Channels, true, dlg.PolyDpcmVoices);
                         ProjectModified?.Invoke();
                         Reset();
                     }

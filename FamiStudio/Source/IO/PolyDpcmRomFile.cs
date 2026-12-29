@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace FamiStudio
 {
-    // FamicloneStudio : ROMs of the DPCM polyphony. The program is in "Rom/rom_poly.s".
+    // FamicloneStudio : ROMs of the DPCM polyphony. The program is in "Rom/rom_poly.s", there is one for each number of voices.
     //
     // The songs are played here, and what is saved is a list with everything that changes in each frame : one list for the
     // registers of the 2A03 and another one for the mixer. Both end with a jump to where the song loops.
@@ -31,17 +31,18 @@ namespace FamiStudio
         const int TableBits    = 0x0000;
         const int TableMove    = 0x0100;
         const int TableVolume  = 0x0200;
+        const int TableSilence = 0x0400; // A page with the silence of the sample.
 
-        // Commands of the mixer.
-        const byte CmdStep       = 0;
-        const byte CmdWave       = 3;
-        const byte CmdPhase      = 6;
-        const byte CmdSample     = 9;
-        const byte CmdSampleStop = 10;
-        const byte CmdBank       = 11;
-        const byte CmdJump       = 12;
-        const byte CmdVolume     = 0x40;
-        const byte CmdEnd        = 0x80; // + number of frames without changes after this one.
+        // Commands of the mixer. The first ones have one for each voice, so where the rest start depends on how many there are.
+        private byte CmdStep       => 0;
+        private byte CmdWave       => (byte)(numVoices);
+        private byte CmdPhase      => (byte)(numVoices * 2);
+        private byte CmdSample     => (byte)(numVoices * 3);
+        private byte CmdSampleStop => (byte)(numVoices * 3 + 1);
+        private byte CmdBank       => (byte)(numVoices * 3 + 2);
+        private byte CmdJump       => (byte)(numVoices * 3 + 3);
+        const byte CmdVolume       = 0x20; // + voice * 16 + volume.
+        const byte CmdEnd          = 0x80; // + number of frames without changes after this one.
 
         // Commands of the registers, the rest are $4000 to $4017.
         const byte RegBank       = 0x18;
@@ -151,6 +152,7 @@ namespace FamiStudio
         private readonly List<byte[]> waves = new List<byte[]>();
         private readonly List<(byte[] data, bool loop)> samples = new List<(byte[], bool)>();
         private int firstWaveBank;
+        private int numVoices;
 
         private int GetWaveIndex(byte[] wave)
         {
@@ -239,7 +241,7 @@ namespace FamiStudio
 
         private void WriteMixer(CommandWriter writer, List<Frame> frames, int loopFrame, out (int, int) loopPos)
         {
-            const int N = PolyDpcmMixer.NumVoices;
+            var N = numVoices;
 
             var steps   = new int[N];
             var volumes = new int[N];
@@ -266,7 +268,7 @@ namespace FamiStudio
 
                 foreach (var e in frames[i].Events)
                 {
-                    if (e.Voice == N)
+                    if (e.Voice == PolyDpcmMixer.SampleVoice)
                     {
                         commands.Add(e.Data != null && e.Data.Length > 0 ? new[] { CmdSample, (byte)GetSampleIndex(e.Data, e.Flag) } : new[] { CmdSampleStop });
                     }
@@ -290,7 +292,7 @@ namespace FamiStudio
                     if (waveIdx[v] != oldWaves[v] && waveIdx[v] >= 0)
                         commands.Add(new[] { (byte)(CmdWave + v), (byte)(0x80 | (firstWaveBank + waveIdx[v] * WaveSize / BankSize)), (byte)(waveIdx[v] % (BankSize / WaveSize)) });
                     if (volumes[v] != oldVolumes[v])
-                        commands.Add(new[] { (byte)(CmdVolume | (v << 4) | volumes[v]) });
+                        commands.Add(new[] { (byte)(CmdVolume + (v << 4) + volumes[v]) });
                 }
 
                 writer.WriteFrame(commands);
@@ -312,9 +314,10 @@ namespace FamiStudio
 
             var project = originalProject.DeepClone();
             project.DeleteAllSongsBut(songIds);
+            numVoices = project.PolyDpcmVoices;
 
             var template = new byte[HeaderSize + BankSize * 4];
-            using (var stream = typeof(PolyDpcmRomFile).Assembly.GetManifestResourceStream("FamiStudio.Rom.rom_poly.nes"))
+            using (var stream = typeof(PolyDpcmRomFile).Assembly.GetManifestResourceStream($"FamiStudio.Rom.rom_poly{numVoices}.nes"))
                 stream.ReadExactly(template);
 
             var header = template[0..HeaderSize];
@@ -345,9 +348,9 @@ namespace FamiStudio
                     // Silence at the end, forever.
                     var end = new Frame();
                     end.Writes.AddRange(new[] { (0x00, 0x30), (0x04, 0x30), (0x08, 0x80), (0x0c, 0x30) });
-                    for (int v = 0; v < PolyDpcmMixer.NumVoices; v++)
+                    for (int v = 0; v < numVoices; v++)
                         end.Events.Add(new PolyDpcmStream.Event() { Voice = v });
-                    end.Events.Add(new PolyDpcmStream.Event() { Voice = PolyDpcmMixer.NumVoices });
+                    end.Events.Add(new PolyDpcmStream.Event() { Voice = PolyDpcmMixer.SampleVoice });
                     loopFrame = frames.Count;
                     frames.Add(end);
                 }
@@ -356,7 +359,7 @@ namespace FamiStudio
                 {
                     if (e.Data == null || e.Data.Length == 0)
                         continue;
-                    if (e.Voice < PolyDpcmMixer.NumVoices)
+                    if (e.Voice != PolyDpcmMixer.SampleVoice)
                         GetWaveIndex(e.Data);
                     else
                         GetSampleIndex(e.Data, e.Flag);
@@ -449,7 +452,8 @@ namespace FamiStudio
             // The tables of the mixer are the same ones that the app uses.
             PolyDpcmMixer.BitsTable.CopyTo(code, TableBits);
             Buffer.BlockCopy(PolyDpcmMixer.MoveTable, 0, code, TableMove, 256);
-            PolyDpcmMixer.VolumeTable.CopyTo(code, TableVolume);
+            PolyDpcmMixer.GetVolumeTable(numVoices).CopyTo(code, TableVolume);
+            Array.Fill(code, (byte)PolyDpcmMixer.GetSampleSilence(numVoices), TableSilence, 256);
 
             var prg = new byte[numBanks * BankSize];
             info.CopyTo(prg, 0);

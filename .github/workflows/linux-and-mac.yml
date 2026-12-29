@@ -1,0 +1,38 @@
+# Builds the app on Windows, Linux and Mac, plays the demos on the three, and compares how they sound.
+# It runs with every release, or by hand : Actions > Linux and Mac > Run workflow.
+name: Linux and Mac
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, project: FamiStudio }
+          - { os: ubuntu-latest, project: FamiStudio.Linux }
+          - { os: macos-latest, project: FamiStudio.Mac }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet build "FamiStudio/${{ matrix.project }}.csproj" -c Release -v q -nologo -o out
+      - run: bash "DreamUpdate/tests/Linux and Mac/play.sh" out wavs
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.os }}", path: wavs, retention-days: 7 }
+  compare:
+    needs: play
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: all }
+      - run: pip install numpy
+      - run: python "DreamUpdate/tests/Linux and Mac/compare.py" all/windows-latest all/ubuntu-latest all/macos-latest

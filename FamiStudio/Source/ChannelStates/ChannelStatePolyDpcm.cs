@@ -56,8 +56,11 @@ namespace FamiStudio
     // The DPCM channel of the project, when it shares the real one with the wave voices.
     public class ChannelStatePolyDpcmSample : ChannelState
     {
-        public ChannelStatePolyDpcmSample(IPlayerInterface player, int apuIdx, int channelType, int tuning, bool pal) : base(player, apuIdx, channelType, tuning, pal)
+        private readonly int numVoices; // The wave voices, they decide how much room there is for the sample.
+
+        public ChannelStatePolyDpcmSample(IPlayerInterface player, int apuIdx, int channelType, int tuning, bool pal, int numWaveVoices) : base(player, apuIdx, channelType, tuning, pal)
         {
+            numVoices = numWaveVoices;
         }
 
         public override void UpdateAPU()
@@ -69,7 +72,7 @@ namespace FamiStudio
             else if (note.IsMusical && noteTriggered)
             {
                 var mapping = note.Instrument?.GetDPCMMapping(note.Value);
-                NesApu.PolyDpcmStartSample(apuIdx, mapping?.Sample?.GetPolyDpcmData(mapping.Pitch, palPlayback, mapping.Loop), mapping != null && mapping.Loop);
+                NesApu.PolyDpcmStartSample(apuIdx, mapping?.Sample?.GetPolyDpcmData(mapping.Pitch, palPlayback, mapping.Loop, numVoices), mapping != null && mapping.Loop);
             }
 
             base.UpdateAPU();

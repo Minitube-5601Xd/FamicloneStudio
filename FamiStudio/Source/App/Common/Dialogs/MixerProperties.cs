@@ -16,6 +16,8 @@ namespace FamiStudio
         private int[] chipGridIndices = new int[ExpansionType.Count];
         private int copyAppSettingsIndex = -1;
         private int resetDefaultIndex = -1;
+        private int realVolumesIndex = -1;
+        private int enabledMask;
 
         private bool changed = false;
         public bool Changed => changed;
@@ -38,12 +40,16 @@ namespace FamiStudio
         // Tooltips
         private LocalizedString GlobalGridTooltip;
         private LocalizedString ExpansionGridTooltip;
+        private LocalizedString RealVolumesLabel;
+        private LocalizedString RealVolumesTooltip;
 
         #endregion
 
         public MixerProperties(PropertyPage page, Project proj, int expansionMask = -1)
         {
             Localization.Localize(this);
+
+            enabledMask = expansionMask;
 
             props = page;
             project = proj;
@@ -154,6 +160,7 @@ namespace FamiStudio
             if (projectSettings)
                 copyAppSettingsIndex = props.AddButton(null, ResetToAppSettingsLabel);
             resetDefaultIndex = props.AddButton(null, ResetToDefaultsLabel);
+            realVolumesIndex = props.AddButton(null, RealVolumesLabel, RealVolumesTooltip);
 
             page.AddLabel(null, NoteMessageLabel, true);
 
@@ -181,6 +188,8 @@ namespace FamiStudio
         public void SetExpansionMask(int expansionMask)
         {
             Debug.Assert(project != null);
+
+            enabledMask = expansionMask;
 
             for (var i = 1; i < ExpansionType.LocalizedChipNames.Length; i++)
             {
@@ -222,6 +231,27 @@ namespace FamiStudio
             }
         }
 
+        // FamicloneStudio : only the volumes, and only of the chips that were measured.
+        private void LoadRealVolumes()
+        {
+            for (var i = 0; i < ExpansionType.LocalizedChipNames.Length; i++)
+            {
+                if (!ExpansionMixer.RealCartridgeVolumesDb.TryGetValue(i, out var volumeDb))
+                    continue;
+
+                if (project != null)
+                {
+                    if ((ExpansionType.GetMaskFromValue(i) & enabledMask) == 0)
+                        continue;
+
+                    props.SetPropertyValue(chipOverrideIndices[i], true);
+                    props.SetPropertyEnabled(chipGridIndices[i], true);
+                }
+
+                props.SetPropertyValue(chipGridIndices[i], 0, 1, (int)Math.Round(volumeDb * 10));
+            }
+        }
+
         private void Props_PropertyClicked(PropertyPage props, ClickType click, int propIdx, int rowIdx, int colIdx)
         {
             if (propIdx == resetDefaultIndex)
@@ -231,6 +261,10 @@ namespace FamiStudio
             else if (propIdx == copyAppSettingsIndex)
             {
                 LoadSettings(Settings.GlobalVolumeDb, Settings.BassCutoffHz, Settings.ExpansionMixerSettings);
+            }
+            else if (propIdx == realVolumesIndex)
+            {
+                LoadRealVolumes();
             }
 
             changed = true;

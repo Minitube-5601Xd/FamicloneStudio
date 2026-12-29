@@ -1,6 +1,6 @@
 # How to use the new chips
 
-For FamicloneStudio 1.7.0.
+For FamicloneStudio 1.7.1.
 
 ## Turn on a chip
 
@@ -20,18 +20,28 @@ Chips that play samples: all the others, the PCM channel of the VT02 and the one
 
 The same instrument works in all the sample channels, so you can move a drum from one chip to another and hear the difference.
 
-## DPCM polyphony: chords without any chip (new in 1.7.0)
+## DPCM polyphony: chords without any chip
 
-The program of the NES mixes 3 voices and your samples, and plays all of it through the DPCM channel. Every NES can do it, no cartridge chip needed.
+The program of the NES mixes up to 6 voices and your samples, and plays all of it through the DPCM channel. Any NES can do it, no cartridge chip needed.
 
-1. In "Expansions", tick DPCM Polyphony. You get 3 channels: Poly 1, 2 and 3.
+1. In the project properties, first page, choose how many voices you want in "DPCM Polyphony". You get that many channels: Poly 1, Poly 2...
 2. Make an instrument for it with the + of the instruments, and pick or draw its wave, like in the FDS. It can have up to 16 waves, one after another, for a sound that changes.
 3. The DPCM channel still plays your drums, in the same mix.
-4. To hear it on a real NES or an emulator: export, "NES ROM". It has to be the only expansion of the song.
+4. To hear it on a real NES or an emulator: export, "NES ROM". For that it can't share the song with any expansion chip.
 
-It sounds a little rough, so give it things that like that: distorted guitars, organs, basses, brass. For a clean melody, use the squares and the triangle, they stay free. High and quiet notes are its weak point.
+How many voices? They all share the same DAC, so each one you add makes the others quieter. Against a single voice, each one is 3.6 dB down with 2, 6 dB with 3, 8.1 with 4, 10.3 with 5 and 11.2 with 6. The hiss stays, so 1 to 3 is the sweet spot, and 6 is for big chords that don't mind some dirt.
+
+It sounds a little rough, so give it things that like that: distorted guitars, organs, basses, brass. For a clean melody use the squares and the triangle, they stay free. High and quiet notes are its weak point.
 
 In the ROM, left and right change the song, A or Start begin it again, and the other buttons change the colors.
+
+## Hear it on every chip
+
+Not sure which chip fits your sample? Right-click it, "Hear It on Every Chip...", and click them one by one. What you hear is what your song would play, with the options of your project. The number on the right is how much space the sample takes in that chip. If you like one, turn it on in "Expansions", or save it as a WAV with the button.
+
+Want numbers? Press "Compare them all". Each chip gets a score, 100% would be your original sample, and the best ones go first. It compares what you would hear, moment by moment, in each range of the sound. Volume and a small delay don't count. The speech chips lose with drums, that's normal, they only understand voices. A low score isn't bad, sometimes the dirty one is the good one.
+
+"Save them all as WAV" makes a folder with every version, named with its place and its score.
 
 ## Make a voice from text
 
@@ -41,15 +51,15 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 
 | You want | Try | Why |
 |---|---|---|
-| Clean samples | VT02 PCM, MMC5 PCM, DRIPGAME, MSM6585 | 8 bits, or ADPCM at up to 32 kHz |
-| Chords with samples | VT369 | 4 voices, each one with its volume |
+| Clean samples | MXM-1, VT02 PCM, MMC5 PCM, DRIPGAME, MSM6585 | 8 bits, or ADPCM at up to 32 kHz |
+| Chords with samples | MXM-1, VT369 | 8 voices with echo, or 4. Each one with its volume |
 | Drums | VT32, or the DPCM as 7-bit PCM | 2 channels: kick and snare in one, cymbals in the other |
-| Two guitars, or a sample with fades | DRIPGAME, VT369 | The only sample chips where the volume track and the volume envelopes work |
+| Two guitars, or a sample with fades | DRIPGAME, VT369, MXM-1 | The only sample chips where the volume track and the volume envelopes work |
 | Crunchy samples | 3-bit ADPCM, uPD7756C, WR550400 | Few bits and low speeds |
 | Dark, old and with hiss | UM5100 | 1 bit per sample, like the DPCM, but its steps change size |
-| Shouts, dirty and loud | 4-bit DAC (City Fighter IV) | 16 uneven levels |
+| Horrible, muffled shouts | 4-bit DAC (City Fighter IV) | 16 uneven levels |
 | A robot | Asder PC-95, LPC-D6, TMS5220, M50805 | They don't play samples. They make a voice from scratch |
-| Chords on a plain NES | DPCM polyphony | 3 voices and samples, no chip |
+| Chords on a plain NES | DPCM polyphony | Up to 6 voices and samples, no chip |
 | FM | YM2413 | 9 channels, or 6 and 5 drums |
 
 ## Tips for the speech chips
@@ -59,7 +69,7 @@ Click the + of "Samples" and pick "Make a Voice from Text...". Write something, 
 - Asder PC-95: the clearest one in our tests, by very little. A long sample can take 2 or 3 seconds to convert. Its voice starts 43 ms after the note, like the real chip.
 - LPC-D6 (TSP50C04): the child of the TMS5220. More detail and a rounder voice. In our measurements it's a bit closer to the original than the TMS5220 and the M50805.
 - TMS5220: relative of the Speak & Spell. The classic robot.
-- M50805: the roughest one. In Project properties you can pick the sound of its cartridge, louder and distorted, or the chip alone.
+- M50805: the loud and obnoxious one, a robot that screams at you. In Project properties you can pick the sound of its cartridge, louder and distorted, or the chip alone.
 
 ## Like the real machine, or easy to mix?
 
@@ -92,6 +102,7 @@ Some options let you choose. None of them is needed to make music.
 - Don't play the same sample on the 2A03 PCM and the MMC5 PCM at the same time. In a real Famicom they would almost cancel out.
 - In a ROM or an NSF, PCM has a slight buzz. The processor has to stop sending samples in every frame to play the rest of the song.
 - If something is too loud or too quiet, use the mixer: the icon with 3 sliders next to the name of the project. For some chips nobody knows the real loudness.
+- For the expansions of real cartridges (VRC6, VRC7, FDS, MMC5, 5B), the mixer has a button: "Volumes of real cartridges". It puts them as loud as people measured them. Inside of a project it only changes that project.
 - Projects with new chips only open in FamicloneStudio (before, Dream Update), and in this version or a newer one.
 - If you save a project as text, the samples stay only as DPCM. It's how FamiStudio does it. Save it as .fms to keep them clean.
 

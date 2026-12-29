@@ -402,7 +402,7 @@ namespace FamiStudio
                 {
                     var regViewer = registerViewers[i];
 
-                    foreach (var row in regViewer.RegisterRows)
+                    foreach (var row in regViewer.GetRegisterRows(project))
                     {
                         if (row.GetValue == null && row.CustomDraw == null)
                         {
@@ -431,7 +431,7 @@ namespace FamiStudio
                     c.DrawLine(0, y, contentSizeX - 4, y, Theme.LightGreyColor2);
                     y += 2;
 
-                    foreach (var row in regViewer.RegisterRows)
+                    foreach (var row in regViewer.GetRegisterRows(project))
                     {
                         var regSizeY = row.CustomHeight > 0 ? row.CustomHeight : 10;
 

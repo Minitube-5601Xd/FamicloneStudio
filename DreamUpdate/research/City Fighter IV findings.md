@@ -52,6 +52,13 @@ We read the source of 3 of them:
 
 puNES is good. We found its filter after we measured ours, and both are close, so it's one more clue that the capacitor is right. What FamiStudio adds is the uneven levels and the shape of a real capacitor.
 
+## Photos of the original board (new in 1.7.1)
+
+- The colours of the resistors can be read: R1 510, R2 1 k, R3 2 k, R4 3.9 k and R5 1 k. The same as in the drawing, so the 16 levels of the app are right.
+- There is one more in the back, 10 k, between the 2 audio pins of the cartridge.
+- The logic chip is an AMI 18CV8PC-25.
+- The value of the capacitor can't be seen in any of the photos. In the app it's still the one that I measured in the recording.
+
 ## What isn't known
 
 The exact capacitor. Someone with the cartridge could measure it in a minute.

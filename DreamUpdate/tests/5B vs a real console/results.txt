@@ -1,0 +1,17 @@
+Sunsoft 5B : the app against a recording of a real cartridge.
+rainwarrior's 5b_test (swap_tests.zip, http://rainwarrior.ca/projects/nes/swap_tests.zip), the same register writes on both sides. 28 December 2026.
+
+                          real console              app
+Pitch of the tone         440.395 Hz                440.397 Hz (0.01 cents)
+Harmonics                 the same, up to the treble filter of each one
+Speed of the envelope     249.69 and 124.84 Hz      the same
+Spectrum of the noise     within 1 dB
+One step of volume        about 3.3 dB              3 dB. At the softest volumes it adds up to 2.5 dB
+The last step (14 to 15)  2.5 dB                    3 dB
+Slow envelope             2.1 dB per step           2.0 dB per step
+
+The difference is the amplifier of the 5B : it squashes the loudest sounds a bit. rainwarrior studied it in 2018 (https://nesdev.nes.science/f2/t17745.xhtml),
+and says that it's subtle and that the music of Gimmick! doesn't get there. The app doesn't imitate it.
+
+How : build Real5B.csproj with the app, give it 5b_test.s, and compare.py with the WAV and the FLAC.
+The recording is rainwarrior's, so it isn't here.

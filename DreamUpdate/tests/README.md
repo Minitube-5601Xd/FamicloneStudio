@@ -6,7 +6,7 @@ The results, explained: [ACCURACY.md](../ACCURACY.md).
 |---|---|
 | `App tests` | Runs the code of the real app: tuning, drums, encoders, every new chip, saving and loading, registers, channel limits. Also makes the demos and takes pictures of the UI |
 | `App tests/scripts` | How to build and run all of them, see below |
-| `App tests/results of 1.7.0`, `1.6.1`, `1.6.0` and `1.5.4` | What every test wrote with each version |
+| `App tests/results of 1.7.1`, `1.7.0`, `1.6.1`, `1.6.0` and `1.5.4` | What every test wrote with each version |
 | `App tests/n163 channels.nsf` | 3 songs with 4, 1 and 8 channels of the N163, to test the NSF import. `mkn163.py` makes it |
 | `DPCM polyphony in a ROM` | Plays the ROM of the app in the emulator Mesen 2, and compares every byte of the DPCM channel with the app. It has its own README |
 | `YM2413 vs Nuked-OPLL` | Plays the same register writes on FamiStudio and on Nuked-OPLL and compares the sound. `exact comparison` is the one of 1.6.1: sample by sample, 0 different |
@@ -15,6 +15,12 @@ The results, explained: [ACCURACY.md](../ACCURACY.md).
 | `VT369 vs real consoles` | Speed and filter of the samples in recordings of MiWi and Reactor consoles. `results.txt` has the numbers |
 | `3-bit ADPCM vs a real console` | The decoder tested with the sounds of a cartridge (`results NJ033.txt`), and a recording of a console: speed and filter |
 | `WR550400 and WR550402 vs the real chips` | Rebuilds the memory of both chips from the captures of their pins, decodes the 16 voices and compares them with the recordings |
+| `MXM-1 vs its emulator` | 156 cases and the whole filter against the documented emulator. `rt.sh mxm1` runs it |
+| `Sound test ROM for real consoles` | A ROM with 100 known sounds, and a script that reads a recording and says what the console does differently. It has its own README |
+| `Expansion levels vs real cartridges` | How loud the VRC6, VRC7, FDS, MMC5, N163 and 5B are next to the 2A03, against the survey of the NESdev forum. `results.txt` has the numbers |
+| `5B vs a real console` | Plays the register writes of rainwarrior's test on the app, and compares it with his recording |
+| `3-bit ADPCM vs a real program` | Finds our decoder in the dump of a MiWi 2 and compares every case: `python -I check.py dump.bin` |
+| `Linux and Mac` | GitHub's computers build the app on the three systems and compare how it sounds |
 | `Other recordings (1.5.1)` | Speed, pauses and filter of real consoles and cartridges: VT369, VT32, uPD7756C, uPD7755C, MSM6585, and a second M50805. `results.txt` has the numbers |
 | `Manuals and recordings (1.5.2)` | The filter of the MSM6585 from OKI's graph (`okifilter.py`), the LPC-D6 format from the manual of Texas Instruments (`d6.py`), and the notes and drums of the TV Pump Active (`heldnotes.py`, `drums.py`) |
 | `M50805 cartridge circuit` | The complete simulation of the circuit, against a recording of a cartridge: `bash run.sh` (10 seconds) |
@@ -41,12 +47,14 @@ Build FamiStudio (Release) first. The comparisons need Python 3 with numpy, and 
 - The tests of 1.6.0: `stereo0` to `2`, `stereospeed`, `onechip0` to `3`, `manysongs`, `nsfsongs0` to `2`, `saveinst`, `regrows`, `nsfdmc`, `playstop0`, and `update "<answer of GitHub>.json"`. `ui160 <song.fms> <songs.nsf>` stretches notes and takes pictures, no window is shown
 - `d6 "<d6 messages.bin>"`: the LPC-D6. `vt32rom "<samples.bin>"`: the ADPCM of a Lexibook. The scripts of their folders make both files.
 - The tests of 1.7.0: `poly` (DPCM polyphony), `polyrom [song.fms]` and `polysongs` (its ROM), `console` (famiclone sounds), `updlevel` and `asderboard` (the options of those chips). `ui170` takes the pictures
+- The tests of 1.7.1: `onchips` (your sample on every chip), `closeness` (its score), `mxm1`, `vt369mix` and `polyvoices`
 - The easy way for all of them is in `App tests/scripts`: `build.sh` makes the app and the tests in a temporary folder, `all.sh "results of 1.7.0"` runs the old tests, 4 at a time, and says what changed, and `rt.sh <mode>` runs one
 - The robot: `fuzzall.sh <first seed> <seconds> [at] [view]` uses the app at random, 4 songs at a time, and looks for crashes, for undos that don't bring back everything, and for songs that change when they are saved. With `build.sh debug` first, it also runs the checks inside of the app. No window is shown
 - `same <song>`: does it sound the same every time it's played? `stereotnd <song>` and `polystereo`: is the exported stereo the one of the app? `integrity <folder>`: are the songs healthy inside? `allchips <song.fms>` makes a song with 84 channels
 - `recover1` to `3`: the app is killed with changes that aren't saved, and has to offer them back. `lockedfile`: saving and exporting over a file that is open. `selectionmenu`: the menu that crashed
 - `slow <song>`: how long the usual things take in that song. With `SAMPLES=1`, how long each chip takes to convert its samples. `encoders.sh <name>`: what every converter gives with the sounds of all the demos, to compare 2 versions of the app
 - To run the tests from another folder, put the path of the project in the variable `FAMICLONE_ROOT`
+- The scripts work in the temporary folder. If something cleans it while they run, put another one in the variable `FAMICLONE_WORK`
 - The tests use a copy of your settings, in `App tests/out/settings`. The app takes that folder from the variable `FAMICLONESTUDIO_SETTINGS`.
 - `um "<full path>/ROM3.BIN"`: the UM5100. Then `python reference.py` in `UM5100 vs its voice ROM`
 - `v154`: the Asder, DRIPGAME, 20,000 mixes of chips, and the command line. `voice`: voices from text. `speed`: how much processor each chip needs. `ranges`: the lowest and highest note of each demo

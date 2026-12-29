@@ -265,6 +265,7 @@ namespace FamiStudio
             var upd7756Balance = project.UsesUpd7756Expansion && project.Upd7756CartridgeLevel ? Upd7756Apu.CartridgeLevelDb : 0.0f;
 
             NesApu.SetConsoleSound(apuIndex, project.ConsoleSound);
+            NesApu.SetPolyDpcmVoices(apuIndex, project.PolyDpcmVoices);
 
             NesApu.InitAndReset(
                 apuIndex, 
@@ -294,6 +295,7 @@ namespace FamiStudio
             NesApu.GetUpd7756Apu(apuIndex)?.SetCartridgeLevel(project.Upd7756CartridgeLevel);
             NesApu.GetM50805Apu(apuIndex)?.SetCircuit(project.M50805Circuit);
             NesApu.GetAsderApu(apuIndex)?.SetBoardEnabled(project.AsderBoard);
+            NesApu.GetMxm1Apu(apuIndex)?.SetEcho(project.Mxm1Echo, project.Mxm1EchoTime);
             NesApu.GetMsm6585Apu(apuIndex)?.SetFilterEnabled(project.Msm6585Filter);
             NesApu.GetWr550400Apu(apuIndex)?.SetRate(project.Wr550400Rate);
 
@@ -600,7 +602,7 @@ namespace FamiStudio
         private int  wr550400Rate;
         private int  cf4DacRate;
         private int  dripGameRate;
-        private bool usesPolyDpcm;
+        private int  polyDpcmVoices; // 0 without polyphony.
 
         private ChannelState CreateChannelState(int apuIdx, int channelType, int expNumChannels, int tuning, bool pal)
         {
@@ -614,7 +616,7 @@ namespace FamiStudio
                 case ChannelType.Noise:
                     return new ChannelStateNoise(this, apuIdx, channelType, tuning, pal);
                 case ChannelType.Dpcm:
-                    return usesPolyDpcm ? new ChannelStatePolyDpcmSample(this, apuIdx, channelType, tuning, pal) : new ChannelStateDpcm(this, apuIdx, channelType, tuning, pal);
+                    return polyDpcmVoices > 0 ? new ChannelStatePolyDpcmSample(this, apuIdx, channelType, tuning, pal, polyDpcmVoices) : new ChannelStateDpcm(this, apuIdx, channelType, tuning, pal);
                 case ChannelType.Vrc6Square1:
                 case ChannelType.Vrc6Square2:
                     return new ChannelStateVrc6Square(this, apuIdx, channelType, tuning, pal);
@@ -688,11 +690,16 @@ namespace FamiStudio
                 case ChannelType.PolyDpcm1:
                 case ChannelType.PolyDpcm2:
                 case ChannelType.PolyDpcm3:
+                case ChannelType.PolyDpcm4:
+                case ChannelType.PolyDpcm5:
+                case ChannelType.PolyDpcm6:
                     return new ChannelStatePolyDpcm(this, apuIdx, channelType, tuning, pal);
             }
 
             if (ChannelType.IsYm2413FmChannel(channelType))
                 return new ChannelStateYm2413Fm(this, apuIdx, channelType, tuning, pal);
+            if (ChannelType.IsMxm1Channel(channelType))
+                return new ChannelStateMxm1(this, apuIdx, channelType, tuning, pal);
             if (ChannelType.IsYm2413DrumChannel(channelType))
                 return new ChannelStateYm2413Drum(this, apuIdx, channelType, tuning, pal);
             if (ChannelType.IsAdpcmChannel(channelType))
@@ -728,7 +735,7 @@ namespace FamiStudio
                     continue;
 
                 // All the voices of these chips use the same data.
-                var type = channel.IsVt369Channel ? ChannelType.Vt369Adpcm1 : channel.IsDripGameChannel ? ChannelType.DripGamePcm1 : channel.Type;
+                var type = channel.IsVt369Channel ? ChannelType.Vt369Adpcm1 : channel.IsDripGameChannel ? ChannelType.DripGamePcm1 : channel.IsMxm1Channel ? ChannelType.Mxm1Pcm1 : channel.Type;
 
                 foreach (var pattern in channel.Patterns)
                 {
@@ -744,12 +751,22 @@ namespace FamiStudio
             return samples;
         }
 
+        // The same, for a sample that isn't in a song. The project has the options of the chip.
+        public object ConvertSample(Project project, int channelType, DPCMSample sample, int pitch)
+        {
+            LoadChipOptions(project);
+            return GetChipSample(channelType, sample, pitch, false, out _);
+        }
+
         // The sample in the format of a chip. "param" is the other thing that the chip needs to play it, usually its speed. Null if there is
         // nothing to play. This is the only place that knows how each chip gets its data.
         public object GetChipSample(int channelType, DPCMSample sample, int pitch, bool loop, out int param)
         {
             var pal = palPlayback;
             param = 0;
+
+            if (ChannelType.IsMxm1Channel(channelType))
+                return sample.GetMxm1Data(pitch, pal, channelType - ChannelType.Mxm1Pcm1, loop, out param);
 
             switch (channelType)
             {
@@ -852,7 +869,7 @@ namespace FamiStudio
             wr550400Rate  = project.Wr550400Rate;
             cf4DacRate    = project.Cf4DacRate;
             dripGameRate  = project.DripGameRate;
-            usesPolyDpcm  = project.UsesPolyDpcmExpansion;
+            polyDpcmVoices = project.UsesPolyDpcmExpansion ? project.PolyDpcmVoices : 0;
         }
 
         protected ChannelState[] CreateChannelStates(Project project, int apuIdx, int tuning, bool pal, int expNumChannels)

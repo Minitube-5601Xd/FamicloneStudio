@@ -1,0 +1,30 @@
+##### closeness
+                                       voice    kick   snare     hat   chord
+  NES DPCM                                30      75      48      45      73
+  NES PCM                                 89      82      78      68      91
+  DPCM polyphony                          48      26      30      21      43
+  Nintendo MMC5                           94      87      88      93      93
+  V.R. Technology VT02                    90      86      89      94      92
+  V.R. Technology VT32                    91      87      63      71      93
+  V.R. Technology VT369                   65      84      39      48      85
+  DRIPGAME (homebrew)                     89      87      59      67      93
+  MXM-1 (Former Dawn)                     94      87      89      92      93
+  4-bit DAC (City Fighter IV)             56      37      21      14      61
+  NEC �PD7755C / 7756C                    88      88      65      73      92
+  OKI MSM6585                             94      87      81      86      93
+  WR550400 / WR550402                     49      79      28      35      69
+  3-bit ADPCM (Taikee TK-8007)            59      85      37      48      79
+  UMC UM5100                              66      40      34      38      64
+  TI TSP50C04 (LPC-D6)                    66      36      36      44      70
+  TI TMS5220 (LPC-PE)                     49      23      36      49      56
+  Asder PC-95                             69      62      27      31      79
+  Mitsubishi M50805                       60      11      33      40      53
+  the original itself                    100     100     100     100     100
+  half the volume                        100     100     100     100     100
+  40 ms late                              99     100     100     100     100
+  upside down                            100     100     100     100     100
+  backwards                               27      19      31      46      52
+  noise                                   14       2      47      56       9
+  silence                                  0       0       0       0       0
+  time of the score : 12 ms each
+      (8315 ms)

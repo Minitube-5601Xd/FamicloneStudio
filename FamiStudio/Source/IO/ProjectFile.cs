@@ -92,7 +92,9 @@ namespace FamiStudio
             // Always the oldest format that has everything the project uses : the official one if it
             // doesn't use anything from FamiStudio: Dream Update.
             version =
-                project.UsesPolyDpcmExpansion || project.ConsoleSound != ConsoleSoundType.Original || (project.UsesUpd7756Expansion && project.Upd7756CartridgeLevel) || (project.UsesAsderExpansion && project.AsderBoard) ? Project.DreamUpdateVersion :
+                project.UsesMxm1Expansion ? Project.DreamUpdateVersion :
+                (project.UsesPolyDpcmExpansion && project.PolyDpcmVoices != PolyDpcmMixer.DefaultVoices) || (project.UsesVt369Expansion && project.Vt369Mix == Vt369Apu.Mix16BitsX2) ? Project.DreamUpdate11Version :
+                project.UsesPolyDpcmExpansion || project.ConsoleSound != ConsoleSoundType.Original || (project.UsesUpd7756Expansion && project.Upd7756CartridgeLevel) || (project.UsesAsderExpansion && project.AsderBoard) ? Project.DreamUpdate10Version :
                 project.UsesUm5100Expansion || project.UsesTsp50C04Expansion ? Project.DreamUpdate9Version :
                 project.UsesAsderExpansion || project.UsesDripGameExpansion ? Project.DreamUpdate8Version :
                 project.UsesCf4DacExpansion || project.UsesTms5220Expansion ? Project.DreamUpdate7Version :

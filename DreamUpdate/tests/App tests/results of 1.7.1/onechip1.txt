@@ -1,0 +1,11 @@
+##### onechip1
+  4-bit DAC (City Fighter IV) and TMS5220 demo : 7 channels alone, 0 different (max 0)
+0,84 s with all the chips, 0,15 s now ms)
+0,62 s with all the chips, 0,26 s now ms)
+  7-bit PCM demo : 5 channels alone, 0 different (max 0)
+0,17 s with all the chips, 0,13 s now ms)
+  UM5100 demo : 6 channels alone, 0 different (max 0)
+0,78 s with all the chips, 0,09 s now ms)
+  YM2413 demo : 19 channels alone, 0 different (max 0)
+4,27 s with all the chips, 2,25 s now ms)
+      (10077 ms)

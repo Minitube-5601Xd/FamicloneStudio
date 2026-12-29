@@ -14,14 +14,18 @@ namespace FamiStudio
     // This class emulates that result : the ADPCM decoder, the volumes, the way that the driver
     // adds the voices and the sample rate. It doesn't emulate the sound CPU itself.
     //
-    // - Mixing : it is done by the program of the sound CPU, so it depends on the game. Two are known :
+    // - Mixing : it is done by the program of the sound CPU, so it depends on the game. Three are known :
     //     - Zuma : adds the high bytes of the 4 voices and clips the sum to 8 bits.
     //     - The Thumbs Up 240-in-1 mini arcade : adds the 16-bit values with the adder of the chip, doubles
     //       the sum, clips it, and only writes the high byte to the DACs. The low byte that it writes is
     //       the last byte of ADPCM that it read, by accident.
     //   In both, a voice that ends or stops leaves its last value in the sum, and a sample that loops
-    //   repeats its last value once and doesn't reset the decoder. The third option is not from a game : all
-    //   the 16 bits, as the emulators do.
+    //   repeats its last value once and doesn't reset the decoder.
+    //     - The most common : 174 sound programs in the dump "240in1ar", another 240-in-1. Adds the 16-bit
+    //       values with the CPU, doubles the sum, clips it to 16 bits and writes both bytes to the DACs. In 114
+    //       of them, a voice that ends or stops goes back to silence, and that is what is done here. The other
+    //       60 leave its last value. A sample that loops is silent for one tick.
+    //   The fourth option is not from a game : the sum of 16 bits without doubling it, as the emulators do.
     //
     // - Rate : a timer divides the 10.738636 MHz clock of the sound CPU. Each game sets it once : 1342
     //   (8002 Hz, Zuma) is the most common, others use 976 (11003 Hz, the 240-in-1), 768 (13983 Hz) or
@@ -54,7 +58,8 @@ namespace FamiStudio
         public const int Mix16Bits   = 0;
         public const int Mix8Bits    = 1;
         public const int Mix8BitsX2  = 2;
-        public const int NumMixes    = 3;
+        public const int Mix16BitsX2 = 3;
+        public const int NumMixes    = 4;
         public const int DefaultMix  = Mix8Bits;
 
         public static double GetSampleRate(int rateIdx, bool pal) => (double)(pal ? MasterClockPAL : MasterClockNTSC) / TimerDividers[rateIdx];
@@ -155,7 +160,7 @@ namespace FamiStudio
 
                 if (!Active)
                 {
-                    if (mix == Mix16Bits)
+                    if (mix == Mix16Bits || mix == Mix16BitsX2)
                         Output = 0;
                     return;
                 }
@@ -181,6 +186,8 @@ namespace FamiStudio
                             // The driver uses this whole tick to go back to the start.
                             Active = Loop;
                             Position = 0;
+                            if (mix == Mix16BitsX2)
+                                Output = 0;
                         }
 
                         if (!Loop || mix != Mix16Bits)
@@ -316,6 +323,7 @@ namespace FamiStudio
             {
                 case Mix8Bits:   return sum > 127 ? 0x7fff : Math.Max(sum, -128) * 256;
                 case Mix8BitsX2: return Utils.Clamp((short)sum >> 7, -128, 127) * 256 | low; // The adder has 16 bits, and wraps in MAME and YukiNES.
+                case Mix16BitsX2: return Utils.Clamp(sum * 2, short.MinValue, short.MaxValue);
                 default:         return Utils.Clamp(sum, short.MinValue, short.MaxValue);
             }
         }

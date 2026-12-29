@@ -63,6 +63,7 @@ partial class Program
                 case "vt32":     Vt32(); break;
                 case "vt369rates": Vt369Rates(); break;
                 case "vt369mix": Vt369Drivers(); break;
+                case "onchips": OnChips(); break;
                 case "m50805":   M50805(); break;
                 case "m5conv":   Convert50805(); break;
                 case "preview":  Preview(); break;
@@ -109,9 +110,13 @@ partial class Program
                 case "fuzz":     Fuzz(args[1], args.Length > 2 ? int.Parse(args[2]) : 1, args.Length > 3 ? int.Parse(args[3]) : 40, args.Length > 4 ? args[4] : null); break;
                 case "updlevel": UpdLevel(); break;
                 case "asderboard": AsderBoardTest(); break;
+                case "mxm1":     Mxm1Test(); break;
+                case "closeness": Closeness(null); break;
                 case "polydbg":  PolyDebug(); break;
                 case "polyrom":  PolyRom(args.Length > 1 ? args[1] : null); return 0;
                 case "polysongs": PolySongs(); return 0;
+                case "polyvoices": PolyVoices(); break;
+                case "polyheavy": PolyHeavy(); return 0;
                 case "voice":    VoiceFromText(); break;
                 case "asder":    AsderApple(args.Length > 1 ? args[1] : null); break;
                 case "asdervoices": AsderVoices(args.Length > 1 ? int.Parse(args[1]) : 0, args.Length > 2 ? int.Parse(args[2]) : 1); break;
@@ -592,6 +597,7 @@ partial class Program
         unsafe void Shot(string name)
         {
             for (int i = 0; i < 40; i++) win.RunEventLoop(true);
+            if (Environment.GetEnvironmentVariable("NOTIP") != null && win.TopDialog != null) typeof(Dialog).GetField("tooltipTimer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(win.TopDialog, 0f); // Pictures without tooltips.
             var w = win.Width; var h = win.Height; g.BeginDrawFrame(new Rectangle(0, 0, w, h), true, Theme.DarkGreyColor2); c.Render(g); g.EndDrawFrame();
             var px = new byte[w * h * 4]; fixed (byte* p = px) GL.ReadPixels(0, 0, w, h, GL.Rgba, GL.UnsignedByte, new IntPtr(p));
             using (var bw = new BinaryWriter(File.Create(Path.Combine(dir, args[1] + name + ".rgba")))) { bw.Write(w); bw.Write(h); bw.Write(px); }
@@ -605,8 +611,17 @@ partial class Program
             Tab(1); for (int y = 0; y < 3; y++) { ((Container)Fld(ex, "mainContainer")).ScrollY = y * 950; Shot("registers" + y); } Tab(0);
             var s = fs.Project.Samples.FirstOrDefault(); if (s != null) { fs.StartEditDPCMSample(s); Shot("sample"); }
             var inst = fs.Project.Instruments.FirstOrDefault(i => i.HasAnyMappedSamples); if (inst != null) { fs.StartEditDPCMMapping(inst); Shot("mapping"); }
-            Call(ex, "EditProjectProperties"); Shot("project"); var d = win.TopDialog as MultiPropertyDialog; if (d != null) { Call(d, "SetSelectedTab", 1); Shot("expansion"); if (args.Length > 2) { var pg = d.GetPropertyPage(1); var grid = Fld(((System.Collections.IList)Fld(pg, "properties"))[0], "control") as Grid; foreach (var row in args[2].Split(',').Select(int.Parse)) { grid.ScrollToRow(row); var k = row - (int)Fld(grid, "scroll"); var rh = (int)Fld(grid, "rowHeight"); Call(grid, "OnPointerDown", new PointerEventArgs(PointerEventArgs.ButtonLeft, 8, k * rh + rh / 2)); Console.WriteLine($"  row {row} : {grid.GetData(row, 1)} {grid.GetData(row, 0)}, dialog {d.Top} + {d.Height}"); Shot("expansion_" + row); } } Call(d, "SetSelectedTab", 2); Shot("mixer"); Call(d, "SetSelectedTab", 3); Shot("engine"); } Close();
+            Call(ex, "EditProjectProperties"); Shot("project"); var d = win.TopDialog as MultiPropertyDialog; if (d != null) { Call(d, "SetSelectedTab", 1); Shot("expansion"); if (args.Length > 2) { var pg = d.GetPropertyPage(1); var grid = Fld(((System.Collections.IList)Fld(pg, "properties"))[0], "control") as Grid; foreach (var row in args[2].Split(',').Select(int.Parse)) { grid.ScrollToRow(row); var k = row - (int)Fld(grid, "scroll"); var rh = (int)Fld(grid, "rowHeight"); Call(grid, "OnPointerDown", new PointerEventArgs(PointerEventArgs.ButtonLeft, 8, k * rh + rh / 2)); Console.WriteLine($"  row {row} : {grid.GetData(row, 1)} {grid.GetData(row, 0)}, dialog {d.Top} + {d.Height}"); Shot("expansion_" + row); } } Call(d, "SetSelectedTab", 2); Shot("mixer"); { var pg = d.GetPropertyPage(2); var pr = (System.Collections.IList)Fld(pg, "properties"); var last = Enumerable.Range(0, pr.Count).Last(k => Fld(pr[k], "control") is Button); ((MulticastDelegate)Fld(pg, "PropertyClicked")).DynamicInvoke(pg, ClickType.Button, last, -1, -1); Shot("mixer2"); } Call(d, "SetSelectedTab", 3); Shot("engine"); } Close();
             { var vd = Activator.CreateInstance(Asm.GetType("FamiStudio.VoiceFromTextDialog"), win, TextToSpeech.GetVoiceNames()); Action<DialogResult> nothing = r => { }; Call(vd, "ShowDialogAsync", nothing); Shot("voice"); } Close();
+            if (s != null)
+            {
+                Call(ex, "HearSampleOnChips", s); Shot("onchips"); var od = win.TopDialog; var page = Fld(od, "propertyPage"); if (page == null) page = od.GetType().BaseType.GetField("propertyPage", BF).GetValue(od);
+                var grid = Fld(((System.Collections.IList)Fld(page, "properties"))[1], "control") as Grid; var rh = (int)Fld(grid, "rowHeight");
+                void Wait(Func<bool> done) { for (int k = 0; k < 6000 && !done(); k++) { od.Tick(0.016f); System.Threading.Thread.Sleep(5); } }
+                foreach (var row in new[] { 3, 7, 10 }) { Call(grid, "OnPointerDown", new PointerEventArgs(PointerEventArgs.ButtonLeft, 60, (row + 1) * rh + rh / 2)); Wait(() => Fld(od, "conversion") == null && Fld(od, "scoring") == null && (int)Fld(od, "clickedWay") < 0); Console.WriteLine($"  row {row} : {grid.GetData(row, 1)} {grid.GetData(row, 2)} {grid.GetData(row, 3)}, played {Fld(od, "playedWay")}"); }
+                var folder = Path.Combine(dir, "wavs"); if (Directory.Exists(folder)) Directory.Delete(folder, true); Directory.CreateDirectory(folder); od.GetType().GetField("saveFolder", BF).SetValue(od, folder); Call(od, "StartComparing"); Wait(() => !(bool)Fld(od, "comparing")); foreach (var f in Directory.GetFiles(folder, "*", SearchOption.AllDirectories)) Console.WriteLine($"  {Path.GetRelativePath(folder, f)}, {new FileInfo(f).Length / 1024} KB"); Directory.Delete(folder, true);
+                Shot("onchips2"); Close();
+            }
             { var ab = Activator.CreateInstance(Asm.GetType("FamiStudio.AboutDialog"), win); Call(ab, "ShowDialogAsync"); Shot("about"); foreach (var pg in new[] { 1, 2 }) { Call(Fld(ab, "dialog"), "SetSelectedTab", pg); Shot("about" + pg); } } Close();
         }
         catch (Exception e) { Console.WriteLine(e); }

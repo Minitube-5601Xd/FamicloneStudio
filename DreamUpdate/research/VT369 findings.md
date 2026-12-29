@@ -92,6 +92,32 @@ The emulators use a table of 256 values, copied from the chip's behaviour. All 2
 - 960,000 random samples against Furbtendulator's decoder, all 4 predictors and all 256 table values: 0 different.
 - 480,000 ticks of the 2 mixing programs, with random notes, volumes, stops and loops, against a version written line by line from their machine code: 0 different.
 
+## Another 240-in-1, with about 190 sound programs (new in 1.7.1)
+
+The dump `240in1ar.zip` has one file, `mw-106-2g.u3`: 128 MB, CRC C46D2CA9. It writes to $4162 (where the main CPU starts the sound CPU) 221 times, and most games bring their own copy of a sound program. Script: `tests/VT369 vs a real ROM/mixers.py`.
+
+| How it adds the 4 voices | Copies |
+|---|---|
+| 16 bits, x2, limited to 16 bits. Both bytes go to the DAC | 174 |
+| The same idea with other code, and the result in $1840-$1842 | 16 (14 + 2) |
+| No ADPCM: the CPU mixes 3 voices of bytes into a ring buffer at $1980 | 22 |
+
+The code of the 174: it flips the top bit of each voice, so they are never negative, adds them in 24 bits, shifts left once, and if the result doesn't fit it writes $7FFF or $8000. As a formula, clamp(2 x sum).
+
+- I ran those bytes of the ROM in a small 6502 with 100,000 random groups of 4 voices, 31,178 of them over the limit, against the formula: 0 different, in the 2 versions. Script: `run_mix.py`, same folder.
+- There are 2 versions. 114 copies write 0 in the 4 results at the start of each interrupt, so a voice that ends goes back to silence. The other 60 don't, and the last value stays there, like in Zuma and in the first 240-in-1.
+- A sample that loops: in the first version it is silent for 1 tick. The decoder isn't reset.
+- Before, the app had "16 bits" without the x2, as the emulators do, and no program of a game does that. That option stays for the old songs, and the new one is "16 bits, x2", with the rules of the 114.
+- Their timers: $FAC2 (1342 clocks, 8,002 Hz) 177 times, and $FC30 (976 clocks, 11,003 Hz) 20 times. In the other 58 places the value isn't a constant. They are the first two speeds of the app. The program of the ring buffer uses $FE41 (447 clocks, 24,024 Hz).
+- The programs read each ADPCM byte twice, until 2 reads agree. It must be to not catch the bus in the middle of a change. It doesn't change the sound.
+
+So of all the mixing programs seen until now, the most common one is this.
+
+## The new file of MAME, and one more video (new in 1.7.1)
+
+- `nes_vt369_vtunknown_soc.cpp` (MAME, in `VT32 research/MAME`, by David Haywood, BSD-3) agrees with the app: 4 voices, DACs of 16 bits, and the adder wraps. It lists the timer of several consoles: denv150 $FC30, tetrtin $FF18, lxcmcysp $FD00, rtvgc300 $FAC0, red5mam and dgun2593 $FAC2, nubsupmf $FD61. The app already has 1342, 976, 768 and 671.
+- [-mgGNaDQ1HE](https://www.youtube.com/watch?v=-mgGNaDQ1HE), a 240-in-1 in front of a camera. I looked for the 194,400 samples of the dump in its sound, at 11,003, 10,950, 11,050 and 8,002 Hz. The best match is 0.13 to 0.15, and by chance you get 0.10. So nothing.
+
 ## Not known
 
 - The speeds and the lack of a filter are confirmed with recordings, but the decoder was only checked with the dump. In 1.4.1 we looked for the speed of the chip in 17 videos of mini arcades and Lexibook consoles, and in 11 of them for the

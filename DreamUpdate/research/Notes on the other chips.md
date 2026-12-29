@@ -38,3 +38,22 @@ We looked in all of them for sound programs:
 | 240-in-1 | VT369 sound program |
 | Arcade Zone Legami | Almost the same as the mini arcade (99%) |
 | CyberArcade, Lexibook, LetsPlay, red console | Consoles of the VT family without sample sound |
+
+## More files and videos (new in 1.7.1)
+
+- Miracle Piano: only documents. The sounds are in the keyboard, not in the cartridge, and there is no public dump of its sample ROM. Without that there is nothing to emulate.
+- MSP50X33 and LH-2: patents and a data sheet of the grandchildren of the TMS5220. Good leads, but I haven't seen them in any NES cartridge.
+- The complete OKI book of 1994 has the same 10 pages about the MSM6585 that we already used.
+- `m50805serialrom.txt` is only the content of the ROM. There is no recording to go with it, so it can't settle the last bit of the multiplier of the M50805.
+- `TMS5220_FPGA` and `tms5220.cpp`: the FPGA project includes copies of the files of MAME, that the app is already compared with.
+- Videos: Z1b0M-MEAZ0 and JQAy6_ZLE3c were already our references for the MSM6585 and the uPD7756C. vVcsaHgMEHI is Former Dawn's hardware, see `Former Dawn MXM-1 research`. TDbhu6-lrrQ is a game of Moero!! Pro Yakyuu, and I haven't measured it.
+
+## The expansions of FamiStudio, against real cartridges (new in 1.7.1)
+
+FamiStudio already had these, and we had never checked them. The numbers and how to repeat them are in `tests/Expansion levels vs real cartridges` and `tests/5B vs a real console`.
+
+- Loudness: there is a [survey in the NESdev forum](https://nesdev.nes.science/f2/t17741.xhtml) where rainwarrior and James-F measured their cartridges. The FDS of the app is 4.9 dB too quiet, the 5B 1.8, and the VRC6 1.6 too loud. The VRC7, the MMC5 and the N163 are fine. The mixer has a button that sets the measured volumes.
+- N163: every cartridge has its own resistors, from 11 to 19.5 dB above a square. There is no single right number.
+- 5B: a [recording of a real one](http://rainwarrior.ca/projects/nes/swap_tests.zip) plays the same as the app: pitch, envelopes, noise. The only difference is its amplifier, that [squashes the loudest sounds](https://nesdev.nes.science/f2/t17745.xhtml) a little.
+- VRC7: its 15 instruments are the ones read from the chip.
+- The recordings of songs (Lagrange Point, Rolling Thunder) weren't compared note by note: without the dump of the game we can't know what they play.

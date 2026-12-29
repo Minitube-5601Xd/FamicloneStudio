@@ -63,6 +63,8 @@ namespace FamiStudio
 
                 if (project.UsesN163Expansion)
                     projectLine += GenerateAttribute("NumN163Channels", project.ExpansionNumN163Channels);
+                if (project.UsesPolyDpcmExpansion && project.PolyDpcmVoices != PolyDpcmMixer.DefaultVoices)
+                    projectLine += GenerateAttribute("PolyDpcmVoices", project.PolyDpcmVoices);
                 if (project.UsesVT02Expansion && project.Vt02PcmDma)
                     projectLine += GenerateAttribute("VT02PcmDma", project.Vt02PcmDma);
                 if (project.UsesVt32Expansion && project.Vt32Pcm)
@@ -95,6 +97,12 @@ namespace FamiStudio
 
                 if (project.UsesDripGameExpansion && project.DripGameRate != DripGameApu.DefaultRate)
                     projectLine += GenerateAttribute("DRIPGAMERate", project.DripGameRate);
+
+                if (project.UsesMxm1Expansion && project.Mxm1Echo != Mxm1Apu.DefaultEchoAmount)
+                    projectLine += GenerateAttribute("MXM1Echo", project.Mxm1Echo);
+
+                if (project.UsesMxm1Expansion && project.Mxm1EchoTime != Mxm1Apu.DefaultEchoTime)
+                    projectLine += GenerateAttribute("MXM1EchoTime", project.Mxm1EchoTime);
             }
 
             if (project.OverrideBassCutoffHz)
@@ -503,13 +511,17 @@ namespace FamiStudio
                                 if ((expansionMask & ExpansionType.N163Mask) != 0 && parameters.TryGetValue("NumN163Channels", out var numN163ChannelsStr))
                                     numN163Channels = int.Parse(numN163ChannelsStr);
 
-                                if (Channel.GetChannelCountForExpansionMask(expansionMask, numN163Channels) > Project.MaxChannels)
+                                var numPolyDpcmVoices = PolyDpcmMixer.DefaultVoices;
+                                if (parameters.TryGetValue("PolyDpcmVoices", out var numPolyDpcmVoicesStr))
+                                    numPolyDpcmVoices = Utils.Clamp(int.Parse(numPolyDpcmVoicesStr), 1, PolyDpcmMixer.MaxVoices);
+
+                                if (Channel.GetChannelCountForExpansionMask(expansionMask, new ChannelCounts(numN163Channels, numPolyDpcmVoices)) > Project.MaxChannels)
                                 {
                                     Log.LogMessage(LogSeverity.Error, $"Too many channels, the maximum is {Project.MaxChannels}.");
                                     return null;
                                 }
 
-                                project.SetExpansionAudioMask(expansionMask, numN163Channels);
+                                project.SetExpansionAudioMask(expansionMask, numN163Channels, true, numPolyDpcmVoices);
                                 if (parameters.TryGetValue("VT02PcmDma", out var vt02PcmDmaStr)) project.Vt02PcmDma = bool.Parse(vt02PcmDmaStr);
                                 if (parameters.TryGetValue("VT32Pcm", out var vt32PcmStr)) project.Vt32Pcm = bool.Parse(vt32PcmStr);
                                 if (parameters.TryGetValue("VT32Period", out var vt32PeriodStr)) project.Vt32Rate = Utils.GetClosestIndex(Vt32Apu.Periods, int.Parse(vt32PeriodStr));
@@ -527,6 +539,8 @@ namespace FamiStudio
                                 if (parameters.TryGetValue("CF4DACRate", out var cf4DacRateStr)) project.Cf4DacRate = int.Parse(cf4DacRateStr);
                                 if (parameters.TryGetValue("CF4DACFilter", out var cf4DacFilterStr)) project.Cf4DacFilter = bool.Parse(cf4DacFilterStr);
                                 if (parameters.TryGetValue("DRIPGAMERate", out var dripGameRateStr)) project.DripGameRate = int.Parse(dripGameRateStr);
+                                if (parameters.TryGetValue("MXM1Echo", out var mxm1EchoStr)) project.Mxm1Echo = int.Parse(mxm1EchoStr);
+                                if (parameters.TryGetValue("MXM1EchoTime", out var mxm1EchoTimeStr)) project.Mxm1EchoTime = int.Parse(mxm1EchoTimeStr);
 
                                 if (parameters.TryGetValue("GlobalBassCutoffHz", out var globalBassCutoffHzStr))
                                 {

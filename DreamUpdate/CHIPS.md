@@ -1,6 +1,6 @@
 # Every NES / Famicom sound chip we could find, and its status
 
-For FamicloneStudio 1.7.0. The notes of each chip are in [research](research). Checked against the [NESdev list of games with expansion audio](https://www.nesdev.org/wiki/List_of_games_with_expansion_audio),
+For FamicloneStudio 1.7.1. The notes of each chip are in [research](research). Checked against the [NESdev list of games with expansion audio](https://www.nesdev.org/wiki/List_of_games_with_expansion_audio),
 the wiki's "Expansion audio" category and searches for ADPCM, speech and sound chips. A chip that nobody has documented can still be missing.
 
 Accuracy means how close it is, or could be, to the real chip:
@@ -22,7 +22,7 @@ Accuracy means how close it is, or could be, to the real chip:
 | Sunsoft 5B | Gimmick! | 3 squares, noise, envelope |
 | EPSM (Yamaha YMF288) | Modern add-on for the expansion port | 3 squares, 6 FM channels, 6 drums |
 
-FamiStudio's author did these. We didn't re-check their accuracy, only that FamicloneStudio doesn't change them. One exception: in a recording of a real console, the squares of the 2A03 and the MMC5 are as loud as in the app, within 0.3 dB.
+FamiStudio's author did these. We didn't re-check their accuracy, only that FamicloneStudio doesn't change them. What we did check: the squares of the 2A03 and the MMC5 are as loud as in a real console, within 0.3 dB. The 5B has the same pitch, envelopes and noise as a real cartridge. The 15 instruments of the VRC7 are the ones of the chip. And the volumes of the VRC6, FDS and 5B are 1 to 5 dB away from real cartridges, so the mixer has a button for that (new in 1.7.1).
 
 ## 2. Added by FamicloneStudio
 
@@ -30,15 +30,15 @@ FamiStudio's author did these. We didn't re-check their accuracy, only that Fami
 |---|---|---|---|
 | 2A03 7-bit PCM ($4011) | Many games | A (it was B) | Nothing important. 99.87% the same as [a recording of a real console](http://rainwarrior.ca/projects/nes/swap_tests.zip) that plays the same 256 bytes, and as loud. The NSF and ROM exports play every sample right (0 wrong of 4,506,252), with the small pauses that the CPU of any real game needs |
 | MMC5 8-bit PCM ($5011) | Shin 4-Nin Uchi Mahjong | A (it was B) | 99.90% the same as that recording. It was 4.2 dB too loud, corrected in 1.7.0. Only one cartridge was measured |
-| DPCM polyphony (new). Not a chip: the CPU mixes, and the DPCM channel plays | Demos and homebrew do things like this | Exact in the emulator. The ROM plays the same bytes as the app, 0 different of 691,344 in NTSC, PAL and Dendy | A real console |
+| DPCM polyphony. Not a chip: the CPU mixes, and the DPCM channel plays | Demos and homebrew do things like this | Exact in the emulator. The ROM plays the same bytes as the app, 0 different of 2,075,036 with 1 to 6 voices in NTSC, PAL and Dendy | A real console |
 | Yamaha YM2413 / K-663A | Family Noraebang (Korean karaoke) | A+ | Nothing in the YM2413: identical to the reference, drums included. The K-663A is a clone that nobody has photographed |
 | V.R. Technology VT02 (and VT03, VT09, VT16, VT18) | Plug & play consoles. VT16: TV Pump Active | B, and its PCM mode matches a real program | A recording of a console |
 | V.R. Technology VT32 | FC Pocket, RS-20, NX-85, some Lexibook consoles | A for PCM, A- for ADPCM (new: checked with 1,896 samples of a Lexibook) | A recording of a console that plays ADPCM |
-| V.R. Technology VT369 | 240-in-1 mini arcades, Zuma | A for the decoder and mixing, with a dump. 3 of its speeds, found in recordings of real consoles | A clean recording of a console whose dump we have |
+| V.R. Technology VT369 | 240-in-1 mini arcades, Zuma | A for the decoder and mixing. The mixing comes from the programs of 3 dumps, one of them with about 190 programs. 3 of its speeds, found in recordings of real consoles | A clean recording of a console whose dump we have |
 | NEC uPD7756C and uPD7755C | Jaleco: Moero!! games, Terao no Dosukoi Oozumou | A for the DAC, measured in the photos of an opened chip. A- for the speed and the timing, with 5 cartridges. B for the table of the decoder. Start time from NEC's manual | The decoder follows the emulator MAME, and NEC never published its table. We tried to prove it with a clean recording and it wasn't conclusive. New: how loud it is in the cartridges, measured in 3 recordings, as an option |
 | OKI MSM6585 | Rinco Talkman | B for the decoder. Speed and lack of filter, with a real one. Its other output, with OKI's own graph | The decoder follows official documents and emulators |
 | Mitsubishi M50805 | Family Trainer 3: Aerobics Studio | A- the chip (0.99), B+ the circuit of its cartridge (0.88, and 0.84 in a second recording). New: too loud voices wrap around at 12 bits, like in the captures | How its multiplier rounds. The official data sheet confirms the rest |
-| 3-bit ADPCM chip (its name is unknown) | Taikee TK-8007 consoles ([mapper 419](https://www.nesdev.org/wiki/NES_2.0_Mapper_419)), Shin Samurai Spirits NJ033 (mapper 163) | A. Decoder proved with the data of a game, speed measured in a real console | Its loudness, and its name |
+| 3-bit ADPCM chip (its name is unknown) | Taikee TK-8007 consoles ([mapper 419](https://www.nesdev.org/wiki/NES_2.0_Mapper_419)), Shin Samurai Spirits NJ033 (mapper 163) | A. Decoder proved with the data of a game, and found in the sound program of a real console (a MiWi 2), speed measured in a real console | Its loudness, and its name |
 | WR550400 and WR550402 | A pirate cartridge of Moero!! Pro Yakyuu | A. Decoder and format proved with the data and the sound of the real chips | Its loudness, and who made it |
 | 4-bit DAC (City Fighter IV) | City Fighter IV ([mapper 266](https://www.nesdev.org/wiki/NES_2.0_Mapper_266)) | A-. Levels from the board, speed measured in 2 real Famicoms | The exact value of its capacitor, between 0.22 and 0.47 uF. How much it turns down the music: 20 dB by its schematic, 28 dB in a recording |
 | TI TMS5220, or LPC-PE | About 18 Chinese educational cartridges (mappers 34, 177, 178, 241, 518, 602) | A- (it was B). The same as MAME, sample by sample, and the tables of MAME were checked with photos of the silicon | Its speed in these cartridges isn't measured |
@@ -46,6 +46,7 @@ FamiStudio's author did these. We didn't re-check their accuracy, only that Fami
 | TI TSP50C04, or LPC-D6 (new) | Subor V, SB-97 and others (mappers 518 and 602). Probably also the [CSM04048N](https://forums.nesdev.org/viewtopic.php?p=247328) of 3 Sunsonic cartridges | A-. The program printed in the manual of Texas Instruments, 1,272 messages of a cartridge, and captures of a real SB-97 (0.94 to 0.99 alike) | Its noise, and its loudness |
 | UMC UM5100 (new) | A bootleg of Moero!! Pro Yakyuu (mapper 86) | B-. Datasheet, drawing of the board, and its voice ROM against the original game (12 of its 16 voices identified) | A recording of the cartridge. Its real speeds, its smallest step and its loudness |
 | DRIPGAME | Homebrew game Drip ([mapper 284](https://www.nesdev.org/wiki/UNIF/UNL-DripGame)) | B. Follows the document of its designer | Its loudness. It may never have existed as a cartridge: its designer still calls it hypothetical |
+| Former Dawn MXM-1 (new) | Former Dawn, an NES game that is still being made | B. The same as the emulator that its authors gave with the demo: 156 cases and the whole filter, 0 different | A real board. The chip isn't released and can still change. Its authors write about 2,048 positions in the filter and a delta-sigma DAC, and that emulator does it in a simpler way |
 
 ## 3. Not in FamiStudio, and could be done well
 

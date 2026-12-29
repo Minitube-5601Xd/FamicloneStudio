@@ -124,7 +124,7 @@ partial class Program
     class Vt369Driver
     {
         public readonly byte[] Ram = new byte[0x2000]; public readonly byte[][] Rom = new byte[4][]; readonly int[] cur = new int[4]; readonly bool zuma; int x;
-        public Vt369Driver(bool zuma) { this.zuma = zuma; }
+        readonly bool wide; public Vt369Driver(bool zuma, bool wide = false) { this.wide = wide;  this.zuma = zuma; }
 
         // Main CPU : what the "play", "stop" and "volume" functions write.
         public void Play(int v, byte[] rom, bool loop) { Rom[v] = rom; cur[v] = 0; Ram[0x1803 + v * 8] = Ram[0x1804 + v * 8] = 0; Ram[0x1805 + v * 8] = 0x30; Ram[0x18fc + v] = (byte)(loop ? 1 : 0); Ram[0x184d] |= (byte)(1 << v); Ram[0x184e] &= (byte)~(1 << v); }
@@ -141,7 +141,7 @@ partial class Program
 
         public short Interrupt()
         {
-            x = 0; var again = 0;
+            x = 0; var again = 0; if (wide) Array.Clear(Ram, 0x1820, 8);
             for (int v = 0; v < 4; v++)
             {
                 int a = 0x1800 + v * 8, bit = 1 << v; if ((Ram[0x184d] & bit) == 0) continue;
@@ -156,7 +156,7 @@ partial class Program
                 }
                 var o = Unit(a); Ram[0x1821 + v * 2] = (byte)(o >> 8); Ram[0x1820 + v * 2] = (byte)o;
             }
-            var dac = zuma ? MixZuma() : Mix240();
+            var dac = wide ? MixWide() : zuma ? MixZuma() : Mix240();
             for (int v = 0; v < 4; v++) if ((again & (1 << v)) != 0) { cur[v] = 0; Ram[0x184d] |= (byte)(1 << v); }
             Ram[0x184e] = 0; return dac;
         }
@@ -164,6 +164,16 @@ partial class Program
         static bool Asl(ref int m) { var c = (m & 0x80) != 0; m = (m << 1) & 0xff; return c; }
         static bool Rol(ref int m, bool c) { var o = (m & 0x80) != 0; m = ((m << 1) & 0xff) | (c ? 1 : 0); return o; }
         static bool Ror(ref int m, bool c) { var o = (m & 1) != 0; m = (m >> 1) | (c ? 0x80 : 0); return o; }
+
+        // The program of 114 games of "240in1ar" : 24 bits, the sign is turned into an offset.
+        public short MixWide()
+        {
+            int e0 = 0, e2 = 0, e4 = 0;
+            for (int y = 0; y < 8; y += 2) { var s = Ram[0x1820 + y] + e4; e4 = s & 0xff; s = (Ram[0x1821 + y] ^ 0x80) + e2 + (s >> 8); e2 = s & 0xff; if (s > 0xff) e0++; }
+            Rol(ref e0, Rol(ref e2, Asl(ref e4))); var a = e2; Rol(ref e0, Asl(ref a));
+            if ((e0 & 8) == 0) return (e0 & 7) == 7 ? (short)(e2 << 8 | e4) : (short)-0x8000;
+            return (e0 & 7) == 0 ? (short)(e2 << 8 | e4) : (short)0x7fff;
+        }
 
         public short MixZuma()
         {
@@ -198,12 +208,12 @@ partial class Program
         var rnd = new Random(9); var clips = new byte[16][]; // Encoding is slow, the same speech clips are used many times.
         var cuts = clips.Select((_, i) => (rnd.Next(speech.Length - 3000), 200 + i * 90)).ToArray();
         System.Threading.Tasks.Parallel.For(0, clips.Length, new System.Threading.Tasks.ParallelOptions() { MaxDegreeOfParallelism = 4 }, i => clips[i] = AdpcmEncoder.EncodeVt369(speech.Skip(cuts[i].Item1).Take(cuts[i].Item2).ToArray(), speechRate, 8002, true));
-        foreach (var mix in new[] { Vt369Apu.Mix8Bits, Vt369Apu.Mix8BitsX2 })
+        foreach (var mix in new[] { Vt369Apu.Mix8Bits, Vt369Apu.Mix8BitsX2, Vt369Apu.Mix16BitsX2 })
         {
             long ticks = 0, bad = 0, clipped = 0, held = 0, loops = 0;
             for (int run = 0; run < 40; run++)
             {
-                var apu = new Vt369Apu(run % 2 == 1, 44100, 16, 0, 14000); apu.Mix = mix; apu.TimerDivider = Vt369Apu.TimerDividers[run % 4]; apu.SetVolume(1); var drv = new Vt369Driver(mix == Vt369Apu.Mix8Bits);
+                var apu = new Vt369Apu(run % 2 == 1, 44100, 16, 0, 14000); apu.Mix = mix; apu.TimerDivider = Vt369Apu.TimerDividers[run % 4]; apu.SetVolume(1); var drv = new Vt369Driver(mix == Vt369Apu.Mix8Bits, mix == Vt369Apu.Mix16BitsX2);
                 double period = (run % 2 == 1 ? 1662607 : 1789773) * (double)apu.TimerDivider / (run % 2 == 1 ? Vt369Apu.MasterClockPAL : Vt369Apu.MasterClockNTSC), next = 0;
                 for (int v = 0; v < 4; v++) { apu.SetVoiceVolume(0, v, 127); drv.Volume(v, 127); }
                 var loud = run % 3 == 0; // Random codes make noise, real speech in the others.
@@ -232,8 +242,9 @@ partial class Program
             // Every possible sum.
             long sums = 0, badSums = 0; var m = new Vt369Driver(true);
             if (mix == Vt369Apu.Mix8Bits) for (int s = -512; s <= 508; s++) { var left = s; for (int v = 0; v < 4; v++) { var h = Math.Clamp(left / (4 - v), -128, 127); left -= h; m.Ram[0x1821 + v * 2] = (byte)h; } if (left != 0) throw new Exception(); sums++; if (Vt369Apu.MixVoices(mix, s, 0) != m.MixZuma()) badSums++; }
+            else if (mix == Vt369Apu.Mix16BitsX2) for (int s = -131072; s <= 131068; s++) { var left = s; for (int v = 0; v < 4; v++) { var h = Math.Clamp(left / (4 - v), -32768, 32767); left -= h; m.Ram[0x1820 + v * 2] = (byte)h; m.Ram[0x1821 + v * 2] = (byte)(h >> 8); } sums++; if (Vt369Apu.MixVoices(mix, s, 0) != m.MixWide()) badSums++; }
             else for (int s = -65024; s <= 65024; s++) { m.Ram[0x1820] = (byte)s; m.Ram[0x1821] = (byte)(s >> 8); sums++; if (Vt369Apu.MixVoices(mix, s, 0) != m.Mix240()) badSums++; }
-            Console.WriteLine($"  {(mix == Vt369Apu.Mix8Bits ? "8 bits (Zuma)        " : "8 bits, x2 (240-in-1)")} : {ticks} interrupts, {bad} different ({loops} loops, {clipped} at the limit, {held} with a voice that ended or stopped) ; all the {sums} sums, {badSums} different");
+            Console.WriteLine($"  {(mix == Vt369Apu.Mix8Bits ? "8 bits (Zuma)        " : mix == Vt369Apu.Mix16BitsX2 ? "16 bits, x2 (240in1ar)" : "8 bits, x2 (240-in-1)")} : {ticks} interrupts, {bad} different ({loops} loops, {clipped} at the limit, {held} with a voice that ended or stopped) ; all the {sums} sums, {badSums} different");
         }
 
         // What it does to the sound : speech alone, and 4 voices at once.
@@ -244,10 +255,10 @@ partial class Program
             foreach (var vol in new[] { 15, 7 })
             {
                 foreach (var nt in notes) nt.Volume = (byte)vol; song.InvalidateCumulativePatternCache(); var line = $"  {n} voice(s), volume {vol,2} :"; short[] clean = null;
-                foreach (var mix in new[] { Vt369Apu.Mix16Bits, Vt369Apu.Mix8Bits, Vt369Apu.Mix8BitsX2 })
+                foreach (var mix in new[] { Vt369Apu.Mix16Bits, Vt369Apu.Mix8Bits, Vt369Apu.Mix8BitsX2, Vt369Apu.Mix16BitsX2 })
                 {
                     p.Vt369Mix = mix; var w = Render(song); clean ??= w; var len = Math.Min(w.Length, clean.Length); double g = 0, e = 0; for (int i = 0; i < len; i++) { g += (double)w[i] * clean[i]; e += (double)clean[i] * clean[i]; } g /= e;
-                    line += mix == Vt369Apu.Mix16Bits ? $" 16 bits peak {w.Max(z => Math.Abs((int)z))}" : $", {(mix == Vt369Apu.Mix8Bits ? "8 bits" : "x2")} level x{g:0.00}, {Snr(clean.Take(len).Select(z => z * g).ToArray(), w.Take(len).Select(z => (double)z).ToArray()):0.0} dB";
+                    line += mix == Vt369Apu.Mix16Bits ? $" 16 bits peak {w.Max(z => Math.Abs((int)z))}" : $", {(mix == Vt369Apu.Mix8Bits ? "8 bits" : mix == Vt369Apu.Mix8BitsX2 ? "x2" : "16 bits x2")} level x{g:0.00}, {Snr(clean.Take(len).Select(z => z * g).ToArray(), w.Take(len).Select(z => (double)z).ToArray()):0.0} dB";
                 }
                 Console.WriteLine(line);
             }

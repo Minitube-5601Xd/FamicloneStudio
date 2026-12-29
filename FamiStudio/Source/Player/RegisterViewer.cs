@@ -30,6 +30,7 @@ namespace FamiStudio
         public RegisterViewerRow[][] InterpeterRows { get; internal set; }
         public int Expansion => expansion;
         public virtual int GetNumInterpreterRows(Project p) => InterpeterRows.Length;
+        public virtual RegisterViewerRow[] GetRegisterRows(Project p) => RegisterRows;
 
         public delegate object GetRegisterValueDelegate();
         public delegate void DrawRegisterDelegate(CommandList c, Fonts res, Rectangle rect, bool video);
@@ -112,6 +113,7 @@ namespace FamiStudio
                 case ExpansionType.Tsp50C04: return new Tsp50C04RegisterViewer(r);
                 case ExpansionType.Asder: return new AsderRegisterViewer(r);
                 case ExpansionType.DripGame: return new DripGameRegisterViewer(r);
+                case ExpansionType.Mxm1: return new Mxm1RegisterViewer(r);
                 case ExpansionType.Um5100: return new Um5100RegisterViewer(r);
                 case ExpansionType.PolyDpcm: return new PolyDpcmRegisterViewer(r);
             }
@@ -1027,6 +1029,45 @@ namespace FamiStudio
         }
     }
 
+    // FamicloneStudio : MXM-1 (Former Dawn).
+    public class Mxm1RegisterViewer : RegisterViewer
+    {
+        LocalizedString StateLabel;
+        LocalizedString RateLabel;
+        LocalizedString PositionLabel;
+        LocalizedString OutputLabel;
+        LocalizedString PlayingOption;
+        LocalizedString IdleOption;
+
+        public Mxm1RegisterViewer(NesApu.NesRegisterValues r) : base(ExpansionType.Mxm1)
+        {
+            InterpreterLabels = new string[Mxm1Chip.NumVoices];
+            InterpreterIcons = new string[Mxm1Chip.NumVoices];
+            Localization.Localize(this);
+
+            var state = r.Mxm1State;
+            RegisterRows = new RegisterViewerRow[Mxm1Chip.NumVoices];
+            InterpeterRows = new RegisterViewerRow[Mxm1Chip.NumVoices][];
+
+            for (int j = 0; j < Mxm1Chip.NumVoices; j++)
+            {
+                var o = j * Mxm1Apu.NumStateValues;
+
+                RegisterRows[j] = new RegisterViewerRow($"$42{j:X}0", () => $"${state[o + 1] & 0xff:X2} ${state[o + 1] >> 8:X2} ${state[o + 2]:X2}", true);
+                InterpreterLabels[j] = ChannelType.LocalizedNames[ChannelType.Mxm1Pcm1 + j];
+                InterpreterIcons[j] = "InstrumentMXM1";
+                InterpeterRows[j] = new[]
+                {
+                    new RegisterViewerRow(StateLabel,    () => state[o] == 0 ? IdleOption : PlayingOption, false),
+                    new RegisterViewerRow(RateLabel,     () => state[o + 6] > 0 ? $"{state[o + 6]} {HzLabel}" : "-", true),
+                    new RegisterViewerRow(VolumeLabel,   () => state[o + 2].ToString("00"), true),
+                    new RegisterViewerRow(PositionLabel, () => state[o] == 0 ? "-" : $"{state[o + 4]:00000} / {state[o + 5]:00000}", true),
+                    new RegisterViewerRow(OutputLabel,   () => state[o + 3].ToString("+000;-000"), true)
+                };
+            }
+        }
+    }
+
     // FamicloneStudio : DPCM polyphony. There are no registers, these are the variables of the mixer.
     public class PolyDpcmRegisterViewer : RegisterViewer
     {
@@ -1036,31 +1077,34 @@ namespace FamiStudio
         LocalizedString SampleLabel;
         LocalizedString IdleOption;
 
+        const int FirstWaveRow = 2;
+
         private readonly NesApu.NesRegisterValues registers;
+
+        public override int GetNumInterpreterRows(Project p) => p.PolyDpcmVoices;
+        public override RegisterViewerRow[] GetRegisterRows(Project p) => RegisterRows[..(FirstWaveRow + p.PolyDpcmVoices)];
 
         public PolyDpcmRegisterViewer(NesApu.NesRegisterValues r) : base(ExpansionType.PolyDpcm)
         {
             registers = r;
-            InterpreterLabels = new string[PolyDpcmMixer.NumVoices];
-            InterpreterIcons = new string[PolyDpcmMixer.NumVoices];
+            InterpreterLabels = new string[PolyDpcmMixer.MaxVoices];
+            InterpreterIcons = new string[PolyDpcmMixer.MaxVoices];
             Localization.Localize(this);
 
             var state = r.PolyDpcmState;
-            var o = PolyDpcmMixer.NumVoices * PolyDpcmStream.NumStateValues;
+            var o = PolyDpcmMixer.MaxVoices * PolyDpcmStream.NumStateValues;
 
-            RegisterRows = new[]
+            RegisterRows = new RegisterViewerRow[FirstWaveRow + PolyDpcmMixer.MaxVoices];
+            RegisterRows[0] = new RegisterViewerRow(DacLabel, () => $"{state[o]:000}", true);
+            RegisterRows[1] = new RegisterViewerRow(SampleLabel, () => state[o + 1] != 0 ? $"{state[o + 2]:00000} / {state[o + 3]:00000}" : IdleOption, true);
+
+            InterpeterRows = new RegisterViewerRow[PolyDpcmMixer.MaxVoices][];
+
+            for (int j = 0; j < PolyDpcmMixer.MaxVoices; j++)
             {
-                new RegisterViewerRow(DacLabel, () => $"{state[o]:000}", true),
-                new RegisterViewerRow(SampleLabel, () => state[o + 1] != 0 ? $"{state[o + 2]:00000} / {state[o + 3]:00000}" : IdleOption, true),
-                new RegisterViewerRow(WaveLabel + " 1", (c, res, rect, video) => DrawWave(c, rect, 0, video), 32),
-                new RegisterViewerRow(WaveLabel + " 2", (c, res, rect, video) => DrawWave(c, rect, 1, video), 32),
-                new RegisterViewerRow(WaveLabel + " 3", (c, res, rect, video) => DrawWave(c, rect, 2, video), 32),
-            };
+                var voice = j; // Important, need to make a copy for the lambda.
+                RegisterRows[FirstWaveRow + j] = new RegisterViewerRow($"{WaveLabel} {j + 1}", (c, res, rect, video) => DrawWave(c, rect, voice, video), 32);
 
-            InterpeterRows = new RegisterViewerRow[PolyDpcmMixer.NumVoices][];
-
-            for (int j = 0; j < PolyDpcmMixer.NumVoices; j++)
-            {
                 var v = j * PolyDpcmStream.NumStateValues;
 
                 InterpreterLabels[j] = ChannelType.LocalizedNames[ChannelType.PolyDpcm1 + j];

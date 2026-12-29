@@ -76,3 +76,21 @@ We looked for the table in 35 dumps. It isn't in any of them.
 
 Its name, its loudness, if every console has the same clock, and what it plays during an ignored frame (the emulator plays 21 codes of 0, and so do I).
 A clean recording by cable of a TK-8007 would answer the loudness and the clock.
+
+## The table, found in a console (28 December 2026, late)
+
+`miwi2_16`, the 16 MB dump of a MiWi 2 with 16 games and a drum game (a VT168, a console that can't run NES games), has it. Its sound program is there 17 times, and its decoder is ours:
+
+| | In that program | Ours |
+|---|---|---|
+| The table | 84 numbers, 4 lists of 21 | The same 84 |
+| How the step changes | Another 4 lists: -1, -1, +2, +4, between 0 and 20 | The same |
+| Limits | 0 to 255, with the silence in the middle | The same, written as -128 to 127 |
+| Data | 8 bytes, 21 codes of 3 bits, the low ones first, 1 bit left over | The same |
+| Sign | Codes 4 to 7 go down | The same |
+
+All the values, steps and codes: 43,008 cases, 0 different. `tests/3-bit ADPCM vs a real program/check.py` does it from the dump.
+
+Before, the rules came from the source of Furbtendulator, and we had proved them with the sounds of a cartridge. Now they are also in a program written by the industry, for another machine. It also confirms what Furbtendulator says about the VT1682: same decoder. It doesn't say who made the chip of the TK-8007, only that both use the same recipe.
+
+That program plays 2 voices, one for each of its DACs, at 11,151 Hz (11,149 in PAL). Our chip has its own clock, so its speeds don't change.

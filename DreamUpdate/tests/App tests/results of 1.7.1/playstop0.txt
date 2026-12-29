@@ -1,0 +1,8 @@
+##### playstop0
+  3-bit ADPCM and M50805 demo : OK
+245 times, 328 frames
+  LPC-D6 demo : OK
+262 times, 1583 frames
+  Soft Focus : OK
+36 times, 3 frames
+      (19284 ms)

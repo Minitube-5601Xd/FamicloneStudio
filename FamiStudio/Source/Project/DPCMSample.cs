@@ -71,6 +71,7 @@ namespace FamiStudio
 
         public byte[]   ProcessedData       { get => processedData;       set => processedData   = value; }
         public byte[]   ProcessedPcmData    => processedPcmData;
+        public short[] ProcessedPcm16Data => processedPcm16Data;
         public byte[]   ProcessedPcm8Data   => processedPcm8Data;
         public byte[]   ProcessedMmc5Data   => processedMmc5Data;
         public int      SampleRate          { get => sampleRate;          set => sampleRate      = value; }
@@ -481,6 +482,14 @@ namespace FamiStudio
             return GetAdpcmData(0xc00 | (rateIdx << 12) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodePcm8(pcm, rate, (float)DripGameApu.GetSampleRate(DripGameApu.GetPeriod(pitch, pal, rateIdx), pal)));
         }
 
+        // The chip changes the rate by itself. "step" is the speed of the voice.
+        public byte[] GetMxm1Data(int pitch, bool pal, int voiceIdx, bool loop, out int step)
+        {
+            var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
+            step = Mxm1Apu.GetStep(rate, voiceIdx);
+            return GetAdpcmData(0x100000 | (loop ? 0x20 : 0) | (pal ? 0x10 : 0) | pitch, pcm => AdpcmEncoder.EncodeSignedPcm8(pcm, rate, !loop));
+        }
+
         public byte[] GetUm5100Data(int pitch, bool pal, out int rateCode)
         {
             var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
@@ -494,11 +503,11 @@ namespace FamiStudio
             return GetAdpcmData(0xe00 | (pal ? 0x10 : 0) | pitch, pcm => Tsp50C04Encoder.Encode(pcm, rate));
         }
 
-        // Values from 0 to 31, one for each byte that the DPCM channel plays.
-        public byte[] GetPolyDpcmData(int pitch, bool pal, bool loop)
+        // One value for each byte that the DPCM channel plays. How big they are depends on how many wave voices share the DAC with it.
+        public byte[] GetPolyDpcmData(int pitch, bool pal, bool loop, int numVoices)
         {
             var rate = DPCMSampleRate.Frequencies[pal ? 1 : 0, pitch];
-            return GetAdpcmData(0xf00 | (loop ? 0x20 : 0) | (pal ? 0x10 : 0) | pitch, pcm => PolyDpcmMixer.ConvertSample(AdpcmEncoder.EncodePcm8(pcm, rate, (float)PolyDpcmMixer.GetSampleRate(pal), !loop)));
+            return GetAdpcmData(0xf00 | (numVoices << 12) | (loop ? 0x20 : 0) | (pal ? 0x10 : 0) | pitch, pcm => PolyDpcmMixer.ConvertSample(AdpcmEncoder.EncodePcm8(pcm, rate, (float)PolyDpcmMixer.GetSampleRate(pal), !loop), numVoices));
         }
 
         public void ChangeId(int newId)

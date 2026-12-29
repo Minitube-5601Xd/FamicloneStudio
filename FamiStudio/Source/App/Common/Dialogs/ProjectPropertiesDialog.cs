@@ -35,6 +35,11 @@ namespace FamiStudio
         LocalizedString TempoModeTooltip;
         LocalizedString AuthoringMachineTooltip;
         LocalizedString TuningTooltip;
+        LocalizedString DpcmPolyphonyLabel;
+        LocalizedString DpcmPolyphonyOffOption;
+        LocalizedString DpcmPolyphonyVoiceOption;
+        LocalizedString DpcmPolyphonyVoicesOption;
+        LocalizedString DpcmPolyphonyTooltip;
         LocalizedString ConsoleSoundTooltip;
 
         // Expansion labels
@@ -52,6 +57,7 @@ namespace FamiStudio
         LocalizedString Vt369Mix16Option;
         LocalizedString Vt369Mix8Option;
         LocalizedString Vt369Mix8X2Option;
+        LocalizedString Vt369Mix16X2Option;
         LocalizedString Adpcm3BitRateLabel;
         LocalizedString Upd7756LevelLabel;
         LocalizedString Upd7756BalancedOption;
@@ -67,6 +73,13 @@ namespace FamiStudio
         LocalizedString DripGameRateLabel;
         LocalizedString DripGameFrameOption;
         LocalizedString DripGameAnyOption;
+        LocalizedString Mxm1EchoLabel;
+        LocalizedString Mxm1EchoOffOption;
+        LocalizedString Mxm1EchoSoftOption;
+        LocalizedString Mxm1EchoMediumOption;
+        LocalizedString Mxm1EchoStrongOption;
+        LocalizedString Mxm1EchoTimeLabel;
+        LocalizedString Mxm1EchoDemoOption;
         LocalizedString M50805SoundLabel;
         LocalizedString M50805CircuitOption;
         LocalizedString M50805ChipOption;
@@ -91,6 +104,8 @@ namespace FamiStudio
         LocalizedString Cf4DacRateTooltip;
         LocalizedString Cf4DacSoundTooltip;
         LocalizedString DripGameRateTooltip;
+        LocalizedString Mxm1EchoTooltip;
+        LocalizedString Mxm1EchoTimeTooltip;
         LocalizedString AsderSoundTooltip;
         LocalizedString M50805SoundTooltip;
 
@@ -100,8 +115,8 @@ namespace FamiStudio
         LocalizedString SelectExpansionInfo;
         LocalizedString SampleChipInfo;
         LocalizedString AppOnlyInfo;
-        LocalizedString PolyDpcmRomInfo;
-        LocalizedString PolyDpcmExportWarning;
+        LocalizedString DpcmPolyphonyWarning;
+        LocalizedString DpcmPolyphonyMixedWarning;
 
         // Sound engine labels
         LocalizedString SoundEngineSettingsLabel;
@@ -124,6 +139,7 @@ namespace FamiStudio
         // Options of the chips, they are only visible when their chip is selected (FamiStudio: Dream Update).
         private readonly List<(int Property, int Expansion)> chipOptions = new List<(int, int)>();
         private int chipInfoLabel;
+        private int dpcmPolyphonyOption;
         private int n163ChannelsOption;
         private int vt02PcmModeOption;
         private int vt32FormatOption;
@@ -137,6 +153,8 @@ namespace FamiStudio
         private int cf4DacRateOption;
         private int cf4DacSoundOption;
         private int dripGameRateOption;
+        private int mxm1EchoOption;
+        private int mxm1EchoTimeOption;
         private int asderSoundOption;
         private int m50805SoundOption;
 
@@ -151,6 +169,7 @@ namespace FamiStudio
         public int    Machine   => InfoPage.GetSelectedIndex(4);
         public int    Tuning    => InfoPage.GetPropertyValue<int>(5);
         public int    ConsoleSound => InfoPage.GetSelectedIndex(6);
+        public int    PolyDpcmVoices => InfoPage.GetSelectedIndex(dpcmPolyphonyOption); // 0 is off.
 
         public MixerProperties MixerProperties => mixerProperties;
 
@@ -168,6 +187,8 @@ namespace FamiStudio
         public int  Cf4DacRate    => ExpansionPage.GetSelectedIndex(cf4DacRateOption);
         public bool Cf4DacFilter  => ExpansionPage.GetSelectedIndex(cf4DacSoundOption) == 0;
         public bool AsderBoard    => ExpansionPage.GetSelectedIndex(asderSoundOption) == 1;
+        public int  Mxm1Echo      => ExpansionPage.GetSelectedIndex(mxm1EchoOption);
+        public int  Mxm1EchoTime  => ExpansionPage.GetSelectedIndex(mxm1EchoTimeOption);
         public int  DripGameRate  => ExpansionPage.GetSelectedIndex(dripGameRateOption);
         public bool M50805Circuit => ExpansionPage.GetSelectedIndex(m50805SoundOption) == 0;
 
@@ -207,26 +228,36 @@ namespace FamiStudio
                     page.AddDropDownList(MachineLabel.Colon, Localization.ToStringArray(MachineType.LocalizedNames, MachineType.CountNoDual), MachineType.LocalizedNames[project.PalMode ? MachineType.PAL : MachineType.NTSC], AuthoringMachineTooltip); // 4
                     page.AddNumericUpDown(TuningLabel, project.Tuning, 300, 580, 1, TuningTooltip); // 5
                     page.AddDropDownList(ConsoleSoundLabel.Colon, Localization.ToStringArray(ConsoleSoundType.LocalizedNames), ConsoleSoundType.LocalizedNames[project.ConsoleSound], ConsoleSoundTooltip); // 6
+
+                    // Not a chip, so it isn't in the list of expansions.
+                    var polyOptions = new string[PolyDpcmMixer.MaxVoices + 1];
+                    polyOptions[0] = DpcmPolyphonyOffOption;
+                    polyOptions[1] = DpcmPolyphonyVoiceOption;
+                    for (int i = 2; i < polyOptions.Length; i++)
+                        polyOptions[i] = DpcmPolyphonyVoicesOption.Format(i);
+                    dpcmPolyphonyOption = page.AddDropDownList(DpcmPolyphonyLabel.Colon, polyOptions, polyOptions[project.UsesPolyDpcmExpansion ? project.PolyDpcmVoices : 0], DpcmPolyphonyTooltip); // 7
+                    page.ShowWarnings = true;
+                    UpdateDpcmPolyphonyWarning(page, project.ExpansionAudioMask);
                     page.SetPropertyEnabled(4, project.UsesFamiStudioTempo);
                     page.PropertyChanged += Info_PropertyChanged;
                     break;
                 }
                 case ProjectSection.Expansion:
                 {
-                    var numExpansions = ExpansionType.DisplayOrder.Length - 1; // Skip "None".
+                    var numExpansions = ExpansionType.ChipDisplayOrder.Length - 1; // Skip "None".
                     var expNames = new string[numExpansions];
                     var expBools = new bool[numExpansions];
                     var expKinds = new string[numExpansions];
                     for (int i = 0; i < numExpansions; i++)
                     {
-                        var exp = ExpansionType.DisplayOrder[i + 1];
+                        var exp = ExpansionType.ChipDisplayOrder[i + 1];
                         expNames[i] = ExpansionType.GetLocalizedName(exp);
                         expBools[i] = project.UsesExpansionAudio(exp);
                         expKinds[i] = ExpansionType.LocalizedKinds[exp];
                     }
 
                     page.ShowWarnings = true;
-                    page.AddCheckBoxList(ExpansionLabel.Colon, expNames, expBools, ExpansionAudioTooltip, notes: expKinds); // 0 (7 rows and a scroll bar)
+                    page.AddCheckBoxList(ExpansionLabel.Colon, expNames, expBools, ExpansionAudioTooltip, notes: expKinds); // 0 (7 rows and a scroll bar, like the classic FamiStudio)
                     chipInfoLabel = page.AddLabel(null, GetExpansionInfo(Array.IndexOf(expBools, true)), true, null, 6);
                     AddChipOptions(page);
                     UpdateExpansionOptions(page, project.ExpansionAudioMask);
@@ -265,13 +296,13 @@ namespace FamiStudio
         private int GetSelectedExpansionMask()
         {
             var selectedExpansions = ExpansionPage.GetPropertyValue<bool[]>(0);
-            var mask = 0;
+            var mask = PolyDpcmVoices > 0 ? ExpansionType.PolyDpcmMask : 0;
 
             for (int i = 0; i < selectedExpansions.Length; i++)
             {
                 if (selectedExpansions[i])
                 {
-                    mask |= ExpansionType.GetMaskFromValue(ExpansionType.DisplayOrder[i + 1]);
+                    mask |= ExpansionType.GetMaskFromValue(ExpansionType.ChipDisplayOrder[i + 1]);
                 }
             }
 
@@ -284,6 +315,11 @@ namespace FamiStudio
             {
                 // Machine setting only makes sense in FamiStudio tempo.
                 props.SetPropertyEnabled(4, (string)value == TempoType.Names[TempoType.FamiStudio]);
+            }
+            else if (propIdx == dpcmPolyphonyOption)
+            {
+                mixerProperties.SetExpansionMask(GetSelectedExpansionMask());
+                UpdateExpansionWarnings(ExpansionPage);
             }
         }
 
@@ -334,14 +370,14 @@ namespace FamiStudio
             if (rowIdx < 0)
                 return SelectExpansionInfo;
 
-            var exp = ExpansionType.DisplayOrder[rowIdx + 1];
-            var info = $"{ExpansionType.GetLocalizedName(exp)} : {ExpansionType.LocalizedInfos[exp]}";
+            var exp = ExpansionType.ChipDisplayOrder[rowIdx + 1];
+            var info = $"{ExpansionType.GetLocalizedName(exp)}: {ExpansionType.LocalizedInfos[exp]}";
 
             if ((ExpansionType.GetMaskFromValue(exp) & ExpansionType.AppOnlyMask) != 0)
             {
                 if (ChannelType.IsAdpcmChannel(Array.IndexOf(ChannelType.ExpansionTypes, exp)))
                     info += " " + SampleChipInfo;
-                info += "\n" + (exp == ExpansionType.PolyDpcm ? PolyDpcmRomInfo : AppOnlyInfo);
+                info += "\n" + AppOnlyInfo;
             }
 
             return info;
@@ -376,7 +412,7 @@ namespace FamiStudio
             vt32FormatOption    = AddOption(ExpansionType.Vt32,      Vt32FormatLabel,    new string[] { Vt32AdpcmOption, Vt32PcmOption }, project.Vt32Pcm ? 1 : 0, Vt32FormatTooltip);
             vt32RateOption      = AddOption(ExpansionType.Vt32,      Vt32RateLabel,      CreateNames(Vt32Apu.Periods.Length, i => $"{Vt32Apu.GetSampleRate(0, i, pal):0} / {Vt32Apu.GetSampleRate(1, i, pal):0} Hz{UsedBy(i == Vt32Apu.DefaultRate, UsedByGamesOption)}"), project.Vt32Rate, Vt32RateTooltip);
             vt369RateOption     = AddOption(ExpansionType.Vt369,     Vt369RateLabel,     CreateNames(Vt369Apu.TimerDividers.Length, i => $"{Vt369Apu.GetSampleRate(i, pal):0} Hz"), project.Vt369Rate, Vt369RateTooltip);
-            vt369MixOption      = AddOption(ExpansionType.Vt369,     Vt369MixLabel,      new string[] { Vt369Mix16Option, Vt369Mix8Option, Vt369Mix8X2Option }, project.Vt369Mix, Vt369MixTooltip); // Same order as Vt369Apu.
+            vt369MixOption      = AddOption(ExpansionType.Vt369,     Vt369MixLabel,      new string[] { Vt369Mix16Option, Vt369Mix8Option, Vt369Mix8X2Option, Vt369Mix16X2Option }, project.Vt369Mix, Vt369MixTooltip); // Same order as Vt369Apu.
             upd7756LevelOption  = AddOption(ExpansionType.Upd7756,   Upd7756LevelLabel,  new string[] { Upd7756BalancedOption, Upd7756CartridgeOption }, project.Upd7756CartridgeLevel ? 1 : 0, Upd7756LevelTooltip);
             msm6585OutputOption = AddOption(ExpansionType.Msm6585,   Msm6585OutputLabel, new string[] { Msm6585DirectOption, Msm6585FilterOption }, project.Msm6585Filter ? 1 : 0, Msm6585OutputTooltip);
             wr550400RateOption  = AddOption(ExpansionType.Wr550400,  Wr550400RateLabel,  CreateNames(Wr550400Apu.ClocksHz.Length, i => $"{Wr550400Apu.GetSampleRate(i):0} Hz, WR55040{i * 2}"), project.Wr550400Rate, Wr550400RateTooltip);
@@ -384,6 +420,8 @@ namespace FamiStudio
             cf4DacRateOption    = AddOption(ExpansionType.Cf4Dac,    Cf4DacRateLabel,    CreateNames(Cf4DacApu.CyclesPerSample.Length, i => $"{Cf4DacApu.GetSampleRate(i, pal):0} Hz{UsedBy(i == Cf4DacApu.DefaultRate, UsedByTheGameOption)}"), project.Cf4DacRate, Cf4DacRateTooltip);
             cf4DacSoundOption   = AddOption(ExpansionType.Cf4Dac,    Cf4DacSoundLabel,   new string[] { Cf4DacFilterOption, Cf4DacDirectOption }, project.Cf4DacFilter ? 0 : 1, Cf4DacSoundTooltip);
             dripGameRateOption  = AddOption(ExpansionType.DripGame,  DripGameRateLabel,  new string[] { DripGameFrameOption.Format($"{DripGameApu.GetSampleRate(DripGameApu.GetShortestPeriod(pal), pal):0}"), DripGameAnyOption }, project.DripGameRate, DripGameRateTooltip); // Same order as DripGameApu.
+            mxm1EchoOption      = AddOption(ExpansionType.Mxm1,      Mxm1EchoLabel,      new string[] { Mxm1EchoOffOption, Mxm1EchoSoftOption, Mxm1EchoMediumOption, Mxm1EchoStrongOption }, project.Mxm1Echo, Mxm1EchoTooltip); // Same order as Mxm1Apu.
+            mxm1EchoTimeOption  = AddOption(ExpansionType.Mxm1,      Mxm1EchoTimeLabel,  CreateNames(Mxm1Apu.EchoTimes.Length, i => $"{Mxm1Apu.GetEchoMilliseconds(i):0} ms{UsedBy(i == Mxm1Apu.DefaultEchoTime, Mxm1EchoDemoOption)}"), project.Mxm1EchoTime, Mxm1EchoTimeTooltip);
             asderSoundOption    = AddOption(ExpansionType.Asder,     AsderSoundLabel,    new string[] { AsderChipOption, AsderBoardOption }, project.AsderBoard ? 1 : 0, AsderSoundTooltip);
             m50805SoundOption   = AddOption(ExpansionType.M50805,    M50805SoundLabel,   new string[] { M50805CircuitOption, M50805ChipOption }, project.M50805Circuit ? 0 : 1, M50805SoundTooltip);
         }
@@ -399,14 +437,24 @@ namespace FamiStudio
         {
             var expansionMask = GetSelectedExpansionMask();
 
-            if (expansionMask == ExpansionType.PolyDpcmMask)
-                props.SetPropertyWarning(0, CommentType.Warning, PolyDpcmExportWarning);
-            else if ((expansionMask & ExpansionType.AppOnlyMask) != 0)
-                props.SetPropertyWarning(0, CommentType.Warning, Vt02ExportWarning.Format(ExpansionType.GetLocalizedNames(expansionMask & ExpansionType.AppOnlyMask)));
-            else if (Utils.NumberOfSetBits(expansionMask) > 1)
+            var chipMask = expansionMask & ~ExpansionType.PolyDpcmMask;
+
+            UpdateDpcmPolyphonyWarning(InfoPage, expansionMask);
+
+            if ((chipMask & ExpansionType.AppOnlyMask) != 0)
+                props.SetPropertyWarning(0, CommentType.Warning, Vt02ExportWarning.Format(ExpansionType.GetLocalizedNames(chipMask & ExpansionType.AppOnlyMask)));
+            else if (Utils.NumberOfSetBits(chipMask) > 1)
                 props.SetPropertyWarning(0, CommentType.Warning, MultipleExpansionsROMWarning);
             else
                 props.SetPropertyWarning(0, CommentType.Good, "");
+        }
+
+        private void UpdateDpcmPolyphonyWarning(PropertyPage props, int expansionMask)
+        {
+            if ((expansionMask & ExpansionType.PolyDpcmMask) == 0)
+                props.SetPropertyWarning(dpcmPolyphonyOption, CommentType.Good, "");
+            else
+                props.SetPropertyWarning(dpcmPolyphonyOption, CommentType.Warning, expansionMask == ExpansionType.PolyDpcmMask ? DpcmPolyphonyWarning : DpcmPolyphonyMixedWarning);
         }
 
         public void EditProjectPropertiesAsync(Action<DialogResult> callback)

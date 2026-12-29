@@ -375,6 +375,10 @@ namespace FamiStudio
         // [min, max]
         static public bool TrimWave(ref short[] wave, int trimSampleMin, int trimSampleMax)
         {
+            // The selection can be longer than the sample, for example after an undo.
+            trimSampleMin = Math.Max(trimSampleMin, 0);
+            trimSampleMax = Math.Min(trimSampleMax, wave.Length - 1);
+
             trimSampleMax++;
             if (trimSampleMin < trimSampleMax)
             {
@@ -399,6 +403,9 @@ namespace FamiStudio
         // [min, max]
         static public bool TrimDmc(ref byte[] dmc, int trimSampleMin, int trimSampleMax)
         {
+            trimSampleMin = Math.Max(trimSampleMin, 0);
+            trimSampleMax = Math.Min(trimSampleMax, dmc.Length * 8 - 1);
+
             trimSampleMax++;
 
             int trimByteMin = trimSampleMin / 8;

@@ -2067,6 +2067,7 @@ namespace FamiStudio
             // Only hashing fields that would have an impact on the generated UI.
             uint crc = CRC32.Compute(project.ExpansionAudioMask);
             crc = CRC32.Compute(project.ExpansionNumN163Channels, crc);
+            crc = CRC32.Compute(project.PolyDpcmVoices, crc);
 
             foreach (var song in project.Songs)
             {

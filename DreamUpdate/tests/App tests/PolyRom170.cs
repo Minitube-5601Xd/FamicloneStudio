@@ -41,11 +41,11 @@ partial class Program
             var sfx = pal ? "_pal" : "_ntsc"; var sw = System.Diagnostics.Stopwatch.StartNew(); var ok = new RomFile().Save(p, "polyrom" + sfx + ".nes", p.Songs.Select(s => s.Id).ToArray(), p.Name, p.Author, pal); Console.WriteLine($"  ROM{sfx} : {ok}, {new FileInfo("polyrom" + sfx + ".nes").Length} bytes, {sw.ElapsedMilliseconds} ms");
             var fp = Asm.GetType("FamiStudio.PolyDpcmRomFile").GetNestedType("FramePlayer", BF); var pl = Activator.CreateInstance(fp, pal, p.OutputsStereoAudio); var a = new object[] { p.Songs[0], 0 }; var frames = ((IEnumerable)fp.GetMethod("GetFrames").Invoke(pl, a)).Cast<object>().ToArray(); var loop = (int)a[1]; var ev = frames[0].GetType().GetField("Events");
             foreach (var dendy in pal ? new[] { false } : new[] { false, true }) { if (dendy) { sfx = "_dendy"; var rom = File.ReadAllBytes("polyrom_ntsc.nes"); rom[12] = 3; File.WriteAllBytes("polyrom_dendy.nes", rom); }
-            var m = new PolyDpcmMixer(); var o = new List<byte>(); int acc = 0, min = pal ? 83 : dendy ? 82 : 68, add = pal ? 95 : dendy ? 80 : 809, per = pal ? 800 : 864; int N() { acc += add; if (acc >= per) { acc -= per; return min + 1; } return min; } for (int i = 0; i < 3; i++) o.Add(0x55); for (int i = N(); i > 0; i--) o.Add(m.NextByte());
+            var m = new PolyDpcmMixer(p.PolyDpcmVoices); var o = new List<byte>(); int acc = 0, min = pal ? 83 : dendy ? 82 : 68, add = pal ? 95 : dendy ? 80 : 809, per = pal ? 800 : 864; int N() { acc += add; if (acc >= per) { acc -= per; return min + 1; } return min; } for (int i = 0; i < 3; i++) o.Add(0x55); for (int i = N(); i > 0; i--) o.Add(m.NextByte());
             for (int f = 0, k = 0; k < 3600; k++, f++)
             {
-                if (f == frames.Length) { if (loop < 0) { for (int v = 0; v < 3; v++) m.SetVoice(v, 0, 0, null); m.StartSample(null, false); f--; } else f = loop; }
-                if (f < frames.Length && (loop >= 0 || k < frames.Length)) foreach (var e in (List<PolyDpcmStream.Event>)ev.GetValue(frames[f])) { if (e.Voice == 3) m.StartSample(e.Data, e.Flag); else if (e.Volume < 0) m.ResetPhase(e.Voice); else m.SetVoice(e.Voice, e.Step, e.Volume, e.Data); }
+                if (f == frames.Length) { if (loop < 0) { for (int v = 0; v < m.NumVoices; v++) m.SetVoice(v, 0, 0, null); m.StartSample(null, false); f--; } else f = loop; }
+                if (f < frames.Length && (loop >= 0 || k < frames.Length)) foreach (var e in (List<PolyDpcmStream.Event>)ev.GetValue(frames[f])) { if (e.Voice == PolyDpcmMixer.SampleVoice) m.StartSample(e.Data, e.Flag); else if (e.Volume < 0) m.ResetPhase(e.Voice); else m.SetVoice(e.Voice, e.Step, e.Volume, e.Data); }
                 for (int i = N(); i > 0; i--) o.Add(m.NextByte());
             }
             File.WriteAllBytes("polyrom" + sfx + ".bin", o.ToArray()); Console.WriteLine($"  expected : {o.Count} bytes, {frames.Length} frames, loop at {loop}"); }

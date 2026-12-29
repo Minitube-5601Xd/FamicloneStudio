@@ -92,3 +92,13 @@ So the calculation of the slow speed (9,897) was missing that division: with the
 We didn't change the app. The fast speed is the right one for the voices, and nothing here is good enough to move the slow one. It only matters if you pick the slow speed, and what the chip does with the bits is the same at any speed. A multimeter with Hz on pin 19 of that cartridge would settle it.
 
 Also new, Elettronica 2000 number 123 (December 1989): a talking Santa Claus with this chip. Both outputs are used with 47 k, like in the cartridge, and the step uses 3.3 k with 1 uF, like in the French circuit.
+
+## Three more magazines (new in 1.7.1)
+
+- Fare Elettronica, May 1991 (number 71, page 72). The names of the pins: 14 C1, 15 R1, 16 reset, 17 play, 18 compdata, 19 clock driver, 21 filter, 22 envelope, 23 and 25 the analog outputs, 32 read, 34 record.
+- Fare Elettronica, October 1991 (number 76, pages 50 to 54). A trimmer of 4.7 k with 10 nF in pins 14 and 15 (the clock), 3.3 k with 1 uF in pins 21 and 22 (the step), and the outputs through 47 k. Pin 19 also makes the -3 V of the circuit. It reads an EPROM of 256 Kbit in about 5 seconds, 6 or 7 at most: 40 to 52 kbit/s.
+- Elettronica 2000, April 1991 (number 137). A programmer for 4 messages. A band of 3 kHz, and 4 seconds at most in each 64 Kbit: 16 kbit/s.
+
+The parts of the step are always the same, 3.3 k and 1 uF, and so are the 47 k of the outputs. That agrees with the cartridge and with the app.
+
+The clock still doesn't agree between articles: with almost the same parts (10 nF and about 4.7 k) one says 13 kbit/s and another one 40 or more. So the open question of the slow speed stays open, and the app doesn't change.

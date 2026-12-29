@@ -1,0 +1,25 @@
+How loud each expansion is next to the 2A03 : the app against real cartridges. 28 December 2026.
+
+Every number is the loudness of the channel at full volume against a square of the 2A03 at full volume, in dB.
+The real ones are from the audio levels survey of the NESdev forum (https://nesdev.nes.science/f2/t17741.xhtml), by rainwarrior and James-F.
+The ones of the N163 also by NewRisingSun and jrlepage (https://www.nesdev.org/wiki/Namco_163_audio).
+
+                 real cartridges             app, by default    "Volumes of real cartridges"
+Triangle         -0.3 / 0.1 / -0.03 / 0.3    -0.32              -0.32
+VRC6             0.2 / -1.11                 1.15               -0.47
+VRC7             11.3 / 10.88                11.26              11.08
+FDS              6.6                         1.75               6.62
+MMC5             1.0 / 1.0 / 0.05            0.13               0.70
+N163             11.2 to 19.5                16.56              16.56      each cartridge has its own resistors
+5B (volume 12)   -1.3                        -3.08              -1.29
+
+The default doesn't change, so old songs sound the same. The new button of the mixer sets the last column.
+
+Precision of the sliders of the mixer, every 0.5 dB from -10 to 10 dB :
+                      before                          now
+FDS, VRC7, 5B         1.6 dB wrong at worst           0.10 to 0.13 dB
+                      jumps of up to 3.52 dB          0.61 to 0.66 dB
+Why : the sound library keeps the volume as a small whole number. At 0 dB nothing changes.
+
+VRC7 instruments : the 15 are identical to the ones read from the chip.
+How : build Levels.csproj with the app and run it.

@@ -1,6 +1,7 @@
 ; FamicloneStudio : the ROM of the DPCM polyphony.
 ;
-; The CPU mixes 3 wave voices and a sample, and the DPCM channel plays the result. There is no sound chip.
+; The CPU mixes 1 to 6 wave voices and a sample, and the DPCM channel plays the result. There is no sound chip.
+; There is a ROM for each number of voices, NUM_VOICES : see make_poly.bat.
 ;
 ; How it works :
 ;  - The DPCM channel plays a loop of 4081 bytes that never ends, in the 8KB of RAM of the cartridge (MMC5, mapped
@@ -16,6 +17,21 @@
 ;    buttons and, with some addresses, the byte of the sample.
 ;
 ; PolyDpcmRomFile.cs writes the tables, the songs, the waves and the samples.
+
+.if NUM_VOICES > 3
+PAIRS       = 1             ; Two voices in each meter, there can only be 8 sprites in a line.
+VOICE_COLS  = (NUM_VOICES + 1) / 2
+WAVE_BANK   = 1             ; Their waves don't fit in the RAM of the console, they go to a second bank of the one of the cartridge.
+.else
+PAIRS       = 0
+VOICE_COLS  = NUM_VOICES
+WAVE_BANK   = 0
+.endif
+NUM_METERS  = 4 + NUM_VOICES + 1
+NUM_COLS    = 4 + VOICE_COLS + 1
+
+; Commands of the mixer, PolyDpcmRomFile.cs has the same ones.
+CMD_VOLUME  = $20           ; + voice * 16 + volume. Before it : step, wave and phase of each voice, sample, stop, bank and jump.
 
 AHEAD       = 8             ; Frames that the mixer goes ahead.
 RING        = $c000         ; What the DPCM channel plays...
@@ -50,8 +66,8 @@ MMC5_PRG_E000  = $5117
 
 .segment "ZEROPAGE"
 ; Mixer.
-ph_lo:      .res 3          ; Phase of each voice.
-ph_hi:      .res 3
+ph_lo:      .res NUM_VOICES ; Phase of each voice.
+ph_hi:      .res NUM_VOICES
 sum:        .res 1
 level:      .res 1          ; Of the DAC.
 idx:        .res 1
@@ -109,13 +125,17 @@ regs:       .res 24         ; Copy of the registers, for the meters.
 .segment "OAM"
 oam:        .res 256
 
+.if ::WAVE_BANK
+.segment "CARTWAVES"
+.else
 .segment "WAVES"
-waves:      .res $300       ; One page per voice, with every value 4 times.
+.endif
+waves:      .res NUM_VOICES * 256 ; One page per voice, with every value 4 times.
 
 .segment "RAM"
 heights:    .res 64         ; Oscilloscope.
-meter_ring: .res 64         ; Volume of the 3 voices and the sample, for 16 frames.
-meters:     .res 8
+meter_ring: .res 128        ; Volume of the voices and the sample, for 16 frames of 8 bytes.
+meters:     .res NUM_METERS
 name_buf:   .res 28
 
 ; $0100 to $017F is the picture that is on its way to the PPU, the stack only needs the rest.
@@ -126,11 +146,15 @@ picture     = $0100
     .byte 1                 ; Written by the app.
     .byte 1
     .byte $50, $08          ; MMC5, NES 2.0.
+.if ::WAVE_BANK
+    .byte 0, 0, $09, 0      ; 32KB of RAM. It uses 16.
+.else
     .byte 0, 0, $07, 0      ; 8KB of RAM.
+.endif
     .byte 0, 0, 0, 0        ; Byte 12, PAL : written by the app.
 
 .segment "INFO"
-    .incbin "rom_poly.nam"
+    .incbin .sprintf("rom_poly%d.nam", NUM_VOICES)
 
 .segment "CHR"
     .incbin "rom_poly.chr"
@@ -139,41 +163,39 @@ picture     = $0100
 bits_table:     .res 256, $55   ; Byte that moves the DAC,
 move_table:     .res 256        ; and how much, for each distance to the mix.
 volume_table:   .res 512        ; 16 volumes x 32 values.
-silence:        .res 256, 16
+silence:        .res 256, 16    ; Of the sample.
 
 ; ----------------------------------------------------------------------------------------------------------------------
-; The mixer, about 150 cycles per byte. It runs in RAM and the values that change are inside the code.
+; The mixer : about 42 cycles per byte and 36 more for each voice. It runs in RAM and the values that change are inside the code.
 ; ----------------------------------------------------------------------------------------------------------------------
 
 .segment "RAMCODE"
 
-.macro VOICE v, step_lo, step_hi, volume
+mix_loop:
+.repeat ::NUM_VOICES, v
     clc
     lda ph_lo+v
-step_lo:
+.ident(.sprintf("step_lo%d", v)):
     adc #0
     sta ph_lo+v
     lda ph_hi+v
-step_hi:
+.ident(.sprintf("step_hi%d", v)):
     adc #0
     sta ph_hi+v
     tax
     ldy waves+v*256, x
-volume:
+.ident(.sprintf("volume%d", v)):
     lda volume_table, y
-.if v > 0
+.if v > 0 .or ::NUM_VOICES = 1
     clc
+.endif
+.if v > 0
     adc sum
 .endif
-.if v < 2
+.if v < ::NUM_VOICES - 1
     sta sum
 .endif
-.endmacro
-
-mix_loop:
-    VOICE 0, step_lo0, step_hi0, volume0
-    VOICE 1, step_lo1, step_hi1, volume1
-    VOICE 2, step_lo2, step_hi2, volume2
+.endrepeat
     ldy idx
 smp_read:
     adc silence, y
@@ -190,7 +212,13 @@ level_write:
 ring_write:
     sta RING, y
     inc idx
+.if ::NUM_VOICES > 4
+    beq :+                  ; Too far for a branch.
+    jmp mix_loop
+:
+.else
     bne mix_loop
+.endif
     rts
 
 .segment "CODE"
@@ -211,7 +239,7 @@ next:
     iny
     tax
     bmi end
-    cmp #$40
+    cmp #CMD_VOLUME
     bcs volume
     lda jump_hi, x
     pha
@@ -230,67 +258,66 @@ end:
 no_changes:
     jmp mix_bytes
 
-volume:                     ; $40 + voice * 16 + volume, still in X.
+volume:                     ; The command is still in X.
     and #$0f
     sta tmp
-    stx tmp2
     txa
     lsr
     lsr
     lsr
     lsr
-    and #$03
-    tax
+    tax                     ; Voice + 2.
     lda tmp
-    sta meters_now, x
-    tax
-    lda tmp2
-    cmp #$50
-    bcc v0
-    cmp #$60
-    bcc v1
-    lda volume_lo, x
-    sta volume2+1
-    lda volume_hi, x
-    sta volume2+2
-    jmp next
-v1: lda volume_lo, x
-    sta volume1+1
-    lda volume_hi, x
-    sta volume1+2
-    jmp next
-v0: lda volume_lo, x
-    sta volume0+1
-    lda volume_hi, x
-    sta volume0+2
-    jmp next
+    sta meters_now - (CMD_VOLUME >> 4), x
+    lda set_volume_hi - (CMD_VOLUME >> 4), x
+    pha
+    lda set_volume_lo - (CMD_VOLUME >> 4), x
+    pha
+    ldx tmp
+    rts
 .endproc
 
+.repeat ::NUM_VOICES, v
+.ident(.sprintf("set_volume%d", v)):
+    lda volume_lo, x
+    sta .ident(.sprintf("volume%d", v))+1
+    lda volume_hi, x
+    sta .ident(.sprintf("volume%d", v))+2
+    jmp mix_next
+.endrepeat
+set_volume_lo:
+.repeat ::NUM_VOICES, v
+    .byte <(.ident(.sprintf("set_volume%d", v)) - 1)
+.endrepeat
+set_volume_hi:
+.repeat ::NUM_VOICES, v
+    .byte >(.ident(.sprintf("set_volume%d", v)) - 1)
+.endrepeat
+
 .segment "RAM"
-meters_now:  .res 4         ; Volumes that the mixer has right now.
+meters_now:  .res NUM_VOICES ; Volumes that the mixer has right now.
 .segment "CODE"
 
 mix_next = mix_frame::next
 
-.macro STEP_CMD step_lo, step_hi
+.repeat ::NUM_VOICES, v
+.ident(.sprintf("cmd_step%d", v)):
     lda (mix_ptr), y
     iny
-    sta step_lo+1
+    sta .ident(.sprintf("step_lo%d", v))+1
     lda (mix_ptr), y
     iny
-    sta step_hi+1
+    sta .ident(.sprintf("step_hi%d", v))+1
     jmp mix_next
-.endmacro
 
-.macro PHASE_CMD v
+.ident(.sprintf("cmd_phase%d", v)):
     lda #0
     sta ph_lo+v
     sta ph_hi+v
     jmp mix_next
-.endmacro
 
-.macro WAVE_CMD v           ; Bank and position (64 bytes each).
-.local copy
+.ident(.sprintf("cmd_wave%d", v)):         ; Bank and position (64 bytes each).
+.scope
     jsr find_wave
     ldx #0
     ldy #0
@@ -307,17 +334,8 @@ copy:
     inx
     bne copy
     jmp wave_done
-.endmacro
-
-cmd_step0:  STEP_CMD step_lo0, step_hi0
-cmd_step1:  STEP_CMD step_lo1, step_hi1
-cmd_step2:  STEP_CMD step_lo2, step_hi2
-cmd_phase0: PHASE_CMD 0
-cmd_phase1: PHASE_CMD 1
-cmd_phase2: PHASE_CMD 2
-cmd_wave0:  WAVE_CMD 0
-cmd_wave1:  WAVE_CMD 1
-cmd_wave2:  WAVE_CMD 2
+.endscope
+.endrepeat
 
 .proc find_wave
     lda (mix_ptr), y
@@ -408,9 +426,22 @@ cmd_wave2:  WAVE_CMD 2
     jmp mix_next
 .endproc
 
-.define COMMANDS cmd_step0-1, cmd_step1-1, cmd_step2-1, cmd_wave0-1, cmd_wave1-1, cmd_wave2-1, cmd_phase0-1, cmd_phase1-1, cmd_phase2-1, cmd_sample-1, cmd_sample_stop-1, cmd_bank-1, cmd_jump-1
-jump_lo: .lobytes COMMANDS
-jump_hi: .hibytes COMMANDS
+.define COMMANDS cmd_sample-1, cmd_sample_stop-1, cmd_bank-1, cmd_jump-1
+.macro VOICE_COMMANDS name, shift
+.repeat ::NUM_VOICES, v
+    .byte <((.ident(.sprintf("%s%d", name, v)) - 1) >> shift)
+.endrepeat
+.endmacro
+jump_lo:
+    VOICE_COMMANDS "cmd_step", 0
+    VOICE_COMMANDS "cmd_wave", 0
+    VOICE_COMMANDS "cmd_phase", 0
+    .lobytes COMMANDS
+jump_hi:
+    VOICE_COMMANDS "cmd_step", 8
+    VOICE_COMMANDS "cmd_wave", 8
+    VOICE_COMMANDS "cmd_phase", 8
+    .hibytes COMMANDS
 
 volume_lo:
 .repeat 16, i
@@ -422,7 +453,7 @@ volume_hi:
 .endrepeat
 
 ; ----------------------------------------------------------------------------------------------------------------------
-; Samples : one value from 0 to 31 per byte that the DPCM channel plays. They can take several banks.
+; Samples : one value per byte that the DPCM channel plays. They can take several banks.
 ; ----------------------------------------------------------------------------------------------------------------------
 
 .proc sample_begin
@@ -488,17 +519,16 @@ last:
     and #15
     asl
     asl
+    asl
     tax
-    lda meters_now+0
-    sta meter_ring+0, x
-    lda meters_now+1
-    sta meter_ring+1, x
-    lda meters_now+2
-    sta meter_ring+2, x
+.repeat ::NUM_VOICES, v
+    lda meters_now+v
+    sta meter_ring+v, x
+.endrepeat
     lda smp_on
     beq :+
     lda #13
-:   sta meter_ring+3, x
+:   sta meter_ring+NUM_VOICES, x
 
     ; How many bytes the DPCM channel is going to take.
     lda bytes_min
@@ -902,8 +932,9 @@ play_bytes: .res 1
     sta $5015
     sta $512b
     sta $5127
-    sta MMC5_RAM_6000
     sta MMC5_PRG_C000       ; RAM.
+    lda #WAVE_BANK
+    sta MMC5_RAM_6000
     lda #4
     sta MMC5_NAMETABLE      ; 2 screens, side by side.
     lda #2
@@ -930,6 +961,17 @@ play_bytes: .res 1
     sta $0700, x
     inx
     bne :-
+
+.if ::WAVE_BANK
+    ldx #0                  ; The RAM of the cartridge starts with anything.
+    txa
+:
+.repeat ::NUM_VOICES, v
+    sta waves+v*256, x
+.endrepeat
+    inx
+    bne :-
+.endif
 
     ; What console is it? Counts the time between two frames.
     bit $2002
@@ -1190,27 +1232,25 @@ frame:                      ; Every frame it moves a bit.
     sta $4008
     sta regs+8
 
-    ldx #2
+    ldx #NUM_VOICES-1
 :   lda #0
     sta ph_lo, x
     sta ph_hi, x
     sta meters_now, x
     dex
     bpl :-
-    sta step_lo0+1
-    sta step_hi0+1
-    sta step_lo1+1
-    sta step_hi1+1
-    sta step_lo2+1
-    sta step_hi2+1
+.repeat ::NUM_VOICES, v
+    sta .ident(.sprintf("step_lo%d", v))+1
+    sta .ident(.sprintf("step_hi%d", v))+1
+.endrepeat
     lda #<volume_table
-    sta volume0+1
-    sta volume1+1
-    sta volume2+1
+.repeat ::NUM_VOICES, v
+    sta .ident(.sprintf("volume%d", v))+1
+.endrepeat
     lda #>volume_table
-    sta volume0+2
-    sta volume1+2
-    sta volume2+2
+.repeat ::NUM_VOICES, v
+    sta .ident(.sprintf("volume%d", v))+2
+.endrepeat
     jsr sample_stop
 
     lda #INFO_BANK
@@ -1479,7 +1519,7 @@ lower:
 .endproc
 
 ; ----------------------------------------------------------------------------------------------------------------------
-; Meters : 7 sprites each, 14 lights.
+; Meters : 7 sprites each, 14 lights. With more than 3 voices, there are two of them in each meter.
 ; ----------------------------------------------------------------------------------------------------------------------
 
 .proc init_sprites
@@ -1522,11 +1562,19 @@ row:
     cmp #27 * 8 - 1
     bne row
     iny
-    cpy #8
+    cpy #NUM_COLS
     bne channel
     rts
 row_colors: .byte 2, 2, 1, 1, 1, 0, 0
-meter_x:    .byte 16, 48, 80, 112, 148, 172, 196, 224
+meter_x:    .byte 16, 48, 80, 112 ; See make_poly_gfx.py.
+.if ::VOICE_COLS = 1
+    .byte 172
+.elseif ::VOICE_COLS = 2
+    .byte 156, 188
+.else
+    .byte 148, 172, 196
+.endif
+    .byte 224
 .endproc
 
 .proc do_meters
@@ -1549,18 +1597,38 @@ meter_x:    .byte 16, 48, 80, 112, 148, 172, 196, 224
     and #15
     asl
     asl
+    asl
     sta tmp2
-.repeat 4, i
+.repeat ::NUM_VOICES + 1, i
     ldy tmp2
     lda meter_ring + i, y
     jsr set_meter
 .endrepeat
-.repeat 8, c
+.repeat ::NUM_COLS, c
+.if ::PAIRS .and c >= 4 .and c < ::NUM_COLS - 1
+    ldx meters + 4 + (c - 4) * 2
+.if (c - 4) * 2 + 1 < ::NUM_VOICES
+    ldy meters + 4 + (c - 4) * 2 + 1
+.else
+    ldy #0
+.endif
+    clc
+.repeat 7, r
+    lda pair_tiles + r * 16, x
+    adc meter_tiles + r * 16, y
+    sta oam + (c * 7 + r) * 4 + 1
+.endrepeat
+.else
+.if c < 4
     ldx meters + c
+.else
+    ldx meters + NUM_METERS - NUM_COLS + c
+.endif
 .repeat 7, r
     lda meter_tiles + r * 16, x
     sta oam + (c * 7 + r) * 4 + 1
 .endrepeat
+.endif
 .endrepeat
     rts
 .endproc
@@ -1590,6 +1658,21 @@ meter_tiles:                ; For each sprite, from top to bottom, and each volu
 .endif
 .endrepeat
 .endrepeat
+
+.if ::PAIRS
+pair_tiles:                 ; The tiles with two meters : 3 + left * 3 + right.
+.repeat 7, r
+.repeat 16, v
+.if v >= (7 - r) * 2
+    .byte 9
+.elseif v = (7 - r) * 2 - 1
+    .byte 6
+.else
+    .byte 3
+.endif
+.endrepeat
+.endrepeat
+.endif
 
 ; Tiles of the oscilloscope for each level of the DAC : 4 rows, left half and right half of the tile. 2 levels are a pixel.
 .macro SCOPE_ROW base, distance, down

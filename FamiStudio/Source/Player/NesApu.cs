@@ -126,7 +126,9 @@ namespace FamiStudio
         // FamicloneStudio : not a chip, see PolyDpcm.cs. NesSndEmu only sees its DPCM channel playing.
         public const int APU_EXPANSION_POLYDPCM      = 23;
         public const int APU_EXPANSION_MASK_POLYDPCM = 1 << 22;
-        public const int APU_EXPANSION_MASK_MANAGED = APU_EXPANSION_MASK_POLYDPCM | APU_EXPANSION_MASK_VT02 | APU_EXPANSION_MASK_UPD7756 | APU_EXPANSION_MASK_MSM6585 | APU_EXPANSION_MASK_YM2413 | APU_EXPANSION_MASK_VT369 | APU_EXPANSION_MASK_VT32 | APU_EXPANSION_MASK_M50805 | APU_EXPANSION_MASK_ADPCM3BIT | APU_EXPANSION_MASK_WR550400 | APU_EXPANSION_MASK_CF4DAC | APU_EXPANSION_MASK_TMS5220 | APU_EXPANSION_MASK_ASDER | APU_EXPANSION_MASK_DRIPGAME | APU_EXPANSION_MASK_UM5100 | APU_EXPANSION_MASK_TSP50C04;
+        public const int APU_EXPANSION_MXM1      = 24;
+        public const int APU_EXPANSION_MASK_MXM1 = 1 << 23;
+        public const int APU_EXPANSION_MASK_MANAGED = APU_EXPANSION_MASK_MXM1 | APU_EXPANSION_MASK_POLYDPCM | APU_EXPANSION_MASK_VT02 | APU_EXPANSION_MASK_UPD7756 | APU_EXPANSION_MASK_MSM6585 | APU_EXPANSION_MASK_YM2413 | APU_EXPANSION_MASK_VT369 | APU_EXPANSION_MASK_VT32 | APU_EXPANSION_MASK_M50805 | APU_EXPANSION_MASK_ADPCM3BIT | APU_EXPANSION_MASK_WR550400 | APU_EXPANSION_MASK_CF4DAC | APU_EXPANSION_MASK_TMS5220 | APU_EXPANSION_MASK_ASDER | APU_EXPANSION_MASK_DRIPGAME | APU_EXPANSION_MASK_UM5100 | APU_EXPANSION_MASK_TSP50C04;
 
         public const int APU_PL1_VOL        = 0x4000;
         public const int APU_PL1_SWEEP      = 0x4001;
@@ -664,10 +666,11 @@ namespace FamiStudio
             public int[]  Tms5220State = new int[Tms5220Apu.NumStateValues];
             public int[]  AsderState   = new int[AsderApu.NumStateValues];
             public int[]  DripGameState = new int[DripGameApu.NumVoices * DripGameApu.NumStateValues];
+            public int[]  Mxm1State = new int[Mxm1Chip.NumVoices * Mxm1Apu.NumStateValues];
             public int[]  Um5100State = new int[Um5100Apu.NumStateValues];
             public int[]  Tsp50C04State = new int[Tsp50C04Apu.NumStateValues];
             public int[]  PolyDpcmState = new int[PolyDpcmStream.NumStates];
-            public byte[] PolyDpcmWaves = new byte[PolyDpcmMixer.NumVoices * PolyDpcmMixer.WaveLength];
+            public byte[] PolyDpcmWaves = new byte[PolyDpcmMixer.MaxVoices * PolyDpcmMixer.WaveLength];
 
             // Extra information for the register viewer.
             public int[] InstrumentIds = new int[ChannelType.Count];
@@ -709,6 +712,7 @@ namespace FamiStudio
                 Array.Copy(Tms5220State, other.Tms5220State, Tms5220State.Length);
                 Array.Copy(AsderState, other.AsderState, AsderState.Length);
                 Array.Copy(DripGameState, other.DripGameState, DripGameState.Length);
+                Array.Copy(Mxm1State, other.Mxm1State, Mxm1State.Length);
                 Array.Copy(Um5100State, other.Um5100State, Um5100State.Length);
                 Array.Copy(Tsp50C04State, other.Tsp50C04State, Tsp50C04State.Length);
                 Array.Copy(PolyDpcmState, other.PolyDpcmState, PolyDpcmState.Length);
@@ -816,6 +820,7 @@ namespace FamiStudio
                 NesApu.GetTms5220Apu(apuIdx)?.GetState(Tms5220State);
                 NesApu.GetAsderApu(apuIdx)?.GetState(AsderState);
                 NesApu.GetDripGameApu(apuIdx)?.GetState(DripGameState);
+                NesApu.GetMxm1Apu(apuIdx)?.GetState(Mxm1State);
                 NesApu.GetUm5100Apu(apuIdx)?.GetState(Um5100State);
                 NesApu.GetTsp50C04Apu(apuIdx)?.GetState(Tsp50C04State);
                 NesApu.GetPolyDpcm(apuIdx)?.GetState(PolyDpcmState);
@@ -1031,6 +1036,9 @@ namespace FamiStudio
                 case ChannelType.PolyDpcm1:
                 case ChannelType.PolyDpcm2:
                 case ChannelType.PolyDpcm3:
+                case ChannelType.PolyDpcm4:
+                case ChannelType.PolyDpcm5:
+                case ChannelType.PolyDpcm6:
                     return pal ? noteTableSet.NoteTablePolyDpcmPAL : noteTableSet.NoteTablePolyDpcm;
                 case ChannelType.N163Wave1:
                 case ChannelType.N163Wave2:
@@ -1261,6 +1269,7 @@ namespace FamiStudio
             pcmStreams[apuIdx].Active = false;
             apuSeeking[apuIdx] = false;
             apuIsPal[apuIdx] = pal != 0;
+            lastSkipTimes[apuIdx] = 0;
             frameLengths[apuIdx] = pal != 0 ? FrameLengthPAL : FrameLengthNTSC;
             vt02FrameLengths[apuIdx] = frameLengths[apuIdx];
             apuStereo[apuIdx] = (expansion & APU_EXPANSION_MASK_EPSM) != 0;
@@ -1280,7 +1289,7 @@ namespace FamiStudio
             }
 
             managedApus[apuIdx] = managed.ToArray();
-            polyDpcms[apuIdx] = (expansion & APU_EXPANSION_MASK_POLYDPCM) != 0 ? new PolyDpcmStream(pal != 0, sampleRate) : null;
+            polyDpcms[apuIdx] = (expansion & APU_EXPANSION_MASK_POLYDPCM) != 0 ? new PolyDpcmStream(polyDpcmVoices[apuIdx], pal != 0, sampleRate) : null;
 
             um6561Apus[apuIdx] = consoleSounds[apuIdx] == ConsoleSoundType.Um6561 ? new Um6561Apu(pal != 0, sampleRate, bassFreq, -5.0f, 14000) : null;
 
@@ -1391,7 +1400,22 @@ namespace FamiStudio
             WriteApuRegister(apuIdx, addr, data);
         }
 
+        // NesSndEmu closes the app if the writes of a frame don't fit in it. The heaviest song with 64 channels uses 88% of a frame, so
+        // this is only in case something bigger appears : near the end of the frame, nobody waits for the chips anymore.
+        // It doesn't ask NesSndEmu for the time until then, because asking also moves the chips, and the FDS sounds slightly different.
+        private const int FrameReserveCycles = 2048;
+        private static readonly int[] lastSkipTimes = new int[2 + NUM_WAV_EXPORT_APU];
+
         public static int SkipCycles(int apuIdx, int cycles)
+        {
+            var frameEnd = frameLengths[apuIdx] - FrameReserveCycles;
+            if (lastSkipTimes[apuIdx] > frameEnd - 1024 && !apuSeeking[apuIdx])
+                cycles = Utils.Clamp(frameEnd - SkipCyclesNative(apuIdx, 0), 0, cycles);
+
+            return lastSkipTimes[apuIdx] = SkipCyclesInternal(apuIdx, cycles);
+        }
+
+        private static int SkipCyclesInternal(int apuIdx, int cycles)
         {
             var pcm = pcmStreams[apuIdx];
             if (pcm.Active && !apuSeeking[apuIdx] && cycles > 0)
@@ -1427,6 +1451,7 @@ namespace FamiStudio
             var samplesBefore = vt02 != null || um6561 != null || managed.Length > 0 ? SamplesAvailable(apuIdx) : 0;
 
             EndFrameNative(apuIdx);
+            lastSkipTimes[apuIdx] = 0;
 
             // Actual length of the frame that just ended.
             frameLengths[apuIdx] ^= 1;
@@ -1463,7 +1488,15 @@ namespace FamiStudio
 
         private static readonly PolyDpcmStream[] polyDpcms = new PolyDpcmStream[2 + NUM_WAV_EXPORT_APU];
 
+        private static readonly int[] polyDpcmVoices = Enumerable.Repeat(PolyDpcmMixer.DefaultVoices, 2 + NUM_WAV_EXPORT_APU).ToArray();
+
         public static PolyDpcmStream GetPolyDpcm(int apuIdx) => polyDpcms[apuIdx];
+
+        // Set once, before Init.
+        public static void SetPolyDpcmVoices(int apuIdx, int numVoices)
+        {
+            polyDpcmVoices[apuIdx] = numVoices;
+        }
 
         // Takes the DAC to the middle before the song starts, so that nobody hears it, then leaves the DPCM
         // channel playing for good. A ROM does the same with a slow ramp.
@@ -1557,7 +1590,7 @@ namespace FamiStudio
         // FamiStudio: Dream Update : the chips that are emulated in C#, see ManagedExpansionApu.cs.
         // ------------------------------------------------------------------------------------
 
-        private const int NumExpansions = APU_EXPANSION_POLYDPCM + 1;
+        private const int NumExpansions = APU_EXPANSION_MXM1 + 1;
 
         private static readonly ManagedExpansionApu[][] chipApus    = CreateManagedArrays(NumExpansions); // One per expansion, null if the project doesn't use it.
         private static readonly ManagedExpansionApu[][] managedApus = CreateManagedArrays(0);             // The ones that the project uses.
@@ -1591,6 +1624,7 @@ namespace FamiStudio
                 case APU_EXPANSION_TMS5220:   return new Tms5220Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
                 case APU_EXPANSION_ASDER:     return new AsderApu(pal, sampleRate, bassFreq, Treble, Rolloff);
                 case APU_EXPANSION_DRIPGAME:  return new DripGameApu(pal, sampleRate, bassFreq, Treble, Rolloff);
+                case APU_EXPANSION_MXM1:      return new Mxm1Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
                 case APU_EXPANSION_TSP50C04:  return new Tsp50C04Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
                 case APU_EXPANSION_UM5100:    return new Um5100Apu(pal, sampleRate, bassFreq, Treble, Rolloff);
             }
@@ -1622,6 +1656,7 @@ namespace FamiStudio
         public static AsderApu     GetAsderApu    (int apuIdx) => (AsderApu)chipApus[apuIdx][APU_EXPANSION_ASDER];
         public static DripGameApu  GetDripGameApu (int apuIdx) => (DripGameApu)chipApus[apuIdx][APU_EXPANSION_DRIPGAME];
         public static Um5100Apu    GetUm5100Apu   (int apuIdx) => (Um5100Apu)chipApus[apuIdx][APU_EXPANSION_UM5100];
+        public static Mxm1Apu      GetMxm1Apu     (int apuIdx) => (Mxm1Apu)chipApus[apuIdx][APU_EXPANSION_MXM1];
         public static Tsp50C04Apu  GetTsp50C04Apu (int apuIdx) => (Tsp50C04Apu)chipApus[apuIdx][APU_EXPANSION_TSP50C04];
 
         // Streams 8-bit PCM to the MMC5 DAC ($5011), one value every "period" CPU cycles.
@@ -1685,6 +1720,21 @@ namespace FamiStudio
         public static void DripGameSetVolume(int apuIdx, int voiceIdx, int volume)
         {
             GetDripGameApu(apuIdx)?.SetVoiceVolume(SkipCyclesNative(apuIdx, 0), voiceIdx, volume);
+        }
+
+        public static void Mxm1Start(int apuIdx, int voiceIdx, byte[] data, int step, bool loop)
+        {
+            GetMxm1Apu(apuIdx)?.Start(SkipCyclesNative(apuIdx, 0), voiceIdx, data, step, loop);
+        }
+
+        public static void Mxm1Stop(int apuIdx, int voiceIdx)
+        {
+            GetMxm1Apu(apuIdx)?.Stop(SkipCyclesNative(apuIdx, 0), voiceIdx);
+        }
+
+        public static void Mxm1SetVolume(int apuIdx, int voiceIdx, int volume)
+        {
+            GetMxm1Apu(apuIdx)?.SetVoiceVolume(SkipCyclesNative(apuIdx, 0), voiceIdx, volume);
         }
 
         public static unsafe int ReadSamples(int apuIdx, IntPtr buffer, int bufferSize)
@@ -1751,7 +1801,7 @@ namespace FamiStudio
             if (poly != null && (exp == APU_EXPANSION_POLYDPCM || exp == APU_EXPANSION_NONE && idx == ChannelType.Dpcm))
             {
                 // They all go out through the same channel.
-                poly.EnableVoice(exp == APU_EXPANSION_POLYDPCM ? idx : PolyDpcmMixer.NumVoices, enable != 0);
+                poly.EnableVoice(exp == APU_EXPANSION_POLYDPCM ? idx : PolyDpcmMixer.SampleVoice, enable != 0);
                 EnableChannelNative(apuIdx, APU_EXPANSION_NONE, ChannelType.Dpcm, poly.AnyEnabled ? 1 : 0);
                 um6561Apus[apuIdx]?.EnableChannel(ChannelType.Dpcm, poly.AnyEnabled);
                 return;
@@ -1909,7 +1959,13 @@ namespace FamiStudio
                     {
                         var expSettings = expMixerSettings[expansion];
                         TrebleEq(apuIdx, expansion, expSettings.TrebleDb, expSettings.TrebleRolloffHz, sampleRate);
-                        SetExpansionVolume(apuIdx, expansion, Utils.DbToAmplitude(expSettings.VolumeDb + globalVolumeDb));
+                        var volume = Utils.DbToAmplitude(expSettings.VolumeDb + globalVolumeDb);
+
+                        // FamicloneStudio : NesSndEmu rounds the volume of FDS, VRC7 and 5B to 2, 3 or 4 times a small number, so their sliders moved in
+                        // steps of up to 3.5 dB. After a much smaller volume, it keeps 4 more bits. At 0 dB, it stays like it always was.
+                        if (expSettings.VolumeDb != 0.0f)
+                            SetExpansionVolume(apuIdx, expansion, volume / 16);
+                        SetExpansionVolume(apuIdx, expansion, volume);
 
                         // Set the FDS bass filter separately.
                         if (expansion == ExpansionType.Fds)

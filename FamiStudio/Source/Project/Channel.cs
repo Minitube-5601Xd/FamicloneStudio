@@ -25,7 +25,7 @@ namespace FamiStudio
         public bool IsExpansionChannel => type >= ChannelType.ExpansionAudioStart;
         public int Expansion => ChannelType.GetExpansionTypeForChannelType(type);
         public int ExpansionChannelIndex => ChannelType.GetExpansionChannelIndexForChannelType(type);
-        public int Index => ChannelTypeToIndex(type, song.Project.ExpansionAudioMask, song.Project.ExpansionNumN163Channels);
+        public int Index => ChannelTypeToIndex(type, song.Project.ExpansionAudioMask, song.Project.ExpansionChannelCounts);
 
         public bool IsRegularChannel    => ChannelType.IsRegularChannel(type);
         public bool IsFdsChannel        => ChannelType.IsFdsChannel(type);
@@ -44,6 +44,7 @@ namespace FamiStudio
         public bool IsYm2413DrumChannel => ChannelType.IsYm2413DrumChannel(type);
         public bool IsVt369Channel      => ChannelType.IsVt369Channel(type);
         public bool IsVt32Channel       => ChannelType.IsVt32Channel(type);
+        public bool IsMxm1Channel       => ChannelType.IsMxm1Channel(type);
         public bool IsDripGameChannel   => ChannelType.IsDripGameChannel(type);
         public bool IsPolyDpcmChannel   => ChannelType.IsPolyDpcmChannel(type);
         public bool HasSampleVolume     => ChannelType.HasSampleVolume(type);
@@ -95,7 +96,8 @@ namespace FamiStudio
         }
 
         // In channel index order (the MMC5 PCM channel is always last, FamiStudio: Dream Update).
-        public static int[] GetChannelsForExpansionMask(int expansionMask, int numN163Channels = 1)
+        public static int[] GetChannelsForExpansionMask(int expansionMask) => GetChannelsForExpansionMask(expansionMask, 1);
+        public static int[] GetChannelsForExpansionMask(int expansionMask, ChannelCounts counts)
         {
             var channels = new List<int>();
 
@@ -103,7 +105,7 @@ namespace FamiStudio
             {
                 for (int i = 0; i < ChannelType.Count; i++)
                 {
-                    if (i != ChannelType.Mmc5Dpcm && ChannelType.GetExpansionTypeForChannelType(i) == exp && Project.IsChannelActive(i, expansionMask, numN163Channels))
+                    if (i != ChannelType.Mmc5Dpcm && ChannelType.GetExpansionTypeForChannelType(i) == exp && Project.IsChannelActive(i, expansionMask, counts))
                         channels.Add(i);
                 }
             }
@@ -112,20 +114,21 @@ namespace FamiStudio
             foreach (var exp in ChannelType.ExpansionOrder)
                 AddExpansion(exp);
 
-            if (Project.IsChannelActive(ChannelType.Mmc5Dpcm, expansionMask, numN163Channels))
+            if (Project.IsChannelActive(ChannelType.Mmc5Dpcm, expansionMask, counts))
                 channels.Add(ChannelType.Mmc5Dpcm);
 
             return channels.ToArray();
         }
 
-        public static int GetChannelCountForExpansionMask(int expansionMask, int numN163Channels = 1)
+        public static int GetChannelCountForExpansionMask(int expansionMask) => GetChannelCountForExpansionMask(expansionMask, 1);
+        public static int GetChannelCountForExpansionMask(int expansionMask, ChannelCounts counts)
         {
             var count = ChannelType.ExpansionAudioStart;
 
             for (int i = ExpansionType.Start; i <= ExpansionType.End; i++)
             {
                 if ((expansionMask & ExpansionType.GetMaskFromValue(i)) != 0)
-                    count += i == ExpansionType.N163 ? numN163Channels : ChannelType.NumChannels[i];
+                    count += counts.Get(i);
             }
 
             return count;
@@ -1095,7 +1098,7 @@ namespace FamiStudio
             SetNoteDurationToMaximumLength(Song.StartLocation, Song.EndLocation);
         }
 
-        public unsafe static int ChannelTypeToIndex(int type, int activeExpansions, int numN163Channels)
+        public unsafe static int ChannelTypeToIndex(int type, int activeExpansions, ChannelCounts counts)
         {
             if (type < ChannelType.ExpansionAudioStart)
                 return type;
@@ -1103,7 +1106,7 @@ namespace FamiStudio
             // FamiStudio: Dream Update : the MMC5 PCM channel is always the last channel. This
             // way, the index of all the other channels is the same as in older versions.
             if (type == ChannelType.Mmc5Dpcm)
-                return GetChannelCountForExpansionMask(activeExpansions, numN163Channels) - 1;
+                return GetChannelCountForExpansionMask(activeExpansions, counts) - 1;
 
             var exp = ChannelType.GetExpansionTypeForChannelType(type);
             var idx = ChannelType.ExpansionAudioStart + ChannelType.GetExpansionChannelIndexForChannelType(type);
@@ -1118,7 +1121,7 @@ namespace FamiStudio
                 if ((activeExpansions & ExpansionType.GetMaskFromValue(i)) == 0)
                     continue;
 
-                idx += i == ExpansionType.N163 ? numN163Channels : ChannelType.NumChannels[i];
+                idx += counts.Get(i);
 
                 if (i == ExpansionType.Mmc5)
                     idx--; // Its PCM.
@@ -1717,7 +1720,13 @@ namespace FamiStudio
         public const int PolyDpcm1 = 81; // FamicloneStudio, DPCM polyphony.
         public const int PolyDpcm2 = 82;
         public const int PolyDpcm3 = 83;
-        public const int Count = 84;
+        public const int PolyDpcm4 = 84;
+        public const int PolyDpcm5 = 85;
+        public const int PolyDpcm6 = 86;
+        public const int Mxm1Pcm1 = 87; // FamicloneStudio, MXM-1 (Former Dawn).
+        public const int Mxm1Pcm5 = 91; // The first one of the 4 slow voices.
+        public const int Mxm1Pcm8 = 94;
+        public const int Count = 95;
 
         // Use these to display to user
         public static LocalizedString[] LocalizedNames = new LocalizedString[Count];
@@ -1808,7 +1817,18 @@ namespace FamiStudio
             "TSP50C04Speech", // TSP50C04
             "PolyDPCM1", // DPCM polyphony
             "PolyDPCM2", // DPCM polyphony
-            "PolyDPCM3" // DPCM polyphony
+            "PolyDPCM3", // DPCM polyphony
+            "PolyDPCM4", // DPCM polyphony
+            "PolyDPCM5", // DPCM polyphony
+            "PolyDPCM6", // DPCM polyphony
+            "MXM1PCM1", // MXM-1
+            "MXM1PCM2", // MXM-1
+            "MXM1PCM3", // MXM-1
+            "MXM1PCM4", // MXM-1
+            "MXM1PCM5", // MXM-1
+            "MXM1PCM6", // MXM-1
+            "MXM1PCM7", // MXM-1
+            "MXM1PCM8" // MXM-1
         };
 
         // TODO: This is really UI specific, move somewhere else...
@@ -1898,6 +1918,17 @@ namespace FamiStudio
             "InstrumentPOLYDPCM",
             "InstrumentPOLYDPCM",
             "InstrumentPOLYDPCM",
+            "InstrumentPOLYDPCM",
+            "InstrumentPOLYDPCM",
+            "InstrumentPOLYDPCM",
+            "InstrumentMXM1",
+            "InstrumentMXM1",
+            "InstrumentMXM1",
+            "InstrumentMXM1",
+            "InstrumentMXM1",
+            "InstrumentMXM1",
+            "InstrumentMXM1",
+            "InstrumentMXM1",
         };
 
         public static readonly int[] ExpansionTypes =
@@ -1986,6 +2017,17 @@ namespace FamiStudio
             ExpansionType.PolyDpcm,
             ExpansionType.PolyDpcm,
             ExpansionType.PolyDpcm,
+            ExpansionType.PolyDpcm,
+            ExpansionType.PolyDpcm,
+            ExpansionType.PolyDpcm,
+            ExpansionType.Mxm1,
+            ExpansionType.Mxm1,
+            ExpansionType.Mxm1,
+            ExpansionType.Mxm1,
+            ExpansionType.Mxm1,
+            ExpansionType.Mxm1,
+            ExpansionType.Mxm1,
+            ExpansionType.Mxm1
         };
 
         public static readonly int[] ExpansionChannelIndex =
@@ -2073,10 +2115,21 @@ namespace FamiStudio
             0, // TSP50C04
             0, // DPCM polyphony
             1, // DPCM polyphony
-            2 // DPCM polyphony
+            2, // DPCM polyphony
+            3, // DPCM polyphony
+            4, // DPCM polyphony
+            5, // DPCM polyphony
+            0, // MXM-1
+            1, // MXM-1
+            2, // MXM-1
+            3, // MXM-1
+            4, // MXM-1
+            5, // MXM-1
+            6, // MXM-1
+            7 // MXM-1
         };
 
-        // Channels of each expansion. The N163 has all of its 8 here.
+        // Channels of each expansion. The N163 has all of its 8 here, and the DPCM polyphony its 6. See ChannelCounts.
         public static readonly int[] NumChannels = new int[ExpansionType.Count];
 
         // Order of the channels in a song. It's the one of the numbers of the expansions, but the VT32 goes before the VT369, like in the menus.
@@ -2134,10 +2187,11 @@ namespace FamiStudio
         public static bool IsNoiseChannel(int type) => type == Noise || type == Vt02Noise;
         public static bool IsDpcmChannel(int type) => type == Dpcm;
         public static bool IsSampleChannel(int type) => type == Dpcm || type == Vt02Pcm || type == Mmc5Dpcm || IsAdpcmChannel(type); // Plays DPCM sample mappings.
-        public static bool IsAdpcmChannel(int type) => type == Upd7756Adpcm || type == Msm6585Adpcm || IsVt369Channel(type) || IsVt32Channel(type) || type == M50805Speech || type == Adpcm3BitSample || type == Wr550400Adpcm || type == Cf4DacSample || type == Tms5220Speech || type == AsderSpeech || type == Um5100Sample || type == Tsp50C04Speech || IsDripGameChannel(type); // Plays samples that are converted to the format of the chip.
-        public static bool HasSampleVolume(int type) => IsVt369Channel(type) || IsDripGameChannel(type); // Sample channels with a volume, all the others play as is.
+        public static bool IsAdpcmChannel(int type) => type == Upd7756Adpcm || type == Msm6585Adpcm || IsVt369Channel(type) || IsVt32Channel(type) || type == M50805Speech || type == Adpcm3BitSample || type == Wr550400Adpcm || type == Cf4DacSample || type == Tms5220Speech || type == AsderSpeech || type == Um5100Sample || type == Tsp50C04Speech || IsDripGameChannel(type) || IsMxm1Channel(type); // Plays samples that are converted to the format of the chip.
+        public static bool HasSampleVolume(int type) => IsVt369Channel(type) || IsDripGameChannel(type) || IsMxm1Channel(type); // Sample channels with a volume, all the others play as is.
         public static bool IsDripGameChannel(int type) => type == DripGamePcm1 || type == DripGamePcm2;
-        public static bool IsPolyDpcmChannel(int type) => type >= PolyDpcm1 && type <= PolyDpcm3; // Wave voices.
+        public static bool IsMxm1Channel(int type) => type >= Mxm1Pcm1 && type <= Mxm1Pcm8;
+        public static bool IsPolyDpcmChannel(int type) => type >= PolyDpcm1 && type <= PolyDpcm6; // Wave voices.
         public static bool IsVt32Channel(int type) => type == Vt32Sample1 || type == Vt32Sample2;
         public static bool IsVt369Channel(int type) => type >= Vt369Adpcm1 && type <= Vt369Adpcm4;
         public static bool IsYm2413Channel(int type) => type >= Ym2413Fm1 && type <= Ym2413HiHat;
@@ -2149,6 +2203,26 @@ namespace FamiStudio
         public static bool IsEPSMFmChannel(int type) => type >= EPSMFm1 && type <= EPSMFm6;
         public static bool IsEPSMRythmChannel(int type) => type >= EPSMrythm1 && type <= EPSMrythm6;
 
+    }
+
+    // How many channels a project has of the 2 expansions where that can be chosen (FamicloneStudio).
+    public readonly struct ChannelCounts
+    {
+        public readonly int N163;
+        public readonly int PolyDpcm;
+
+        public ChannelCounts(int n163, int polyDpcm)
+        {
+            N163 = n163;
+            PolyDpcm = polyDpcm;
+        }
+
+        public int Get(int expansion) =>
+            expansion == ExpansionType.N163     ? N163 :
+            expansion == ExpansionType.PolyDpcm ? PolyDpcm : ChannelType.NumChannels[expansion];
+
+        // Only the ones of the N163, that is all that FamiStudio has.
+        public static implicit operator ChannelCounts(int n163) => new ChannelCounts(n163, PolyDpcmMixer.DefaultVoices);
     }
 
     // Iterator to to iterate on musical notes in a range of the song and automatically find the following note.

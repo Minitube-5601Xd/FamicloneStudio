@@ -1,0 +1,4 @@
+##### updlevel
+  like the cartridges : voice 39289, triangle 7694, 5,11 triangles, peak 20575, version 1029, loaded True, text True, copy True
+  easy to mix : voice 39289, triangle 17225, 2,28 triangles, peak 20575, version 1021, loaded False, text False, copy False
+      (639 ms)

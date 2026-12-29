@@ -1,0 +1,16 @@
+##### polyvoices
+  1 : a voice goes from 0 to 62, the sample from 0 to 62, the sum from 0 to 124, silence off by 0. 300000 random bytes : DAC 0 to 126, 0 steps ignored, 0 wrong
+  2 : a voice goes from 0 to 41, the sample from 1 to 42, the sum from 1 to 124, silence off by 0. 300000 random bytes : DAC 0 to 126, 0 steps ignored, 0 wrong
+  3 : a voice goes from 0 to 31, the sample from 0 to 31, the sum from 0 to 124, silence off by 0. 300000 random bytes : DAC 0 to 126, 0 steps ignored, 0 wrong, like 1.7.0 True
+  4 : a voice goes from 0 to 25, the sample from 0 to 24, the sum from 0 to 124, silence off by 0. 300000 random bytes : DAC 0 to 124, 0 steps ignored, 0 wrong
+  5 : a voice goes from 0 to 20, the sample from 4 to 24, the sum from 4 to 124, silence off by 0. 300000 random bytes : DAC 4 to 126, 0 steps ignored, 0 wrong
+  6 : a voice goes from 0 to 17, the sample from 1 to 18, the sum from 1 to 120, silence off by 0. 300000 random bytes : DAC 4 to 120, 0 steps ignored, 0 wrong
+  1 : 6 channels, tuning within 0,1 cents, a voice at 0,0 dB, each one alone True. Saved as version 1030 : 1 voices, same sound True. Text : 1 voices, same sound True
+  2 : 7 channels, tuning within 0,3 cents, a voice at -3,6 dB, each one alone True. Saved as version 1030 : 2 voices, same sound True. Text : 2 voices, same sound True
+  3 : 8 channels, tuning within 0,2 cents, a voice at -6,0 dB, each one alone True. Saved as version 1029 : 3 voices, same sound True. Text : 3 voices, same sound True
+  4 : 9 channels, tuning within 0,2 cents, a voice at -8,1 dB, each one alone True. Saved as version 1030 : 4 voices, same sound True. Text : 4 voices, same sound True
+  5 : 10 channels, tuning within 0,2 cents, a voice at -10,3 dB, each one alone True. Saved as version 1030 : 5 voices, same sound True. Text : 5 voices, same sound True
+  6 : 11 channels, tuning within 0,3 cents, a voice at -11,2 dB, each one alone True. Saved as version 1030 : 6 voices, same sound True. Text : 6 voices, same sound True
+  6 : 6 voices, 14 channels, 6 with notes / to 2 : 2 voices, 10 channels, 2 with notes / to 5 : 5 voices, 13 channels, 2 with notes / without saying : 5 voices, 13 channels, 2 with notes (copy 5) / off : 3 voices, 8 channels, 0 with notes / on : 3 voices, 8 channels, 0 with notes
+  importing songs of 5 voices into a project of 2 : True, 2 voices
+      (3327 ms)

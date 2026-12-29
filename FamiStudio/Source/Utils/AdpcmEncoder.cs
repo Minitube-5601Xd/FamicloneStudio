@@ -566,6 +566,16 @@ namespace FamiStudio
             return bytes;
         }
 
+        // The same with a sign and at the rate it has, for a chip that has its own interpolation (MXM-1).
+        public static byte[] EncodeSignedPcm8(short[] wave, float rate, bool fade)
+        {
+            var bytes = EncodePcm8(wave, rate, rate, fade);
+            for (int i = 0; i < bytes.Length; i++)
+                bytes[i] ^= 0x80;
+
+            return bytes;
+        }
+
         // ------------------------------------------------------------------------
         // 3-bit ADPCM (Taikee TK-8007).
         // ------------------------------------------------------------------------

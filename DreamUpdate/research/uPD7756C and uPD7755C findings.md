@@ -91,3 +91,11 @@ What the photos can't show: the voices and the small ROM with the table of the d
   What would settle it: the 32 KB of the voice ROM of that same cartridge. With the bytes and the recording, it's the same test that worked for the 2A03.
 
 Scripts: `tests/uPD7756C vs a real cartridge` (filter), `tests/Other recordings (1.5.1)` (`clock.py` and `jumps.py`) and `App tests`, mode `v152` (start time).
+
+## Another recording, from a Twin Famicom (28 December 2026)
+
+[This video](https://www.youtube.com/watch?v=TDbhu6-lrrQ) is a whole game of the first Moero!! Pro Yakyuu, 36 minutes, from a real Sharp Twin Famicom. Its first 5 minutes were already used for the loudness of the voices. Now we looked for the clock of the chip in all of it.
+
+There is a line at 6,149 Hz in 3 moments that are far apart (minutes 1 to 3, 15 to 17, and 29 to 31), always between 6,149.0 and 6,149.4. On paper it would be 6,153.8, so this cartridge runs 0.08% slow. The other cartridges go from 6,141 to 6,169, and the data sheet allows 6,058 to 6,250. It's probably the chip, because music doesn't stay on the same note for half an hour.
+
+What it can't say: how long the chip takes to wake up after a pause. The crowd is noisy almost all the time.
