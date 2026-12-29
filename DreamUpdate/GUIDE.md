@@ -25,7 +25,7 @@ The same instrument works in all the sample channels, so you can move a drum fro
 The program of the NES mixes up to 6 voices and your samples, and plays all of it through the DPCM channel. Any NES can do it, no cartridge chip needed.
 
 1. In the project properties, first page, choose how many voices you want in "DPCM Polyphony". You get that many channels: Poly 1, Poly 2...
-2. Make an instrument for it with the + of the instruments, and pick or draw its wave, like in the FDS. It can have up to 16 waves, one after another, for a sound that changes.
+2. Make an instrument for it with the + of the instruments, and pick or draw its wave, like in the FDS. It can have up to 16 waves, one after another, for a sound that changes. Or let the Sample Synth make one: it's the "Poly DPCM" option in its list of chips.
 3. The DPCM channel still plays your drums, in the same mix.
 4. To hear it on a real NES or an emulator: export, "NES ROM". For that it can't share the song with any expansion chip.
 
@@ -45,6 +45,12 @@ Click the + of "Instruments" (or the one of "Samples") and pick "Make an Instrum
 4. Draw your own wave in the box at the bottom left. Right click there makes it smoother.
 5. Choose the first note and how many octaves, and accept. You get an instrument with a sample in each key, ready to use in the channel of that chip.
 
+The first three chips of the list are the NES itself, and they aren't the same thing:
+
+- DPCM: samples of 1 bit for the DPCM channel. One note at a time. If the project uses polyphony, they get mixed with the other voices.
+- PCM: samples of 7 bits, also for the DPCM channel. Cleaner, but the CPU has to play them.
+- Poly DPCM: no samples. You get an instrument with waves for the Poly channels, so you can play chords with it. If the polyphony is off, it gets turned on with 3 voices, and you can change that in the project properties. The instrument plays every note, one octave below the squares like all the Poly channels. The range that you choose decides how bright its waves are: the mixer can't play anything over 2 kHz, so waves for high notes have less in them. After that it's a normal instrument, and you can change its waves and its volume by hand.
+
 "Hold the notes" decides how it works:
 
 - On: each sample is a few cycles that repeat for as long as the note lasts, like in a wavetable chip. Very small. Good for basses, organs, strings and leads. The VT369, the DRIPGAME and the MXM-1 have a volume, so there the notes also fade in and out. In the other chips they start and stop at once.
@@ -58,7 +64,7 @@ Already have a sample? Right-click it, "Make Octaves from It...". It guesses its
 
 "Add a Drum Kit..." gives you 16 drums in one instrument: kick in the first key, snare in the third one, closed hat in the seventh one... the same keys as MIDI files if you leave the first note in C2, so an imported drum track finds its drums.
 
-To change one of these later, right-click any of its samples, "Edit in the Sample Synth...".
+To change one of these later, right-click any of its samples (or the instrument itself if it is a Poly DPCM one), "Edit in the Sample Synth...".
 
 And if you use WAV samples in the DPCM channel, open the sample in the list and try "Cleaner DPCM". Same size, less noise.
 

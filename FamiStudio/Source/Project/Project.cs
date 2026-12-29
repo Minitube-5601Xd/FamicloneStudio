@@ -50,6 +50,8 @@ namespace FamiStudio
         // Version 1029 = Version 1028 + DPCM polyphony and the console model.
         // Version 1030 = Version 1029 + number of voices of the DPCM polyphony, used when it isn't 3. Also a new way to mix the VT369.
         // Version 1031 = Version 1030 + MXM-1 expansion.
+        // Version 1032 = Version 1031 + the "Cleaner DPCM" option of the samples.
+        // Version 1033 = Version 1032 + the settings of the instruments made with the sample synth.
         public const int OfficialVersion = 19;
         public const int PcmEditionVersion = 1019;
         public const int DreamUpdate1Version = 1020;
@@ -64,7 +66,8 @@ namespace FamiStudio
         public const int DreamUpdate10Version = 1029;
         public const int DreamUpdate11Version = 1030;
         public const int DreamUpdate12Version = 1031;
-        public const int DreamUpdateVersion = 1032;
+        public const int DreamUpdate13Version = 1032;
+        public const int DreamUpdateVersion = 1033;
         public const int Version = DreamUpdateVersion; // Used for undo/redo, clipboard, etc.
         public const int MaxMappedSampleSize = 0x40000;
         public const int MaxDPCMBanks = 64;

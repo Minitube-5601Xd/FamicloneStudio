@@ -124,6 +124,7 @@ partial class Program
                 case "synthpresets": SynthPresets(args.Length > 1 ? args[1] : null); break;
                 case "synthoctaves": SynthOctaves(); break;
                 case "synthsave": SynthSave(); break;
+                case "synthpoly": SynthPoly(args.Length > 1 ? args[1] : null); break; case "synthpolyrom": SynthPolyRom(); break;
                 case "synthkits": SynthKits(args.Length > 1 ? args[1] : null); break;
                 case "demosynth": DemoSynth(args[1]); break;
                 case "cleandpcm": CleanDpcm(); break;
@@ -619,7 +620,7 @@ partial class Program
         {
             var project = fs.Project;
             var sd = Asm.GetType("FamiStudio.SampleSynthDialog");
-            void Open(string kind, DPCMSample s = null) => Call(ex, "OpenSampleSynth", Enum.Parse(sd.GetNestedType("Kind"), kind), s);
+            void Open(string kind, DPCMSample s = null, Instrument i = null) => Call(ex, "OpenSampleSynth", Enum.Parse(sd.GetNestedType("Kind"), kind), s, i);
             void Wait(string what)
             {
                 var od = win.TopDialog; var time = System.Diagnostics.Stopwatch.StartNew(); var k = 0;
@@ -638,13 +639,14 @@ partial class Program
             // Each chip in a song that doesn't have it yet : the window is drawn after every step, because the new channels have to show up everywhere.
             if (Environment.GetEnvironmentVariable("SYNTH") == "3")
             {
-                var bad = 0; var steps = 0;
+                var bad = 0; var steps = 0; string Pick(string kind, int i) => kind == "Synth" ? i == 2 ? "Poly DPCM waves" : WayName(SampleOnChips.Ways[i]) : WayName(SampleOnChips.Ways[i < 2 ? i : i + 1]);
                 void Draw(string what) { try { Shot("synth_newchip"); steps++; } catch (Exception e) { bad++; Console.WriteLine($"  *** {what} : {(e.InnerException ?? e).GetType().Name} {(e.InnerException ?? e).StackTrace.Split('\n')[0].Trim()}"); } }
                 for (int way = int.Parse(Environment.GetEnvironmentVariable("PART") ?? "0"); way < SampleOnChips.Ways.Length; way += int.Parse(Environment.GetEnvironmentVariable("PARTS") ?? "1"))
                 {
                     foreach (var kind in new[] { "Synth", "DrumKit", "Octaves" })
                     {
-                        fs.UndoRedoManager.NotifySaved(); fs.NewProject(); project = fs.Project; var name = kind + " " + WayName(SampleOnChips.Ways[way]); Draw(name + ", empty");
+                        if (kind != "Synth" && way == 18) continue; // Without the waves, their list is shorter.
+                        fs.UndoRedoManager.NotifySaved(); fs.NewProject(); project = fs.Project; var name = kind + " " + Pick(kind, way); Draw(name + ", empty");
                         if (kind == "Octaves") { Open("Synth"); Set("notesPage", "chipOption", 0, true); Set("notesPage", "rangeOption", 0.0); Wait(null); Call(win.TopDialog, "Accept"); project = fs.Project; }
                         var before = project.ExpansionAudioMask; var channels = fs.SelectedSong.Channels.Length;
                         Open(kind, kind == "Octaves" ? project.Samples[0] : null); Set("notesPage", "chipOption", way, true); if (kind != "DrumKit") Set("notesPage", "rangeOption", 1.0); Wait(null); Call(win.TopDialog, "Accept"); if (win.TopDialog != null) { Console.WriteLine("  *** not accepted : " + name); bad++; Close(); }
@@ -652,7 +654,7 @@ partial class Program
                         fs.PlaySong(); for (int k = 0; k < 10; k++) { fs.Tick(0.016f); System.Threading.Thread.Sleep(8); } Draw(name + ", playing"); fs.StopSong();
                         fs.UndoRedoManager.Undo(); project = fs.Project; Draw(name + ", undo"); if (project.ExpansionAudioMask != before || fs.SelectedSong.Channels.Length != channels) { bad++; Console.WriteLine("  *** undo : " + name); }
                         fs.UndoRedoManager.Redo(); project = fs.Project; Draw(name + ", redo"); if (fs.SelectedSong.Channels.Length != after) { bad++; Console.WriteLine("  *** redo : " + name); }
-                        Console.WriteLine($"  {name} : {channels} channels, {after} after, {project.Samples.Count} samples");
+                        var chn = fs.SelectedSong.Channels[fs.SelectedChannelIndex]; Console.WriteLine($"  {name} : {channels} channels, {after} after, {project.Samples.Count} samples, now in {chn.Name}{(chn.SupportsInstrument(fs.SelectedInstrument) ? "" : " *** that can't play it")}");
                     }
                 }
                 Console.WriteLine($"  {steps} pictures drawn, {bad} errors"); return;
@@ -690,8 +692,13 @@ partial class Program
             Count("before");
             Open("Synth"); Shot("synth"); Set("leftPage", "presetOption", 4, true); Wait("organ"); Shot("synth_organ");
             foreach (var chip in new[] { 1, 3, 9 }) { Set("notesPage", "chipOption", chip, true); Wait("chip " + chip); }
-            Shot("synth_chip"); Set("notesPage", "chipOption", 2, true); Wait("chip 2");
-            Call(win.TopDialog, "Accept"); project = fs.Project; Count("organ added"); Shot("synth_added");
+            Shot("synth_chip"); Set("leftPage", "presetOption", 9, true); Set("notesPage", "chipOption", 2, true); Wait("strings, Poly DPCM"); Shot("synth_poly");
+            void Poly(string what) => Console.WriteLine($"  {what} : {string.Join(" ; ", project.Instruments.Where(x => x.IsPolyDpcm).Select(x => $"{x.Name}, {x.FdsWaveCount} waves, volume {x.VolumeEnvelope.Length}, from the synth {x.IsFromSynth}"))} ; {project.Samples.Count} samples, chips {project.ExpansionAudioMask:x}");
+            Call(win.TopDialog, "Accept"); project = fs.Project; project.ValidateIntegrity(); Poly("added"); Shot("synth_poly_added");
+            Open("Synth", null, project.Instruments.First(x => x.IsFromSynth)); Wait("open it again"); Set("leftPage", "presetOption", 4, true); Wait("now an organ"); Shot("synth_poly_edit"); Call(win.TopDialog, "Accept"); project = fs.Project; project.ValidateIntegrity(); Poly("changed");
+            Open("Synth", null, project.Instruments.First(x => x.IsFromSynth)); Set("notesPage", "chipOption", 0, true); Wait("the same one, DPCM"); Call(win.TopDialog, "Accept"); project = fs.Project; project.ValidateIntegrity(); Poly("DPCM"); Count("DPCM");
+            for (int k = 0; k < 3; k++) { fs.UndoRedoManager.Undo(); project = fs.Project; project.ValidateIntegrity(); Poly("undo"); }
+            Open("Synth"); Set("leftPage", "presetOption", 4, true); Set("notesPage", "chipOption", 0, true); Wait("DPCM"); Call(win.TopDialog, "Accept"); project = fs.Project; Count("organ added"); Shot("synth_added");
             var from = project.Samples.First(x => x.IsFromSynth);
             Open("Synth", from); Wait("edit"); Shot("synth_edit"); Set("notesPage", "rangeOption", 1.0); Call(win.TopDialog, "Accept"); project = fs.Project; Count("one octave");
             fs.UndoRedoManager.Undo(); project = fs.Project; Count("undo"); fs.UndoRedoManager.Undo(); project = fs.Project; Count("undo"); fs.UndoRedoManager.Redo(); project = fs.Project; Count("redo");

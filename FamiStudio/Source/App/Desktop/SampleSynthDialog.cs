@@ -7,7 +7,8 @@ using System.Threading.Tasks;
 namespace FamiStudio
 {
     // FamicloneStudio : makes instruments for the chips that play samples. From a synth, from a sample that is already in the project, or
-    // from the drum kits. See SampleSynth.cs for the sounds and SampleSet.cs for the notes.
+    // from the drum kits. See SampleSynth.cs for the sounds and SampleSet.cs for the notes. The DPCM polyphony plays waves instead of samples,
+    // its instruments are in PolyWaveSet.cs.
     class SampleSynthDialog : Dialog
     {
         public enum Kind { Synth, Octaves, DrumKit }
@@ -29,7 +30,7 @@ namespace FamiStudio
         private SynthPatch patch = new SynthPatch();
         private int preset;
         private string autoName = "";
-        private static int lastWay = -1; // So that the next one starts with the same chip.
+        private static SampleOnChips.Way? lastWay; // So that the next one starts with the same chip.
         private static bool playChanges = true;
 
         // Only for the notes of a sample.
@@ -39,7 +40,9 @@ namespace FamiStudio
 
         // The notes and how they sound.
         private SampleSet set;
+        private PolyWaveSet waves; // One or the other.
         private SampleSet taskSet;
+        private PolyWaveSet taskWaves;
         private SampleSetPlayer taskPlayer;
         private Task task;
         private int taskNote;
@@ -76,7 +79,15 @@ namespace FamiStudio
         private int shareOption;
         private int playOption;
         private int infoOption;
-        private readonly Instrument[] targets;
+        private Instrument[] targets;
+        private bool targetsHaveWaves;
+        private Instrument oldInstrument; // The one that is being changed.
+        private readonly SampleOnChips.Way[] ways;
+
+        // The ones of the list. The samples of the DPCM channel are the same thing with or without the polyphony, see "SelectedWay".
+        private static readonly SampleOnChips.Way DpcmWay     = SampleOnChips.Ways[0];
+        private static readonly SampleOnChips.Way PolyDpcmWay = Array.Find(SampleOnChips.Ways, w => w.Expansion == ExpansionType.PolyDpcm);
+        private static readonly SampleOnChips.Way WavesWay    = PolyWaveSet.Way;
 
         private readonly int margin     = DpiScaling.ScaleForWindow(8);
         private readonly int buttonSize = DpiScaling.ScaleForWindow(36);
@@ -98,6 +109,7 @@ namespace FamiStudio
         LocalizedString ChipTooltip;
         LocalizedString DpcmLabel;
         LocalizedString PcmLabel;
+        LocalizedString PolyDpcmLabel;
         LocalizedString FirstNoteLabel;
         LocalizedString RangeLabel;
         LocalizedString OneNoteLabel;
@@ -121,6 +133,8 @@ namespace FamiStudio
         LocalizedString NoHoldLabel;
         LocalizedString NoVolumeLabel;
         LocalizedString NewChipLabel;
+        LocalizedString WavesInfoLabel;
+        LocalizedString NewPolyLabel;
         LocalizedString BigDpcmLabel;
         LocalizedString TooManyChannelsMessage;
         LocalizedString DrawingTooltip;
@@ -137,8 +151,9 @@ namespace FamiStudio
 
         #endregion
 
-        // "sample" is where the notes come from (Octaves), or one of the samples to change (Synth and DrumKit).
-        public SampleSynthDialog(FamiStudioWindow win, FamiStudio app, Kind kind, DPCMSample sample = null) : base(win)
+        // "sample" is where the notes come from (Octaves), or one of the samples to change (Synth and DrumKit). "instrument" is one with waves
+        // to change.
+        public SampleSynthDialog(FamiStudioWindow win, FamiStudio app, Kind kind, DPCMSample sample = null, Instrument instrument = null) : base(win)
         {
             Localization.Localize(this);
 
@@ -161,7 +176,18 @@ namespace FamiStudio
                 tag = ParseTag(oldTag);
             }
 
-            targets = project.Instruments.Where(i => i.Expansion == ExpansionType.None).ToArray();
+            else if (instrument != null)
+            {
+                oldInstrument = instrument;
+                oldTag = instrument.SynthTag;
+                tag = ParseTag(oldTag);
+            }
+
+            // Drums and recorded sounds can't be a few waves.
+            ways = SampleOnChips.Ways.Where(w => w != PolyDpcmWay).ToArray();
+            if (kind == Kind.Synth)
+                ways = ways.Take(2).Append(WavesWay).Concat(ways.Skip(2)).ToArray();
+
             leftPage  = CreatePage(0);
             rightPage = kind == Kind.Synth ? CreatePage(1) : null;
             notesPage = CreatePage(kind == Kind.Synth ? 2 : 1);
@@ -286,11 +312,15 @@ namespace FamiStudio
 
         private void AddNoteOptions(Dictionary<string, string> tag)
         {
-            var way = GetTagValue(tag, "chip", lastWay);
+            var chip = GetTagValue(tag, "chip", -1);
+            var way  = oldInstrument != null ? WavesWay : oldTag == null || chip < 0 || chip >= SampleOnChips.Ways.Length ? lastWay ?? default : SampleOnChips.Ways[chip];
+
+            if (way == PolyDpcmWay)
+                way = DpcmWay;
 
             // The first chip of the project that plays samples.
-            if (way < 0 || way >= SampleOnChips.Ways.Length || (oldTag == null && !IsWayEnabled(SampleOnChips.Ways[way])))
-                way = Math.Max(0, Array.FindIndex(SampleOnChips.Ways, w => w.Expansion != ExpansionType.None && IsWayEnabled(w)));
+            if (Array.IndexOf(ways, way) < 0 || (oldTag == null && (lastWay == null || !IsWayEnabled(way))))
+                way = ways[Math.Max(0, Array.FindIndex(ways, w => w.Expansion != ExpansionType.None && IsWayEnabled(w)))];
 
             var p     = SampleSynth.Presets[preset];
             var root  = kind == Kind.Octaves ? (int)Math.Round(leftPage.GetPropertyValue<double>(rootOption)) : 0;
@@ -301,15 +331,21 @@ namespace FamiStudio
             count = GetTagValue(tag, "num", count);
             autoName = kind == Kind.Synth ? PresetNames[preset] : kind == Kind.DrumKit ? KitNames[0] : recordedSample.Name;
 
-            var instrument = oldTag != null ? FindInstrument(oldTag) : null;
+            if (kind == Kind.Synth && way == WavesWay && oldTag == null)
+                first = MoveFirstNote(first, 12);
 
-            nameOption   = notesPage.AddTextBox(NameLabel.Colon, tag.TryGetValue("name", out var name) ? Uri.UnescapeDataString(name) : autoName, 40);
-            targetOption = notesPage.AddDropDownList(TargetLabel.Colon, new[] { NewInstrumentLabel.ToString() }.Concat(targets.Select(i => i.Name)).ToArray(), instrument != null ? instrument.Name : NewInstrumentLabel, TargetTooltip);
-            chipOption   = notesPage.AddDropDownList(ChipLabel.Colon, SampleOnChips.Ways.Select(GetWayName).ToArray(), GetWayName(SampleOnChips.Ways[way]), ChipTooltip);
+            targetsHaveWaves = way == WavesWay;
+            targets = GetTargets();
+            if (oldTag != null && oldInstrument == null)
+                oldInstrument = FindInstrument(oldTag);
+
+            nameOption   = notesPage.AddTextBox(NameLabel.Colon, way == WavesWay && oldInstrument != null ? oldInstrument.Name : tag.TryGetValue("name", out var name) ? Uri.UnescapeDataString(name) : autoName, 40);
+            targetOption = notesPage.AddDropDownList(TargetLabel.Colon, GetTargetNames(), oldInstrument != null ? oldInstrument.Name : NewInstrumentLabel, TargetTooltip);
+            chipOption   = notesPage.AddDropDownList(ChipLabel.Colon, ways.Select(GetWayName).ToArray(), GetWayName(way), ChipTooltip);
             firstOption  = notesPage.AddSlider(FirstNoteLabel.Colon, first, Note.MusicalNoteMin, Note.MusicalNoteMin + 71, (v) => Note.GetFriendlyName((int)Math.Round(v)));
             rangeOption  = notesPage.AddSlider(RangeLabel.Colon, count / 12, 0, MaxOctaves, (v) => GetRangeText((int)Math.Round(v)));
             holdOption   = notesPage.AddLabelCheckBox(HoldLabel, GetTagValue(tag, "hold", kind == Kind.Synth && p.Held ? 1 : 0) != 0, 0, HoldTooltip);
-            shareOption  = notesPage.AddLabelCheckBox(ShareLabel, GetTagValue(tag, "share", Is1Bit(SampleOnChips.Ways[way]) ? 1 : 0) != 0, 0, ShareTooltip);
+            shareOption  = notesPage.AddLabelCheckBox(ShareLabel, GetTagValue(tag, "share", Is1Bit(way) ? 1 : 0) != 0, 0, ShareTooltip);
             playOption   = notesPage.AddLabelCheckBox(PlayChangesLabel, playChanges);
             infoOption   = notesPage.AddLabel(null, " ", true, null, 6);
 
@@ -318,11 +354,19 @@ namespace FamiStudio
             notesPage.SetPropertyVisible(shareOption, kind != Kind.DrumKit);
         }
 
+        // An instrument has samples or waves, not both.
+        private Instrument[] GetTargets() => project.Instruments.Where(i => i.Expansion == (targetsHaveWaves ? ExpansionType.PolyDpcm : ExpansionType.None)).ToArray();
+
+        private string[] GetTargetNames() => new[] { NewInstrumentLabel.ToString() }.Concat(targets.Select(i => i.Name)).ToArray();
+
+        // The voices of the polyphony play one octave below, like the triangle.
+        private static int MoveFirstNote(int note, int distance) => Utils.Clamp(note + distance, Note.MusicalNoteMin, Note.MusicalNoteMin + 71);
+
         private static bool Is1Bit(SampleOnChips.Way way) => (way.Expansion == ExpansionType.None && !way.Pcm) || way.Expansion == ExpansionType.PolyDpcm;
 
         private bool IsWayEnabled(SampleOnChips.Way way) => way.Expansion == ExpansionType.None || project.UsesExpansionAudio(way.Expansion);
 
-        private string GetWayName(SampleOnChips.Way way) => way.Expansion != ExpansionType.None ? ExpansionType.GetLocalizedName(way.Expansion) : way.Pcm ? PcmLabel : DpcmLabel;
+        private string GetWayName(SampleOnChips.Way way) => way == WavesWay ? PolyDpcmLabel : way.Expansion != ExpansionType.None ? ExpansionType.GetLocalizedName(way.Expansion) : way.Pcm ? PcmLabel : DpcmLabel;
 
         private string GetRangeText(int octaves) => octaves == 0 ? OneNoteLabel : octaves == 1 ? OneOctaveLabel : OctavesLabel.Format(octaves);
 
@@ -439,6 +483,19 @@ namespace FamiStudio
                 // 1 bit is small already, but 24 of them aren't. The others have room.
                 updating = true;
                 notesPage.SetPropertyValue(shareOption, Is1Bit(SelectedWay));
+
+                if (targetsHaveWaves != IsWaves)
+                {
+                    targetsHaveWaves = IsWaves;
+                    targets = GetTargets();
+                    notesPage.UpdateDropDownListItems(targetOption, GetTargetNames());
+                    notesPage.SetDropDownListIndex(targetOption, Array.IndexOf(targets, oldInstrument) + 1);
+
+                    // So that it still sounds the same.
+                    notesPage.SetPropertyValue(firstOption, (double)MoveFirstNote((int)Math.Round(notesPage.GetPropertyValue<double>(firstOption)), IsWaves ? 12 : -12));
+                    lastNote = -1;
+                }
+
                 updating = false;
             }
 
@@ -515,7 +572,7 @@ namespace FamiStudio
             updating = true;
             preset = Array.IndexOf(SampleSynth.Presets, p);
             leftPage.SetDropDownListIndex(presetOption, preset);
-            notesPage.SetPropertyValue(firstOption, (double)p.FirstNote);
+            notesPage.SetPropertyValue(firstOption, (double)MoveFirstNote(p.FirstNote, IsWaves ? 12 : 0));
             notesPage.SetPropertyValue(rangeOption, (double)(p.NumNotes / 12));
             notesPage.SetPropertyValue(holdOption, p.Held);
             updating = false;
@@ -572,13 +629,23 @@ namespace FamiStudio
             drawing.SetValues(shape);
         }
 
-        private SampleOnChips.Way SelectedWay => SampleOnChips.Ways[notesPage.GetSelectedIndex(chipOption)];
+        // With the polyphony on, the samples of the DPCM channel go through its mixer, that doesn't need them to be DPCM.
+        private SampleOnChips.Way SelectedWay
+        {
+            get
+            {
+                var way = ways[notesPage.GetSelectedIndex(chipOption)];
+                return way == DpcmWay && project.UsesPolyDpcmExpansion ? PolyDpcmWay : way;
+            }
+        }
+
+        private bool IsWaves => SelectedWay == WavesWay;
 
         private void UpdateOptions()
         {
             var canLoop = SampleSet.CanLoop(SelectedWay);
             notesPage.SetPropertyEnabled(holdOption, canLoop);
-            notesPage.SetPropertyEnabled(shareOption, notesPage.GetPropertyValue<double>(rangeOption) >= 0.5);
+            notesPage.SetPropertyEnabled(shareOption, !IsWaves && notesPage.GetPropertyValue<double>(rangeOption) >= 0.5);
         }
 
         private SampleSet.Options GetOptions()
@@ -599,8 +666,17 @@ namespace FamiStudio
         private void UpdateSet()
         {
             var options = GetOptions();
+            var notes   = new Dictionary<int, int>();
 
-            if (kind == Kind.DrumKit)
+            waves = null;
+
+            if (IsWaves)
+            {
+                waves = new PolyWaveSet(patch, options.FirstNote, options.NumNotes, options.Loop, project.Tuning, project.PalMode);
+                for (int i = 0; i < options.NumNotes && options.FirstNote + i <= Note.MusicalNoteMax; i++)
+                    notes[options.FirstNote + i] = 0;
+            }
+            else if (kind == Kind.DrumKit)
             {
                 set = new SampleSet(DrumKits.Get(leftPage.GetSelectedIndex(presetOption)), options, project.Tuning, project.PalMode);
             }
@@ -610,8 +686,7 @@ namespace FamiStudio
                 set = new SampleSet(source, options, project.Tuning, project.PalMode);
             }
 
-            var notes = new Dictionary<int, int>();
-            for (int i = 0; i < set.Samples.Count; i++)
+            for (int i = 0; !IsWaves && i < set.Samples.Count; i++)
             {
                 foreach (var k in set.Samples[i].Keys)
                     notes[k.Note] = i;
@@ -635,6 +710,12 @@ namespace FamiStudio
 
         private void UpdateInfo(SampleSet.Options options)
         {
+            if (IsWaves)
+            {
+                notesPage.SetPropertyValue(infoOption, WavesInfoLabel.Format(waves.Waves.Count, waves.Size) + (NeedsNewChip ? "\n" + NewPolyLabel.Format(project.PolyDpcmVoices) : ""));
+                return;
+            }
+
             var size  = set.GetSize(project);
             var text  = InfoLabel.Format(set.Samples.Count, size < 1000 ? $"{size} B" : $"{size / 1024.0:0.0} KB");
             var cents = set.WorstCents;
@@ -689,14 +770,17 @@ namespace FamiStudio
                     if (taskPlayer == null)
                     {
                         var volumes = GetVolumes(out var sustainFrame);
-                        var player  = new SampleSetPlayer(project, taskSet, volumes, sustainFrame);
+                        var player  = taskWaves != null ? new SampleSetPlayer(project, taskWaves) : new SampleSetPlayer(project, taskSet, volumes, sustainFrame);
                         taskPlayer = player;
                         task = Task.Run(() => player.Convert(taskNote));
                     }
                     else
                     {
                         app.PlayRawPcmSample(taskPlayer.Play(taskNote), SampleSetPlayer.SampleRate);
-                        ShowSample(taskSet.GetSample(taskNote));
+                        if (taskWaves != null)
+                            view.SetSample(taskWaves.GetPicture(), Note.GetFriendlyName(taskNote));
+                        else
+                            ShowSample(taskSet.GetSample(taskNote));
                         taskPlayer = null;
                     }
                 }
@@ -705,15 +789,16 @@ namespace FamiStudio
             if (task == null && pendingNote >= 0)
             {
                 var note = pendingNote;
-                var s    = set;
+                var s    = waves == null ? set : null;
 
                 pendingNote = -1;
                 lastNote = note;
                 piano.PressedNote = note;
                 taskSet = s;
+                taskWaves = waves;
                 taskNote = note;
                 taskPlayer = null;
-                task = Task.Run(() => s.Render(note));
+                task = Task.Run(() => s?.Render(note));
             }
         }
 
@@ -754,6 +839,16 @@ namespace FamiStudio
             Close(DialogResult.OK);
         }
 
+        public bool IsNew => oldTag == null;
+
+        public bool CanPlayIn(int channelType)
+        {
+            if (IsWaves)
+                return ChannelType.IsPolyDpcmChannel(channelType);
+
+            return ChannelType.IsSampleChannel(channelType) && ChannelType.GetExpansionTypeForChannelType(channelType) == ChannelType.GetExpansionTypeForChannelType(SelectedWay.ChannelType);
+        }
+
         public bool NeedsNewChip => !IsWayEnabled(SelectedWay);
 
         private static int GetTagValue(Dictionary<string, string> tag, string key, int def) => tag.TryGetValue(key, out var text) && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : def;
@@ -778,13 +873,15 @@ namespace FamiStudio
             return sample.IsFromSynth && ParseTag(sample.SourceFilename).TryGetValue("kind", out var text) && Enum.TryParse(text, out kind) && kind != Kind.Octaves;
         }
 
+        public static bool CanEdit(Instrument instrument) => instrument.IsPolyDpcm && instrument.IsFromSynth;
+
         // Inside of a transaction.
         public Instrument AddToProject()
         {
             var options = GetOptions();
             var name    = notesPage.GetPropertyValue<string>(nameOption).Trim();
             var target  = notesPage.GetSelectedIndex(targetOption) - 1;
-            var tag     = $"kind={kind};chip={notesPage.GetSelectedIndex(chipOption)};key={options.FirstNote};num={(options.NumNotes == 1 ? 0 : options.NumNotes)};hold={(options.Loop ? 1 : 0)};share={(options.Share ? 1 : 0)};name={Uri.EscapeDataString(name)}";
+            var tag     = $"kind={kind};chip={Array.IndexOf(SampleOnChips.Ways, options.Way)};key={options.FirstNote};num={(options.NumNotes == 1 ? 0 : options.NumNotes)};hold={(options.Loop ? 1 : 0)};share={(options.Share ? 1 : 0)};name={Uri.EscapeDataString(name)}";
 
             if (string.IsNullOrEmpty(name))
                 name = autoName;
@@ -794,18 +891,28 @@ namespace FamiStudio
                 tag += $";kit={leftPage.GetSelectedIndex(presetOption)}";
 
             UpdateSet();
-            set.Render();
+            if (!IsWaves)
+                set.Render();
 
             if (NeedsNewChip)
                 project.SetExpansionAudioMask(project.ExpansionAudioMask | ExpansionType.GetMaskFromValue(options.Way.Expansion), project.ExpansionNumN163Channels, true, project.PolyDpcmVoices);
 
+            lastWay = ways[notesPage.GetSelectedIndex(chipOption)];
+
+            var instrument = target >= 0 ? targets[target] : null;
+
+            // If it was made of samples, they stay where they were.
+            if (IsWaves)
+            {
+                if (instrument != null && instrument == oldInstrument && project.IsInstrumentNameUnique(name))
+                    project.RenameInstrument(instrument, name);
+                return waves.AddToProject(project, name, tag, instrument);
+            }
+
             if (oldTag != null)
                 DeleteOldSamples();
 
-            lastWay = notesPage.GetSelectedIndex(chipOption);
-
             // The volume envelope of an instrument that was already there belongs to the user, unless it was made here.
-            var instrument = target >= 0 ? targets[target] : null;
             var volumes    = (double[])null;
             var sustain    = 0;
             if (instrument == null || (oldTag != null && instrument == oldInstrument))
@@ -814,12 +921,8 @@ namespace FamiStudio
             return set.AddToProject(project, name, tag, instrument, volumes, sustain);
         }
 
-        private Instrument oldInstrument;
-
         private void DeleteOldSamples()
         {
-            oldInstrument = FindInstrument(oldTag);
-
             var old     = project.Samples.Where(s => s.SourceFilename == oldTag).ToArray();
             var folders = old.Select(s => s.FolderName).Where(f => !string.IsNullOrEmpty(f)).Distinct().ToArray();
 

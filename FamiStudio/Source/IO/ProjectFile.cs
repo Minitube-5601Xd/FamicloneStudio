@@ -92,7 +92,8 @@ namespace FamiStudio
             // Always the oldest format that has everything the project uses : the official one if it
             // doesn't use anything from FamiStudio: Dream Update.
             version =
-                project.Samples.Exists(s => s.CleanDpcm) ? Project.DreamUpdateVersion :
+                project.Instruments.Exists(i => i.IsFromSynth) ? Project.DreamUpdateVersion :
+                project.Samples.Exists(s => s.CleanDpcm) ? Project.DreamUpdate13Version :
                 project.UsesMxm1Expansion ? Project.DreamUpdate12Version :
                 (project.UsesPolyDpcmExpansion && project.PolyDpcmVoices != PolyDpcmMixer.DefaultVoices) || (project.UsesVt369Expansion && project.Vt369Mix == Vt369Apu.Mix16BitsX2) ? Project.DreamUpdate11Version :
                 project.UsesPolyDpcmExpansion || project.ConsoleSound != ConsoleSoundType.Original || (project.UsesUpd7756Expansion && project.Upd7756CartridgeLevel) || (project.UsesAsderExpansion && project.AsderBoard) ? Project.DreamUpdate10Version :

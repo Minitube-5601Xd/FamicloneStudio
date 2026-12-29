@@ -172,3 +172,63 @@ partial class Program
         Console.WriteLine($"  cleaner in {better} of {total}");
     }
 }
+
+// "Poly DPCM" in the synth : an instrument with waves for the voices of the polyphony.
+partial class Program
+{
+    static void SynthPoly(string wavs = null)
+    {
+        var way = new SampleOnChips.Way(ExpansionType.PolyDpcm, ChannelType.PolyDpcm1, false);
+        Project Make(PolyWaveSet w, bool pal, out Song song, out Instrument inst) { var p = NewProject(ExpansionType.PolyDpcmMask, out song, 4); p.PalMode = pal; inst = w.AddToProject(p, "Synth", "kind=Synth;chip=-1"); return p; }
+        var sine = new SynthPatch().Set((SynthParam.Sustain, 100)); var worst = 0.0; var where = ""; var held = 0;
+        foreach (var pal in new[] { false, true })
+            foreach (var pr in SampleSynth.Presets.Where(q => q.Held && q.Patch[SynthParam.Vibrato] == 0 && q.Patch[SynthParam.Noise] == 0 && q.Patch[SynthParam.Detune2] == 0).Append(new SampleSynth.Preset("Sine", true, 13, 24, sine)))
+                foreach (var note in new[] { 13, 19, 25, 32, 40, 49 })
+                {
+                    var w = new PolyWaveSet(pr.Patch, 13, 37, true, 440, pal); var p = Make(w, pal, out var song, out var inst); var m = MeasureNote(PlayNote(p, song, way, inst, note, 1), PolyWaveSet.GetFrequency(note, 440)); held++;
+                    if (Math.Abs(m.cents) > worst) { worst = Math.Abs(m.cents); where = $"{pr.Name} {Note.GetFriendlyName(note)} {(pal ? "PAL" : "NTSC")}"; }
+                }
+        Console.WriteLine($"  {held} held notes, the worst one is {worst:0.0} cents away ({where})");
+
+        foreach (var pr in SampleSynth.Presets)
+        {
+            var first = pr.FirstNote + 12; var sw = Stopwatch.StartNew(); var w = new PolyWaveSet(pr.Patch, first, pr.NumNotes, pr.Held, 440, false); var ms = sw.Elapsed.TotalMilliseconds; var p = Make(w, false, out var song, out var inst); p.ValidateIntegrity();
+            var note = first + pr.NumNotes / 2; var x = PlayNote(p, song, way, inst, note, 3.2); var per = 44100 / 60.0988; var top = x.Max(v => Math.Abs((int)v));
+            // How much each second of the original looks like this one : its level in steps of a tenth of a second.
+            var f = PolyWaveSet.GetFrequency(note, 440); var y = new SampleSynth(pr.Patch).Render(f, 44100, (int)(44100 * new SampleSynth(pr.Patch).GetDuration(f)));
+            string Levels(Func<int, double> get, int n) { var l = Enumerable.Range(0, 10).Select(i => { var s = 0.0; for (int k = i * 4410; k < (i + 1) * 4410; k++) s += k < n ? get(k) * get(k) : 0; return Math.Sqrt(s / 4410); }).ToArray(); var mx = l.Max(); return string.Join(" ", l.Select(v => (v / mx).ToString("0.0"))); }
+            var mean = x.Skip(20000).Average(v => (double)v);
+            Console.WriteLine($"  {pr.Name,-14} {(pr.Held ? "held" : "once")} {w.Waves.Count,2} waves ({string.Join(",", w.Frames)}){(w.LoopWave >= 0 ? " loop " + w.LoopWave : "")} volume {w.Volumes.Length,3} hold {w.HoldFrame,3} arp {w.Arpeggio.Length} pitch {w.Pitches.Length}, {ms:0.0} ms, peak {top}");
+            Console.WriteLine($"    level here     {Levels(k => x[k], x.Length)}\n    in the samples {Levels(k => y[k], y.Length)}");
+            if (wavs != null) WaveFile.Save(x, Path.Combine(wavs, $"{pr.Name} - Poly DPCM.wav"), 44100, 1);
+            var file = Path.GetFullPath("poly.fms"); new ProjectFile().Save(p, file); var q = new ProjectFile().Load(file); var z = Render(q.Songs[0]); var i2 = q.Instruments[0]; if (!x.SequenceEqual(z) || i2.SynthTag != inst.SynthTag || !i2.IsFromSynth) Console.WriteLine("    *** DIFFERENT after loading it");
+            var txt = Path.GetFullPath("poly.txt"); new FamistudioTextFile().Save(p, txt, p.Songs.Select(s => s.Id).ToArray(), false); var t = new FamistudioTextFile().Load(txt); var zt = Render(t.Songs[0]); if (!x.SequenceEqual(zt)) Console.WriteLine("    *** DIFFERENT after the text file");
+        }
+
+        var rnd = new Random(33); var bad = 0; double slow = 0, sum = 0; var time = Stopwatch.StartNew(); var many = 0;
+        for (int i = 0; i < 1500; i++)
+        {
+            var pt = SampleSynth.GetRandom(rnd, out var from); if (i % 3 == 0) for (var q = SynthParam.Wave; q < SynthParam.Count; q++) { var info = SynthPatch.GetInfo(q); if (rnd.Next(2) == 0) pt[q] = rnd.Next(info.Min, info.Max + 1); }
+            var sw = Stopwatch.StartNew(); var w = new PolyWaveSet(pt, rnd.Next(1, 72), rnd.Next(4) == 0 ? 1 : rnd.Next(1, 7) * 12, i % 2 == 0, 440, i % 5 == 0); var ms = sw.Elapsed.TotalMilliseconds; if (i > 5) { slow = Math.Max(slow, ms); sum += ms; } many = Math.Max(many, w.Waves.Count);
+            var ok = w.Waves.Count >= 1 && w.Waves.Count <= 16 && w.Frames.Count == w.Waves.Count && w.Frames.All(k => k >= 1 && k <= 63) && w.Volumes.Length >= 2 && w.Volumes.Length <= 256 && w.Volumes.Max() == 15 && w.Volumes[^1] == 0 && w.LoopWave < w.Waves.Count && w.HoldFrame < w.Volumes.Length - 1 && w.Arpeggio.Length <= 256 && w.Waves.All(k => k.Length == 64 && k.All(v => v <= 31)) && w.Waves.Any(k => k.Max() >= 30 || k.Min() <= 2);
+            if (ok && i % 10 == 0) { var p = Make(w, false, out var song, out var inst); p.ValidateIntegrity(); var x = PlayNote(p, song, way, inst, 37, 0.5); if (x.Max(v => Math.Abs((int)v)) < 300) ok = false; }
+            if (!ok) { bad++; if (bad < 6) Console.WriteLine($"  bad : {pt} : {w.Waves.Count} waves, volume {w.Volumes.Length} ({w.Volumes.Max()}), hold {w.HoldFrame}, arp {w.Arpeggio.Length}"); }
+        }
+        Console.WriteLine($"  1500 random sounds, {bad} bad, up to {many} waves, {sum / 1494:0.0} ms each (the slowest {slow:0} ms)");
+    }
+}
+
+partial class Program
+{
+    // A chord with three of them, as a ROM for the NES. The ROM and its check are in PolyRom170.cs.
+    static void SynthPolyRom()
+    {
+        var p = NewProject(ExpansionType.PolyDpcmMask, out var song, 4); p.Name = "Synth chord"; var names = new[] { "Strings", "E-Piano", "Reese Bass" };
+        for (int v = 0; v < 3; v++)
+        {
+            var pr = SampleSynth.Presets.First(q => q.Name == names[v]); var inst = new PolyWaveSet(pr.Patch, 25, 24, pr.Held, 440, false).AddToProject(p, names[v], "kind=Synth;chip=-1"); var ch = song.GetChannelByType(ChannelType.PolyDpcm1 + v);
+            for (int b = 0; b < song.Length; b++) { var pat = ch.CreatePatternAndInstance(b); for (int k = 0; k < 4; k++) { var n = pat.GetOrCreateNoteAt(k * song.PatternLength / 4); n.Value = (byte)(new[] { 37, 41, 25 }[v] + new[] { 0, 5, 7, 3 }[(b + k) % 4]); n.Instrument = inst; n.Duration = song.PatternLength / 4 - 6; } }
+        }
+        song.InvalidateCumulativePatternCache(); p.ValidateIntegrity(); var x = Render(song); Console.WriteLine($"  the song in the app : {x.Length / 44100.0:0.0} s, peak {x.Max(v => Math.Abs((int)v))}"); var f = Path.GetFullPath("synthchord.fms"); new ProjectFile().Save(p, f); PolyRom(f);
+    }
+}

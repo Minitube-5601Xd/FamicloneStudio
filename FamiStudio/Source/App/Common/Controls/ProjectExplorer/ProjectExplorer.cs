@@ -176,6 +176,7 @@ namespace FamiStudio
         LocalizedString MakeOctavesTooltip;
         LocalizedString EditSynthContext;
         LocalizedString EditSynthTooltip;
+        LocalizedString EditInstrumentSynthTooltip;
         LocalizedString HearOnChipsTitle;
         LocalizedString HearOnChipsTooltip;
         LocalizedString ClearEnvelopeContext;
@@ -919,6 +920,11 @@ namespace FamiStudio
                                 menu.Add(new ContextMenuOption("MenuTrash", DiscardWavDataContext, () => { ClearN163FdsResampleWavData(inst); }));
                             }
                         }
+
+#if !FAMISTUDIO_MOBILE
+                        if (SampleSynthDialog.CanEdit(inst))
+                            menu.Add(new ContextMenuOption("WaveEdit", EditSynthContext, EditInstrumentSynthTooltip, () => { OpenSampleSynth(SampleSynthDialog.Kind.Synth, null, inst); }));
+#endif
 
                         if (Platform.IsDesktop && (inst.IsOpll || inst.IsEpsm))
                         {
@@ -3140,9 +3146,9 @@ namespace FamiStudio
         }
 
 #if !FAMISTUDIO_MOBILE
-        private void OpenSampleSynth(SampleSynthDialog.Kind kind, DPCMSample sample = null)
+        private void OpenSampleSynth(SampleSynthDialog.Kind kind, DPCMSample sample = null, Instrument inst = null)
         {
-            var dlg = new SampleSynthDialog(ParentWindow, App, kind, sample);
+            var dlg = new SampleSynthDialog(ParentWindow, App, kind, sample, inst);
 
             dlg.ShowDialogAsync((r) =>
             {
@@ -3158,6 +3164,11 @@ namespace FamiStudio
                     var instrument = dlg.AddToProject();
                     if (newChip)
                         ProjectModified?.Invoke();
+
+                    // It only plays in the channels of its chip, so that's where the next note should go.
+                    if (dlg.IsNew && !dlg.CanPlayIn(App.SelectedChannel.Type))
+                        App.SelectedChannelIndex = Array.FindIndex(App.SelectedSong.Channels, c => dlg.CanPlayIn(c.Type));
+
                     App.SelectedInstrument = instrument;
                     RecreateAllControls();
                     BlinkButton(instrument);

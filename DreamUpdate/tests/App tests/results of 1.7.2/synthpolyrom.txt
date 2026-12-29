@@ -1,0 +1,8 @@
+##### synthpolyrom
+  the song in the app : 10,6 s, peak 8615
+  ROM_ntsc : True, 73744 bytes, 63 ms
+  expected : 248242 bytes, 1280 frames, loop at 640
+  expected : 295618 bytes, 1280 frames, loop at 640
+  ROM_pal : True, 73744 bytes, 29 ms
+  expected : 299313 bytes, 1064 frames, loop at 532
+      (676 ms)

@@ -165,6 +165,7 @@
     <Compile Include="Source\Player\WavPlayer.cs" />
     <Compile Include="Source\Player\SampleOnChips.cs" />
     <Compile Include="Source\Player\SampleSet.cs" />
+    <Compile Include="Source\Player\PolyWaveSet.cs" />
     <Compile Include="Source\Player\SampleSetPlayer.cs" />
     <Compile Include="Source\Player\SampleCloseness.cs" />
     <Compile Include="Source\Project\Arpeggio.cs" />

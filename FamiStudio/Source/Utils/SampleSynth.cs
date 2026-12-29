@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Numerics;
 
 namespace FamiStudio
 {
@@ -439,7 +440,177 @@ namespace FamiStudio
 
         private static readonly double[] SineTableEx = SineTable.Append(0.0).ToArray();
 
-        private double GetEnvelope(double t, double duration)
+        // ------------------------------------------------------------------------
+        // One cycle, for the chips that play waves instead of samples. See PolyWaveSet.cs.
+        // ------------------------------------------------------------------------
+
+        private const int CycleLength    = 256;
+        private const int CycleHarmonics = 64;
+
+        private double[] cycleTable1;
+        private double[] cycleTable2;
+
+        // How many times the second wave fits in one cycle. When it doesn't, like a fifth, it goes to the first octave where it does.
+        private int GetCycleRatio()
+        {
+            var ratio = Math.Pow(2.0, patch[SynthParam.Interval2] / 12.0);
+
+            for (int octave = 1; octave <= 4; octave *= 2)
+            {
+                var whole = Math.Round(ratio * octave);
+                if (whole >= 1.0 && Math.Abs(1200.0 * Math.Log2(ratio * octave / whole)) < 25.0)
+                    return (int)whole;
+            }
+
+            return Math.Max(1, (int)Math.Round(ratio));
+        }
+
+        // How fast two waves that aren't in tune move, 0 if there's nothing like that.
+        public double GetBeatFrequency(double freq)
+        {
+            return patch[SynthParam.Mix2] > 0 && patch[SynthParam.Detune2] > 0 ? freq * GetCycleRatio() * (Math.Pow(2.0, patch[SynthParam.Detune2] / 1200.0) - 1.0) : 0.0;
+        }
+
+        // In seconds, of what changes the wave and not only its volume. 0 if it's always the same.
+        public double GetLongestDecay()
+        {
+            var time = 0.0;
+
+            if (patch[SynthParam.FmAmount] > 0)
+                time = Math.Max(time, patch.GetSeconds(SynthParam.FmDecay));
+            if (patch[SynthParam.Noise] > 0)
+                time = Math.Max(time, patch.GetSeconds(SynthParam.NoiseDecay));
+            if (patch[SynthParam.FilterEnvelope] < 0 || (patch[SynthParam.FilterEnvelope] > 0 && patch[SynthParam.Cutoff] < 100))
+                time = Math.Max(time, patch.GetSeconds(SynthParam.FilterDecay));
+
+            return time;
+        }
+
+        // The same sound as "Render", stopped at a given moment. The filters are done on the harmonics, so there's nothing to wait for.
+        // "levels" has the volume of each harmonic, starting with the constant part (that isn't used). "rms" is how loud it was with all of them.
+        public double[] RenderCycle(double decayTime, double detuneTime, double freq, double[] levels, int length, bool held, Random random, out double rms)
+        {
+            var p         = patch;
+            var mix2      = p[SynthParam.Mix2] / 100.0;
+            var ratio2    = GetCycleRatio();
+            var offset2   = GetBeatFrequency(freq) * detuneTime;
+            var fmDecay   = p.GetSeconds(SynthParam.FmDecay);
+            var fmIndex   = 9.0 * Math.Pow(p[SynthParam.FmAmount] / 100.0, 1.7) / (2.0 * Math.PI) * (fmDecay > 0.0 ? Math.Max(Math.Exp(-decayTime / fmDecay), held ? 0.3 : 0.0) : 1.0);
+            var noiseTime = p.GetSeconds(SynthParam.NoiseDecay);
+            var noise     = 1.6 * p[SynthParam.Noise] / 100.0 * (noiseTime > 0.0 ? Math.Exp(-decayTime / noiseTime) : 1.0);
+            var tone      = 1.0 - p[SynthParam.Noise] / 100.0;
+            var wave      = new double[CycleLength];
+
+            cycleTable1 ??= GetTable((SynthWave)p[SynthParam.Wave],  CycleHarmonics / 2);
+            cycleTable2 ??= GetTable((SynthWave)p[SynthParam.Wave2], CycleHarmonics / 2);
+
+            for (int i = 0; i < CycleLength; i++)
+            {
+                var phase = (double)i / CycleLength;
+                var x = Lookup(cycleTable1, phase + fmIndex * Lookup(SineTableEx, phase * p[SynthParam.FmRatio]));
+                if (mix2 > 0.0)
+                    x = x * (1.0 - mix2 * 0.5) + Lookup(cycleTable2, phase * ratio2 + offset2) * mix2 * 0.5 * (1.0 + mix2);
+                wave[i] = x * tone;
+            }
+
+            GetHarmonics(wave, CycleHarmonics, out var a, out var b);
+
+            if (noise > 0.0)
+            {
+                var level = 0.29 * noise * Math.Sqrt(2.0 / (levels.Length - 1));
+                for (int k = 1; k < levels.Length; k++)
+                {
+                    var angle = random.NextDouble() * 2.0 * Math.PI;
+                    a[k] += level * Math.Cos(angle);
+                    b[k] += level * Math.Sin(angle);
+                }
+            }
+
+            var filterEnv = p[SynthParam.FilterEnvelope] * 0.06;
+            var closed    = Math.Exp(-decayTime / Math.Max(0.002, p.GetSeconds(SynthParam.FilterDecay)));
+            var cutoff    = p[SynthParam.Cutoff] < 100 || filterEnv < 0.0 ? 40.0 * Math.Pow(500.0, p[SynthParam.Cutoff] / 100.0) * Math.Sqrt(freq / MiddleC) * Math.Pow(2.0, filterEnv * (filterEnv > 0.0 ? closed : 1.0 - closed)) : 0.0;
+            var lowCut    = p[SynthParam.LowCut] > 0 ? Math.Min(40.0 * Math.Pow(400.0, p[SynthParam.LowCut] / 100.0), freq * (levels.Length - 1) * 0.5) : 0.0;
+            var damping   = 2.0 - 1.85 * p[SynthParam.Resonance] / 100.0;
+
+            for (int k = 1; k <= CycleHarmonics; k++)
+            {
+                var h = new Complex(a[k], -b[k]);
+
+                if (cutoff > 0.0)
+                {
+                    var s = new Complex(0.0, k * freq / Math.Max(20.0, cutoff));
+                    h /= s * s + damping * s + 1.0;
+                }
+
+                if (lowCut > 0.0)
+                {
+                    var s = new Complex(0.0, k * freq / lowCut);
+                    h *= s * s / (s * s + 1.4 * s + 1.0);
+                }
+
+                a[k] = h.Real;
+                b[k] = -h.Imaginary;
+            }
+
+            if (p[SynthParam.Drive] > 0)
+            {
+                var drive = 1.0 + 15.0 * Math.Pow(p[SynthParam.Drive] / 100.0, 2.0);
+                var gain  = 1.0 / Math.Tanh(drive);
+
+                wave = FromHarmonics(a, b, CycleHarmonics, CycleLength);
+                for (int i = 0; i < CycleLength; i++)
+                    wave[i] = Math.Tanh(wave[i] * drive) * gain;
+                GetHarmonics(wave, CycleHarmonics, out a, out b);
+            }
+
+            rms = Math.Sqrt(Enumerable.Range(1, CycleHarmonics).Sum(k => a[k] * a[k] + b[k] * b[k]) * 0.5);
+
+            for (int k = 1; k < levels.Length; k++)
+            {
+                a[k] *= levels[k];
+                b[k] *= levels[k];
+            }
+
+            return FromHarmonics(a, b, levels.Length - 1, length);
+        }
+
+        private static void GetHarmonics(double[] wave, int count, out double[] a, out double[] b)
+        {
+            a = new double[count + 1];
+            b = new double[count + 1];
+
+            for (int k = 1; k <= count; k++)
+            {
+                for (int i = 0; i < wave.Length; i++)
+                {
+                    var phase = k * i * (TableSize / wave.Length);
+                    a[k] += wave[i] * SineTable[(phase + TableSize / 4) & (TableSize - 1)];
+                    b[k] += wave[i] * SineTable[phase & (TableSize - 1)];
+                }
+
+                a[k] *= 2.0 / wave.Length;
+                b[k] *= 2.0 / wave.Length;
+            }
+        }
+
+        private static double[] FromHarmonics(double[] a, double[] b, int count, int length)
+        {
+            var wave = new double[length];
+
+            for (int k = 1; k <= count; k++)
+            {
+                for (int i = 0; i < length; i++)
+                {
+                    var phase = k * i * (TableSize / length);
+                    wave[i] += a[k] * SineTable[(phase + TableSize / 4) & (TableSize - 1)] + b[k] * SineTable[phase & (TableSize - 1)];
+                }
+            }
+
+            return wave;
+        }
+
+        // The volume of a sound that plays once.
+        public double GetEnvelope(double t, double duration)
         {
             var attack  = patch.GetSeconds(SynthParam.Attack);
             var decay   = patch.GetSeconds(SynthParam.Decay);

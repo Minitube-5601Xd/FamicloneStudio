@@ -683,7 +683,7 @@ namespace FamiStudio
                 }
 
                 // At version 1032 (FamicloneStudio) we added a better encoder, off in the samples that were already there.
-                if (buffer.Version >= Project.DreamUpdateVersion)
+                if (buffer.Version >= Project.DreamUpdate13Version)
                 {
                     buffer.Serialize(ref cleanDpcm);
                 }

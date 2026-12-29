@@ -134,6 +134,7 @@ These aren't chips, so there is no real thing to compare with. What can be check
 | What | Result |
 |---|---|
 | Held notes, 3 octaves, the 9 ways to play that can repeat a sample, NTSC and PAL | 4.0 cents off at worst with a sample for each note, 6.6 if they share samples |
+| Held notes of the Poly DPCM instruments, 3 octaves, NTSC and PAL | 1.8 cents off at worst |
 | Clicks where a loop starts again | None: a held note has the same noise as the same note played once |
 | Finding the note of a sample | 140 sounds of the synth between 33 and 1,300 Hz: 0 wrong, the farthest one 15 cents off. They are clean sounds. A noisy recording can fool it |
 | Notes made from a recorded sample | 3.4 cents off at worst in DPCM, 2.3 in the others |

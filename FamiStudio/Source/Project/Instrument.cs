@@ -66,6 +66,12 @@ namespace FamiStudio
         private byte   epsmSquareEnvShape = 0; // 0 = off, 1...8 maps to 0x8 to 0xf.
         private ushort epsmSquareEnvPeriod = 4000; // Only when auto-pitch is off
 
+        // FamicloneStudio : the settings of the sample synth, if it was made there. See PolyWaveSet.cs.
+        private string synthTag = "";
+
+        public string SynthTag { get => synthTag; set => synthTag = value; }
+        public bool IsFromSynth => !string.IsNullOrEmpty(synthTag);
+
         // For N163/FDS wav presets.
         public int Id => id;
         public string Name { get => name; set => name = value; }
@@ -1132,6 +1138,12 @@ namespace FamiStudio
             if (buffer.Version >= 16)
             {
                 buffer.Serialize(ref folderName);
+            }
+
+            // At version 1033 (FamicloneStudio) the instruments made with the sample synth can be opened there again.
+            if (buffer.Version >= Project.DreamUpdateVersion)
+            {
+                buffer.Serialize(ref synthTag);
             }
 
             // At version 12, FamiStudio 3.2.0, we realized that we had some FDS envelopes (likely imported from NSF)
